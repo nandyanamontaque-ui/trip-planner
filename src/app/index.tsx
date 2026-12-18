@@ -1,98 +1,92 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { AuthScreen } from '@/components/auth-screen';
+import { DateField } from '@/components/date-field';
+import { LangSwitch } from '@/components/lang-switch';
+import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
+import { APP_NAME } from '@/lib/config';
+import { useAuth } from '@/lib/auth';
+import { addDays, fmtDate, isValidDay, parseDay, today } from '@/lib/dates';
+import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+type Row = { id: string; name: string; start_date: string; legs: { name: string; nights: number; position: number }[] };
+
+export default function Home() {
+  const { session, ready } = useAuth();
+  if (!ready) return <Loading />;
+  if (!session) return <AuthScreen />;
+  return <Trips />;
 }
 
-export default function HomeScreen() {
+function Trips() {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [name, setName] = useState('');
+  const [start, setStart] = useState(today());
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('trips').select('id,name,start_date,legs(name,nights,position)').order('start_date');
+    if (error) setErr(error.message); else setRows(data as Row[]);
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const create = async () => {
+    if (!name.trim() || !isValidDay(start)) return;
+    const { data, error } = await supabase.from('trips').insert({ name: name.trim(), start_date: start }).select('id').single();
+    if (error) return setErr(error.message);
+    setName('');
+    router.push(`/trip/${data.id}`);
+  };
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Screen header={
+      <Hero>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T variant="h3" style={{ color: c.heroInk, marginRight: 'auto' }}>{APP_NAME}</T>
+          <LangSwitch />
+          <Btn small kind="quiet" title={t('trips.signOut')} onPress={() => supabase.auth.signOut()} color={c.heroInk} style={{ borderColor: '#ffffff40' }} />
+        </View>
+        <T variant="h1" style={{ color: c.heroInk, marginTop: 28 }}>{t('trips.title')}</T>
+      </Hero>
+    }>
+      <View style={{ gap: 12, marginTop: 20 }}>
+        {err && <T style={{ color: c.danger }}>{t('common.error')} ({err})</T>}
+        {rows === null ? <T variant="small" style={{ color: c.mute }}>{t('common.loading')}</T>
+          : rows.length === 0 ? <T style={{ color: c.mute }}>{t('trips.empty')}</T>
+          : rows.map((r) => {
+            const legs = [...r.legs].sort((a, b) => a.position - b.position);
+            const nights = legs.reduce((s, l) => s + l.nights, 0);
+            const s = parseDay(r.start_date);
+            return (
+              <Pressable key={r.id} onPress={() => router.push(`/trip/${r.id}`)} accessibilityRole="link">
+                {({ pressed }) => (
+                  <Card style={{ opacity: pressed ? 0.8 : 1, gap: 4 }}>
+                    <T variant="h3">{r.name}</T>
+                    <T variant="small" style={{ color: c.mute }}>
+                      {fmtDate(s, i18n.language)} – {fmtDate(addDays(s, nights), i18n.language)} · {t('trips.nights', { count: nights })} · {legs.length ? t('trips.stops', { count: legs.length }) : t('trips.noStops')}
+                    </T>
+                    {legs.length > 0 && <T variant="label" numberOfLines={1}>{legs.map((l) => l.name).join('  →  ')}</T>}
+                  </Card>
+                )}
+              </Pressable>
+            );
+          })}
+        <Card style={{ gap: 10, marginTop: 8, backgroundColor: c.soft }}>
+          <T variant="h3">{t('trips.new')}</T>
+          <Field placeholder={t('trips.namePh')} accessibilityLabel={t('trips.name')} value={name} onChangeText={setName} onSubmitEditing={create} />
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <T variant="label" style={{ color: c.mute }}>{t('trips.starts')}</T>
+            <DateField value={start} onChange={setStart} label={t('trips.starts')} />
+            <Btn title={t('trips.create')} onPress={create} disabled={!name.trim() || !isValidDay(start)} />
+          </View>
+        </Card>
+      </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});

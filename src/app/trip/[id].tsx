@@ -1,0 +1,101 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+
+import { DateField } from '@/components/date-field';
+import { DaysView } from '@/components/days-view';
+import { LangSwitch } from '@/components/lang-switch';
+import { MapView } from '@/components/map-view';
+import { RouteView } from '@/components/route-view';
+import { Btn, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
+import { fonts } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
+import { addDays, fmtDate, isValidDay, legRanges, parseDay } from '@/lib/dates';
+import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
+import { useTrip } from '@/lib/trip-data';
+
+type Tab = 'route' | 'days' | 'map';
+
+export default function TripScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session, ready } = useAuth();
+  useEffect(() => { if (ready && !session) router.replace('/'); }, [ready, session]);
+  if (!ready || !session || !id) return <Loading />;
+  return <TripInner id={id} />;
+}
+
+function TripInner({ id }: { id: string }) {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const trip = useTrip(id);
+  const narrow = useWindowDimensions().width < 560;
+  const { data: d, error } = trip;
+  const [tab, setTab] = useState<Tab>('route');
+  const [name, setName] = useState('');
+  const [arm, setArm] = useState(false);
+  useEffect(() => { if (d) setName(d.trip.name); }, [d?.trip.name]);
+  useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
+
+  if (!d) return error ? <Screen><T style={{ marginTop: 40 }}>{t('common.error')}</T><Btn title={t('common.back')} onPress={() => router.replace('/')} /></Screen> : <Loading />;
+
+  const nights = d.legs.reduce((s, l) => s + l.nights, 0);
+  const start = parseDay(d.trip.start_date);
+  const r = legRanges(d.trip.start_date, d.legs.map((l) => l.nights));
+  const saveName = () => { const v = name.trim(); if (v && v !== d.trip.name) trip.renameTrip(v); else setName(d.trip.name); };
+  const del = async () => {
+    if (!arm) return setArm(true);
+    await supabase.from('trips').delete().eq('id', id);
+    router.replace('/');
+  };
+
+  return (
+    <Screen header={
+      <Hero>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', marginRight: 'auto' }}>
+            <T variant="label" style={{ color: c.heroInk }}>← {t('trips.title')}</T>
+          </Pressable>
+          <LangSwitch />
+        </View>
+        <TextInput value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} accessibilityLabel={t('trips.name')}
+          style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: narrow ? 30 : 40, lineHeight: narrow ? 36 : 46, marginTop: 20, padding: 0, width: '100%' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+          <T variant="label" style={{ color: c.heroMute }}>{t('trips.starts')}</T>
+          <DateField dark value={d.trip.start_date} label={t('trips.starts')} onChange={(v) => isValidDay(v) && trip.setStart(v)} />
+          <T variant="label" style={{ color: c.heroMute }}>
+            {fmtDate(start, i18n.language)} – {fmtDate(addDays(start, nights), i18n.language)} · {t('trips.nights', { count: nights })} · {t('trips.stops', { count: d.legs.length })}
+          </T>
+        </View>
+        {d.legs.length > 0 && (
+          <View style={{ flexDirection: 'row', marginTop: 24 }}>
+            {d.legs.map((l, i) => (
+              <View key={l.id} style={{ flexGrow: Math.max(1, l.nights), flexBasis: 0, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c.heroInk, borderWidth: 4, borderColor: c.accent }} />
+                  <View style={{ flex: 1, height: 3, backgroundColor: c.sage, opacity: 0.7 }} />
+                </View>
+                <T variant="bold" numberOfLines={1} style={{ color: c.heroInk, marginTop: 6, paddingRight: 6, fontFamily: fonts.displayMed }}>{l.name}</T>
+                <T variant="small" numberOfLines={1} style={{ color: c.heroMute, paddingRight: 6 }}>{fmtDate(r[i].start, i18n.language)} · {t('trips.nights', { count: l.nights })}</T>
+              </View>
+            ))}
+          </View>
+        )}
+      </Hero>
+    }>
+      <View style={{ marginTop: 18, marginBottom: 16 }}>
+        <Segmented value={tab} onChange={setTab} options={[
+          { key: 'route', label: t('tabs.route') }, { key: 'days', label: t('tabs.days') }, { key: 'map', label: t('tabs.map') },
+        ]} />
+      </View>
+      {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
+      {tab === 'route' && <RouteView d={d} api={trip} />}
+      {tab === 'days' && <DaysView d={d} api={trip} />}
+      {tab === 'map' && <MapView d={d} />}
+      <View style={{ marginTop: 40, alignItems: 'flex-start' }}>
+        <Btn kind={arm ? 'danger' : 'quiet'} small title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
+      </View>
+    </Screen>
+  );
+}

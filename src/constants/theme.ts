@@ -1,65 +1,28 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
 import { Platform } from 'react-native';
 
-export const Colors = {
+// Working palette: "Harbor butter" (deep blue, cream, sage, butter yellow).
+// Swap these values to restyle the whole app.
+export const palette = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    bg: '#f6efe2', card: '#fffaf1', ink: '#16283a', mute: '#5d6b74', line: '#e5dccb',
+    hero: '#16324a', heroInk: '#f6efe2', heroMute: '#bccbd6',
+    accent: '#f1d77a', accentInk: '#1b2a1c', sage: '#86a77f', sageInk: '#132313', soft: '#efe6d3', danger: '#b3412e',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    bg: '#0f1b26', card: '#172634', ink: '#efe8da', mute: '#9fb0bc', line: '#26394a',
+    hero: '#0b1620', heroInk: '#f6efe2', heroMute: '#9fb3c2',
+    accent: '#f1d77a', accentInk: '#1b2a1c', sage: '#93b38b', sageInk: '#0f1d0f', soft: '#1d3040', danger: '#ff8a70',
   },
-} as const;
+};
+export type Palette = typeof palette.light;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export const fonts = {
+  display: 'Fraunces_700Bold',
+  displayMed: 'Fraunces_500Medium',
+  body: 'Inter_400Regular',
+  bodyMed: 'Inter_500Medium',
+  bodyBold: 'Inter_600SemiBold',
+};
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
-} as const;
-
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const MaxWidth = 920;
+export const isWeb = Platform.OS === 'web';

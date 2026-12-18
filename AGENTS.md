@@ -39,3 +39,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## This project
+
+- Working name lives in `src/lib/config.ts` (APP_NAME). Palette in `src/constants/theme.ts`.
+- All user-facing text goes in `src/locales/en.ts` and `es.ts`; never hard-code strings in screens. Text people type is never translated.
+- Dates are 'YYYY-MM-DD' handled in local time via `src/lib/dates.ts` (never toISOString).
+- Data model: trip -> legs (ordered by `position`, `nights`) -> places (`day_index` is the day within its leg). `segments` hold travel between consecutive legs; `hours` null means "use the estimate".
+- Access is controlled by Row Level Security via `private.is_trip_member`. Schema changes go in `supabase/migrations/`.
+- Web output is a static single-page app (`web.output: "single"`).
