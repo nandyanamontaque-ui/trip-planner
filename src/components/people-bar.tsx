@@ -4,6 +4,7 @@ import { Platform, Pressable, Share, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { WEB_URL } from '@/lib/config';
+import { partyMode, partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
@@ -19,6 +20,8 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
   const link = `${WEB_URL}/join/${d.trip.invite_code}`;
   const isOwner = d.trip.created_by === d.me;
+  const size = partySize(d);
+  const mode = partyMode(size);
 
   const copy = async () => {
     try {
@@ -41,9 +44,24 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
         ))}
         <Pressable onPress={() => setOpen(!open)} accessibilityRole="button"
           style={{ marginLeft: 6, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: '#ffffff50', paddingHorizontal: 14, justifyContent: 'center' }}>
-          <T variant="label" style={{ color: c.heroInk }}>+ {t('people.invite')}</T>
+          <T variant="label" style={{ color: c.heroInk }}>+ {mode === 'solo' ? t('party.bringSomeone') : t('people.invite')}</T>
         </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 6, borderRadius: 18, backgroundColor: '#ffffff14', paddingLeft: 12 }}
+          accessibilityLabel={t('party.going')}>
+          <T variant="label" style={{ color: c.heroInk }}>{t(`party.${mode}`, { n: size })}</T>
+          <Pressable onPress={() => api.setPartySize(size - 1)} disabled={size <= Math.max(1, d.members.length)} accessibilityRole="button" accessibilityLabel={t('party.less')}
+            style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: size <= Math.max(1, d.members.length) ? 0.35 : 1 }}>
+            <T variant="bold" style={{ color: c.heroInk }}>−</T>
+          </Pressable>
+          <Pressable onPress={() => api.setPartySize(size + 1)} accessibilityRole="button" accessibilityLabel={t('party.more')}
+            style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+            <T variant="bold" style={{ color: c.heroInk }}>+</T>
+          </Pressable>
+        </View>
       </View>
+      {size > d.members.length && d.members.length > 0 && (
+        <T variant="small" style={{ color: c.heroMute }}>{t('party.joined', { a: d.members.length, b: size })}</T>
+      )}
       {open && (
         <View style={{ backgroundColor: '#ffffff14', borderRadius: 14, padding: 12, gap: 8 }}>
           <T variant="small" style={{ color: c.heroMute }}>{t('people.inviteHelp')}</T>

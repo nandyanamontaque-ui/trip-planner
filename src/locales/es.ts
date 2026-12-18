@@ -17,13 +17,20 @@ const es: Dict = {
     stops_one: '{{count}} parada', stops_other: '{{count}} paradas', noStops: 'Sin paradas todavía',
     signOut: 'Cerrar sesión', delete: 'Borrar viaje', deleteSure: 'Toca de nuevo para borrar este viaje para siempre',
   },
-  tabs: { route: 'Ruta', days: 'Días', ideas: 'Ideas', bookings: 'Reservas', map: 'Mapa' },
+  tabs: { route: 'Ruta', days: 'Días', ideas: 'Ideas', wishlist: 'Mi lista', bookings: 'Reservas', map: 'Mapa' },
+  party: {
+    going: 'Personas que van', solo: 'Viaje en solitario', duo: 'Viaje de dos', crew: 'Grupo de {{n}}', group: 'Grupo grande de {{n}}',
+    less: 'Una persona menos', more: 'Una persona más', joined: '{{a}} de {{b}} se unieron en la app',
+    bringSomeone: 'Invitar a alguien',
+  },
   people: {
     invite: 'Invitar amigos', inviteHelp: 'Envía este enlace. Quien lo abra e inicie sesión se une al viaje.',
     copy: 'Copiar enlace', copied: 'Copiado', share: 'Compartir', you: 'tú', owner: 'organiza', leave: 'Salir de este viaje', leaveSure: 'Toca de nuevo para salir',
   },
   join: { title: 'Uniéndote al viaje…', bad: 'Ese enlace de invitación no funciona. Pide uno nuevo.', signInFirst: 'Inicia sesión o crea una cuenta para unirte al viaje.' },
   ideas: {
+    helpSolo: 'Tu lista de deseos para este viaje. Guarda todo lo que quieras hacer y agrega lo mejor al plan.',
+    helpDuo: 'Los dos agregan ideas y votan. Cuando ambos votan por algo, aparece como coincidencia.', both: 'Los dos lo quieren',
     help: 'Todos agregan ideas y votan. Cada quien marca hasta 3 imprescindibles, y turnos justos revisa que todos tengan uno en el plan.',
     titlePh: 'Agrega una idea, como una caminata al amanecer', notePh: 'Por qué vale la pena (opcional)', linkPh: 'Enlace (opcional)',
     anyStop: 'Cualquier parada', pin: 'Agregar idea', vote: 'Votar', must: 'Imprescindible', inPlan: 'En el plan', addPlan: 'Agregar al plan',

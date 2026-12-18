@@ -1,3 +1,4 @@
+import { partyMode } from '@/lib/party';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,6 +30,7 @@ function Trips() {
   const [name, setName] = useState('');
   const [start, setStart] = useState(today());
   const [end, setEnd] = useState(toDay(addDays(new Date(), 7)));
+  const [going, setGoing] = useState(1);
   const okDates = isValidDay(start) && isValidDay(end) && end >= start;
   const [err, setErr] = useState<string | null>(null);
 
@@ -40,7 +42,7 @@ function Trips() {
 
   const create = async () => {
     if (!name.trim() || !okDates) return;
-    const { data, error } = await supabase.from('trips').insert({ name: name.trim(), start_date: start, end_date: end }).select('id').single();
+    const { data, error } = await supabase.from('trips').insert({ name: name.trim(), start_date: start, end_date: end, party_size: going }).select('id').single();
     if (error) return setErr(error.message);
     setName('');
     router.push(`/trip/${data.id}`);
@@ -87,6 +89,16 @@ function Trips() {
             <DateField value={start} onChange={(v) => { setStart(v); if (end < v) setEnd(v); }} label={t('trips.starts')} />
             <T variant="label" style={{ color: c.mute }}>{t('trips.ends')}</T>
             <DateField value={end} onChange={setEnd} label={t('trips.ends')} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <T variant="label" style={{ color: c.mute }}>{t('party.going')}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Btn small kind="ghost" title="−" label={t('party.less')} onPress={() => setGoing(Math.max(1, going - 1))} disabled={going <= 1} />
+              <T variant="bold" style={{ minWidth: 28, textAlign: 'center' }}>{going}</T>
+              <Btn small kind="ghost" title="+" label={t('party.more')} onPress={() => setGoing(Math.min(200, going + 1))} />
+            </View>
+            <T variant="small" style={{ color: c.mute }}>{t(`party.${partyMode(going)}`, { n: going })}</T>
+            <View style={{ flex: 1 }} />
             <Btn title={t('trips.create')} onPress={create} disabled={!name.trim() || !okDates} />
           </View>
         </Card>

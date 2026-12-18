@@ -1,3 +1,4 @@
+import { partyMode, partySize } from '@/lib/party';
 import { legFlag } from '@/lib/flags';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -104,7 +105,7 @@ function TripInner({ id }: { id: string }) {
     }>
       <View style={{ marginTop: 18, marginBottom: 16 }}>
         <Segmented value={tab} onChange={setTab} options={[
-          { key: 'route', label: t('tabs.route') }, { key: 'days', label: t('tabs.days') }, { key: 'ideas', label: t('tabs.ideas') }, { key: 'bookings', label: t('tabs.bookings') }, { key: 'map', label: t('tabs.map') },
+          { key: 'route', label: t('tabs.route') }, { key: 'days', label: t('tabs.days') }, { key: 'ideas', label: partyMode(partySize(d)) === 'solo' ? t('tabs.wishlist') : t('tabs.ideas') }, { key: 'bookings', label: t('tabs.bookings') }, { key: 'map', label: t('tabs.map') },
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}

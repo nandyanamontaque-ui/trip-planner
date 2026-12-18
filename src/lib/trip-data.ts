@@ -146,6 +146,10 @@ export function useTrip(id: string) {
         if (r.error) return r;
         return supabase.from('ideas').update({ place_id: r.data.id }).eq('id', idea.id);
       }),
+    setPartySize: (n: number) => {
+      const party_size = Math.max(1, Math.min(200, Math.round(n)));
+      return run((d) => ({ ...d, trip: { ...d.trip, party_size } }), () => supabase.from('trips').update({ party_size }).eq('id', id));
+    },
     saveBooking: (b: BookingInput, bookingId?: string) => {
       const row = { ...b, title: b.title.trim() };
       return bookingId

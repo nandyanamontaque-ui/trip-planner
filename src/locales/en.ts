@@ -15,13 +15,20 @@ const en = {
     stops_one: '{{count}} stop', stops_other: '{{count}} stops', noStops: 'No stops yet',
     signOut: 'Sign out', delete: 'Delete trip', deleteSure: 'Tap again to delete this trip for good',
   },
-  tabs: { route: 'Route', days: 'Days', ideas: 'Ideas', bookings: 'Bookings', map: 'Map' },
+  tabs: { route: 'Route', days: 'Days', ideas: 'Ideas', wishlist: 'Wishlist', bookings: 'Bookings', map: 'Map' },
+  party: {
+    going: 'People going', solo: 'Solo trip', duo: 'Duo trip', crew: 'Crew of {{n}}', group: 'Group of {{n}}',
+    less: 'One fewer person', more: 'One more person', joined: '{{a}} of {{b}} have joined in the app',
+    bringSomeone: 'Bring someone along',
+  },
   people: {
     invite: 'Invite friends', inviteHelp: 'Send this link. Anyone who opens it and signs in joins this trip.',
     copy: 'Copy link', copied: 'Copied', share: 'Share', you: 'you', owner: 'planner', leave: 'Leave this trip', leaveSure: 'Tap again to leave',
   },
   join: { title: 'Joining the trip…', bad: "That invite link doesn't work. Ask for a new one.", signInFirst: 'Sign in or create an account to join the trip.' },
   ideas: {
+    helpSolo: 'Your wishlist for this trip. Save everything you want to do, then add the best ones to the plan.',
+    helpDuo: 'You both pin ideas and vote. When you both vote for something, it shows as a match.', both: 'You both want this',
     help: 'Everyone pins ideas and votes. Star up to 3 must-dos each, and fair picks checks that everyone gets one into the plan.',
     titlePh: 'Pin an idea, like a sunrise hike', notePh: "Why it's worth it (optional)", linkPh: 'Link (optional)',
     anyStop: 'Any stop', pin: 'Pin idea', vote: 'Vote', must: 'Must-do', inPlan: 'In the plan', addPlan: 'Add to plan',

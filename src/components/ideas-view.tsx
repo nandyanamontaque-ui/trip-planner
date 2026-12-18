@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
+import { partyMode, partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import type { Idea } from '@/lib/types';
@@ -24,9 +25,10 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
   const [note, setNote] = useState('');
   const [link, setLink] = useState('');
   const [leg, setLeg] = useState<string | null>(d.legs[0]?.id ?? null);
-  const [sort, setSort] = useState<Sort>('votes');
+  const [sort, setSort] = useState<Sort>(partyMode(partySize(d)) === 'solo' ? 'new' : 'votes');
   const [filter, setFilter] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const mode = partyMode(partySize(d));
   const legName = (id: string | null) => d.legs.find((l) => l.id === id)?.name ?? t('ideas.anyStop');
 
   // Fair picks: who has a must-do in the plan, and how much say each person has had so far.
@@ -56,9 +58,9 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
 
   return (
     <View style={{ gap: 12 }}>
-      <T variant="small" style={{ color: c.mute }}>{t('ideas.help')}</T>
+      <T variant="small" style={{ color: c.mute }}>{t(mode === 'solo' ? 'ideas.helpSolo' : mode === 'duo' ? 'ideas.helpDuo' : 'ideas.help')}</T>
 
-      <View style={{ backgroundColor: c.hero, borderRadius: 18, padding: 16, gap: 6 }}>
+      {(mode === 'crew' || mode === 'group') && <View style={{ backgroundColor: c.hero, borderRadius: 18, padding: 16, gap: 6 }}>
         <T variant="h3" style={{ color: c.heroInk }}>{t('ideas.fair')}</T>
         <T variant="small" style={{ color: c.heroMute, marginBottom: 6 }}>
           {gotN === rows.length && rows.length > 0 ? t('ideas.fairAll') : t('ideas.fairSum', { a: gotN, b: rows.length })}
@@ -79,7 +81,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
             </View>
           </View>
         ))}
-      </View>
+      </View>}
 
       <Card style={{ gap: 8, backgroundColor: c.soft }}>
         <Field value={title} onChangeText={setTitle} placeholder={t('ideas.titlePh')} accessibilityLabel={t('ideas.titlePh')} onSubmitEditing={pin} />
@@ -92,7 +94,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-        {(['votes', 'new', 'open'] as Sort[]).map((s) => (
+        {((mode === 'solo' ? ['new', 'open'] : ['votes', 'new', 'open']) as Sort[]).map((s) => (
           <Pill key={s} on={sort === s} label={t(s === 'votes' ? 'ideas.sortVotes' : s === 'new' ? 'ideas.sortNew' : 'ideas.sortOpen')} onPress={() => setSort(s)} />
         ))}
         <View style={{ width: 12 }} />
@@ -124,12 +126,13 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
               <Pressable onPress={() => Linking.openURL(i.link!)} accessibilityRole="link"><T variant="small" style={{ textDecorationLine: 'underline' }} numberOfLines={1}>{i.link}</T></Pressable>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
-              <Toggle on={!!mine} label={`▲ ${t('ideas.vote')} · ${vs.length}`} tone="accent" onPress={() => api.toggleVote(i.id)} />
-              <Toggle on={!!mine?.must} label={`★ ${t('ideas.must')}${musts ? ` · ${musts}` : ''}`} tone="hero"
-                onPress={async () => { if (!(await api.toggleMust(i.id))) flash(t('ideas.mustMax')); }} />
+              {mode !== 'solo' && <Toggle on={!!mine} label={`▲ ${t('ideas.vote')} · ${vs.length}`} tone="accent" onPress={() => api.toggleVote(i.id)} />}
+              {mode === 'duo' && vs.length >= 2 && <T variant="label" style={{ color: c.sage, fontFamily: fonts.bodyBold }}>♥ {t('ideas.both')}</T>}
+              {mode !== 'solo' && <Toggle on={!!mine?.must} label={`★ ${t('ideas.must')}${musts ? ` · ${musts}` : ''}`} tone="hero"
+                onPress={async () => { if (!(await api.toggleMust(i.id))) flash(t('ideas.mustMax')); }} />}
               <Toggle on={!!i.place_id} label={i.place_id ? `✓ ${t('ideas.inPlan')}` : t('ideas.addPlan')} tone="sage"
                 onPress={() => (i.leg_id || i.place_id ? api.togglePlan(i) : flash(t('ideas.needStop')))} />
-              <View style={{ flexDirection: 'row', marginLeft: 'auto' }}>
+              <View style={{ flexDirection: 'row', marginLeft: 'auto', display: mode === 'solo' ? 'none' : 'flex' }}>
                 {vs.slice(0, 8).map((v, k) => (
                   <View key={v.user_id} style={{ marginLeft: k ? -8 : 0 }}><Avatar id={v.user_id} name={memberName(d, v.user_id)} size={26} ring={c.card} /></View>
                 ))}
