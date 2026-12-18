@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { nightsBetween } from './dates';
 import { supabase } from './supabase';
-import type { GeoResult, Idea, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
+import type { Booking, BookingInput, GeoResult, Idea, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
 
 export type TripData = {
   trip: Trip; legs: Leg[]; places: Place[]; segments: Segment[];
-  members: Member[]; ideas: Idea[]; votes: Vote[]; me: string;
+  members: Member[]; ideas: Idea[]; votes: Vote[]; bookings: Booking[]; me: string;
 };
 
 /** Loads one trip with its stops, places and travel segments, and offers every edit as a function. */
@@ -15,7 +15,7 @@ export function useTrip(id: string) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [t, l, p, s, m, i, v, u] = await Promise.all([
+    const [t, l, p, s, m, i, v, b, u] = await Promise.all([
       supabase.from('trips').select('*').eq('id', id).single(),
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
@@ -23,14 +23,15 @@ export function useTrip(id: string) {
       supabase.from('trip_members').select('user_id,role,profiles(display_name)').eq('trip_id', id).order('created_at'),
       supabase.from('ideas').select('*').eq('trip_id', id).order('created_at'),
       supabase.from('idea_votes').select('idea_id,user_id,trip_id,must').eq('trip_id', id),
+      supabase.from('bookings').select('*').eq('trip_id', id).order('start_date', { nullsFirst: false }).order('start_time', { nullsFirst: true }),
       supabase.auth.getSession(),
     ]);
-    const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error;
+    const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error || b.error;
     if (err) { setError(err.message); return; }
     setError(null);
     setData({
       trip: t.data as Trip, legs: l.data as Leg[], places: p.data as Place[], segments: s.data as Segment[],
-      members: m.data as unknown as Member[], ideas: i.data as Idea[], votes: v.data as Vote[],
+      members: m.data as unknown as Member[], ideas: i.data as Idea[], votes: v.data as Vote[], bookings: b.data as Booking[],
       me: u.data.session?.user.id ?? '',
     });
   }, [id]);
@@ -42,7 +43,7 @@ export function useTrip(id: string) {
   useEffect(() => {
     const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
     const ch = supabase.channel(`trip:${id}`);
-    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members']) {
+    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
     }
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${id}` }, bump);
@@ -145,6 +146,15 @@ export function useTrip(id: string) {
         if (r.error) return r;
         return supabase.from('ideas').update({ place_id: r.data.id }).eq('id', idea.id);
       }),
+    saveBooking: (b: BookingInput, bookingId?: string) => {
+      const row = { ...b, title: b.title.trim() };
+      return bookingId
+        ? run((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === bookingId ? { ...x, ...row } : x)) }),
+          () => supabase.from('bookings').update({ ...row, updated_at: new Date().toISOString() }).eq('id', bookingId))
+        : run(null, () => supabase.from('bookings').insert({ ...row, trip_id: id }));
+    },
+    removeBooking: (bookingId: string) =>
+      run((d) => ({ ...d, bookings: d.bookings.filter((x) => x.id !== bookingId) }), () => supabase.from('bookings').delete().eq('id', bookingId)),
     leaveTrip: () => supabase.from('trip_members').delete().eq('trip_id', id).eq('user_id', data?.me ?? ''),
   };
 

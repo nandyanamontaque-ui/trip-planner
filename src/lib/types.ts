@@ -19,3 +19,14 @@ export type Idea = {
   created_by: string; place_id: string | null; created_at: string;
 };
 export type Vote = { idea_id: string; user_id: string; trip_id: string; must: boolean };
+
+export const BOOKING_KINDS = ['flight', 'stay', 'transport', 'activity', 'other'] as const;
+export type BookingKind = (typeof BOOKING_KINDS)[number];
+export type Booking = {
+  id: string; trip_id: string; leg_id: string | null; kind: BookingKind; title: string;
+  start_date: string | null; start_time: string | null; end_date: string | null; end_time: string | null;
+  from_place: string | null; to_place: string | null; address: string | null;
+  confirmation: string | null; link: string | null; notes: string | null;
+  travelers: string[]; source: 'manual' | 'email'; created_by: string; created_at: string;
+};
+export type BookingInput = Omit<Booking, 'id' | 'trip_id' | 'source' | 'created_by' | 'created_at'>;

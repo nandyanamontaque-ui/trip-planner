@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { addDays, fmtDate, legRanges, nightsBetween, parseDay } from '@/lib/dates';
+import { addDays, fmtDate, legRanges, nightsBetween, parseDay, toDay } from '@/lib/dates';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
+import { fmtTime, KIND_ICON } from './bookings-view';
 import { Card, Chip, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
@@ -33,6 +34,11 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
         const leg = d.legs[li];
         const travel = li > 0 && r[li].firstDay === k ? d.legs[li - 1] : null;
         const items = d.places.filter((p) => valid(p) && absDay(p.leg_id, p.day_index!) === k);
+        const day = toDay(addDays(start, k));
+        const books = [
+          ...d.bookings.filter((b) => b.start_date === day).map((b) => ({ b, time: b.start_time, text: b.kind === 'stay' ? t('bookings.checkIn', { t: b.title }) : b.title })),
+          ...d.bookings.filter((b) => b.kind === 'stay' && b.end_date === day && b.end_date !== b.start_date).map((b) => ({ b, time: b.end_time, text: t('bookings.checkOut', { t: b.title }) })),
+        ].sort((x, y) => (x.time ?? '').localeCompare(y.time ?? ''));
         return (
           <Card key={k} style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
@@ -41,7 +47,14 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
               <View style={{ marginLeft: 'auto' }}><Chip tone={leg ? 'sage' : 'soft'} text={leg?.name ?? t('days.noStop')} /></View>
             </View>
             {travel && <T variant="small" style={{ color: c.mute }}>{t('days.travel', { from: travel.name, to: leg.name })}</T>}
-            {items.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T> : items.map((p) => (
+            {books.map(({ b, time, text }, j) => (
+              <View key={`${b.id}-${j}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', borderLeftWidth: 3, borderLeftColor: c.accent, paddingLeft: 10, paddingVertical: 4 }}>
+                <T>{KIND_ICON[b.kind]}</T>
+                <T variant="small" style={{ flex: 1 }}>{text}{b.from_place || b.to_place ? ` · ${b.from_place ?? '?'} → ${b.to_place ?? '?'}` : ''}</T>
+                {!!time && <T variant="label" style={{ color: c.mute }}>{fmtTime(time, i18n.language)}</T>}
+              </View>
+            ))}
+            {items.length === 0 && books.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T> : items.map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.soft, borderRadius: 10, paddingLeft: 12 }}>
                 <T style={{ flex: 1, paddingVertical: 8 }}>{p.name}</T>
                 <Pressable onPress={() => api.setPlaceDay(p.id, null)} accessibilityRole="button" accessibilityLabel={t('days.clear')}
