@@ -87,7 +87,9 @@ function LegCard({ leg, i, n, d, api, dates, handle, dragging }: { leg: Leg; i: 
   const c = useColors();
   const [arm, setArm] = useState(false);
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
-  const places = d.places.filter((p) => p.leg_id === leg.id);
+  // In time order: by day, then the order they were added. Places not on a day yet go last.
+  const places = d.places.filter((p) => p.leg_id === leg.id)
+    .sort((a, b) => (a.day_index ?? 1e9) - (b.day_index ?? 1e9) || a.position - b.position);
   const near = leg.lat != null && leg.lon != null ? { lat: leg.lat, lon: leg.lon } : null;
 
   return (
