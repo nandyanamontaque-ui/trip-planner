@@ -9,7 +9,8 @@ const en = {
   },
   trips: {
     title: 'Your trips', empty: 'No trips yet. Start one and add your first stop.', new: 'New trip',
-    name: 'Trip name', namePh: 'Spring break in Mexico', starts: 'Starts', create: 'Create trip',
+    name: 'Trip name', namePh: 'Spring break in Mexico', starts: 'Starts', ends: 'Ends',
+    planned: '{{a}} of {{b}} nights planned', over: 'Your stops add up to {{a}} nights, {{n}} more than the trip', fits: 'All {{b}} nights planned', create: 'Create trip',
     nights_one: '{{count}} night', nights_other: '{{count}} nights',
     stops_one: '{{count}} stop', stops_other: '{{count}} stops', noStops: 'No stops yet',
     signOut: 'Sign out', delete: 'Delete trip', deleteSure: 'Tap again to delete this trip for good',
@@ -28,7 +29,7 @@ const en = {
   modes: { flight: 'Flight', bus: 'Bus', car: 'Car', train: 'Train', ferry: 'Ferry' },
   days: {
     help: 'Each day of the trip, with the stop you are in. Put places on a day to plan it.',
-    day: 'Day {{n}}', travel: 'Travel day: {{from}} to {{to}}', nothing: 'Nothing planned yet',
+    day: 'Day {{n}}', noStop: 'No stop yet', travel: 'Travel day: {{from}} to {{to}}', nothing: 'Nothing planned yet',
     pickDay: 'Put on a day', unplanned: 'Places not on a day yet', none: 'Every place is on a day.',
     clear: 'Take off this day',
   },

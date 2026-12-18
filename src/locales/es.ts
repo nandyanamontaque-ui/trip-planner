@@ -11,7 +11,8 @@ const es: Dict = {
   },
   trips: {
     title: 'Tus viajes', empty: 'Aún no tienes viajes. Crea uno y agrega tu primera parada.', new: 'Viaje nuevo',
-    name: 'Nombre del viaje', namePh: 'Vacaciones en México', starts: 'Empieza', create: 'Crear viaje',
+    name: 'Nombre del viaje', namePh: 'Vacaciones en México', starts: 'Empieza', ends: 'Termina',
+    planned: '{{a}} de {{b}} noches planeadas', over: 'Tus paradas suman {{a}} noches, {{n}} más que el viaje', fits: 'Las {{b}} noches están planeadas', create: 'Crear viaje',
     nights_one: '{{count}} noche', nights_other: '{{count}} noches',
     stops_one: '{{count}} parada', stops_other: '{{count}} paradas', noStops: 'Sin paradas todavía',
     signOut: 'Cerrar sesión', delete: 'Borrar viaje', deleteSure: 'Toca de nuevo para borrar este viaje para siempre',
@@ -30,7 +31,7 @@ const es: Dict = {
   modes: { flight: 'Vuelo', bus: 'Autobús', car: 'Auto', train: 'Tren', ferry: 'Ferry' },
   days: {
     help: 'Cada día del viaje, con la parada donde estás. Asigna lugares a un día para planearlo.',
-    day: 'Día {{n}}', travel: 'Día de viaje: {{from}} a {{to}}', nothing: 'Nada planeado todavía',
+    day: 'Día {{n}}', noStop: 'Sin parada todavía', travel: 'Día de viaje: {{from}} a {{to}}', nothing: 'Nada planeado todavía',
     pickDay: 'Asignar a un día', unplanned: 'Lugares sin día', none: 'Todos los lugares tienen día.',
     clear: 'Quitar de este día',
   },

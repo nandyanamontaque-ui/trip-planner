@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { nightsBetween } from './dates';
 import { supabase } from './supabase';
 import type { GeoResult, Leg, Mode, Place, Segment, Trip } from './types';
 
@@ -37,13 +38,19 @@ export function useTrip(id: string) {
     reload: load,
     renameTrip: (name: string) =>
       run((d) => ({ ...d, trip: { ...d.trip, name } }), () => supabase.from('trips').update({ name }).eq('id', id)),
-    setStart: (start_date: string) =>
-      run((d) => ({ ...d, trip: { ...d.trip, start_date } }), () => supabase.from('trips').update({ start_date }).eq('id', id)),
+    setDates: (start_date: string, end_date: string | null) => {
+      if (end_date && end_date < start_date) end_date = start_date;
+      return run((d) => ({ ...d, trip: { ...d.trip, start_date, end_date } }), () => supabase.from('trips').update({ start_date, end_date }).eq('id', id));
+    },
     addLeg: (g: GeoResult | { name: string }) => {
       const position = (data?.legs.at(-1)?.position ?? -1) + 1;
+      // A new stop fills the nights the trip still has open (or 2 if the trip has no end date).
+      const used = data?.legs.reduce((s, l) => s + l.nights, 0) ?? 0;
+      const open = data?.trip.end_date ? nightsBetween(data.trip.start_date, data.trip.end_date) - used : 0;
+      const nights = data?.trip.end_date ? Math.max(1, open) : 2;
       const row = 'lat' in g
-        ? { trip_id: id, position, name: g.name, country: g.country as string | null, lat: g.lat as number | null, lon: g.lon as number | null, nights: 2 }
-        : { trip_id: id, position, name: g.name, country: null, lat: null, lon: null, nights: 2 };
+        ? { trip_id: id, position, name: g.name, country: g.country as string | null, lat: g.lat as number | null, lon: g.lon as number | null, nights }
+        : { trip_id: id, position, name: g.name, country: null, lat: null, lon: null, nights };
       return run(null, () => supabase.from('legs').insert(row));
     },
     setNights: (legId: string, nights: number) =>

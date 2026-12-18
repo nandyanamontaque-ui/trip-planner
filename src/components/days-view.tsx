@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { addDays, fmtDate, legRanges, parseDay } from '@/lib/dates';
+import { addDays, fmtDate, legRanges, nightsBetween, parseDay } from '@/lib/dates';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
@@ -13,7 +13,8 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const r = legRanges(d.trip.start_date, d.legs.map((l) => l.nights));
-  const total = d.legs.reduce((s, l) => s + l.nights, 0);
+  const used = d.legs.reduce((s, l) => s + l.nights, 0);
+  const total = Math.max(used, d.trip.end_date ? nightsBetween(d.trip.start_date, d.trip.end_date) : 0);
   const start = parseDay(d.trip.start_date);
   const legAt = (k: number) => d.legs.findIndex((l, i) => k >= r[i].firstDay && k < r[i].firstDay + l.nights);
   const absDay = (legId: string, di: number) => r[d.legs.findIndex((l) => l.id === legId)].firstDay + di;
@@ -37,7 +38,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
               <T variant="h3">{t('days.day', { n: k + 1 })}</T>
               <T variant="label" style={{ color: c.mute }}>{fmtDate(addDays(start, k), i18n.language, long)}</T>
-              <View style={{ marginLeft: 'auto' }}><Chip tone="sage" text={leg?.name ?? ''} /></View>
+              <View style={{ marginLeft: 'auto' }}><Chip tone={leg ? 'sage' : 'soft'} text={leg?.name ?? t('days.noStop')} /></View>
             </View>
             {travel && <T variant="small" style={{ color: c.mute }}>{t('days.travel', { from: travel.name, to: leg.name })}</T>}
             {items.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T> : items.map((p) => (

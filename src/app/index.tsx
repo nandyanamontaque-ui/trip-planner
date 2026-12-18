@@ -9,11 +9,11 @@ import { LangSwitch } from '@/components/lang-switch';
 import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { APP_NAME } from '@/lib/config';
 import { useAuth } from '@/lib/auth';
-import { addDays, fmtDate, isValidDay, parseDay, today } from '@/lib/dates';
+import { addDays, fmtDate, isValidDay, nightsBetween, parseDay, toDay, today } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
-type Row = { id: string; name: string; start_date: string; legs: { name: string; nights: number; position: number }[] };
+type Row = { id: string; name: string; start_date: string; end_date: string | null; legs: { name: string; nights: number; position: number }[] };
 
 export default function Home() {
   const { session, ready } = useAuth();
@@ -28,17 +28,19 @@ function Trips() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [name, setName] = useState('');
   const [start, setStart] = useState(today());
+  const [end, setEnd] = useState(toDay(addDays(new Date(), 7)));
+  const okDates = isValidDay(start) && isValidDay(end) && end >= start;
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('trips').select('id,name,start_date,legs(name,nights,position)').order('start_date');
+    const { data, error } = await supabase.from('trips').select('id,name,start_date,end_date,legs(name,nights,position)').order('start_date');
     if (error) setErr(error.message); else setRows(data as Row[]);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const create = async () => {
-    if (!name.trim() || !isValidDay(start)) return;
-    const { data, error } = await supabase.from('trips').insert({ name: name.trim(), start_date: start }).select('id').single();
+    if (!name.trim() || !okDates) return;
+    const { data, error } = await supabase.from('trips').insert({ name: name.trim(), start_date: start, end_date: end }).select('id').single();
     if (error) return setErr(error.message);
     setName('');
     router.push(`/trip/${data.id}`);
@@ -61,7 +63,7 @@ function Trips() {
           : rows.length === 0 ? <T style={{ color: c.mute }}>{t('trips.empty')}</T>
           : rows.map((r) => {
             const legs = [...r.legs].sort((a, b) => a.position - b.position);
-            const nights = legs.reduce((s, l) => s + l.nights, 0);
+            const nights = r.end_date ? nightsBetween(r.start_date, r.end_date) : legs.reduce((s, l) => s + l.nights, 0);
             const s = parseDay(r.start_date);
             return (
               <Pressable key={r.id} onPress={() => router.push(`/trip/${r.id}`)} accessibilityRole="link">
@@ -82,8 +84,10 @@ function Trips() {
           <Field placeholder={t('trips.namePh')} accessibilityLabel={t('trips.name')} value={name} onChangeText={setName} onSubmitEditing={create} />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <T variant="label" style={{ color: c.mute }}>{t('trips.starts')}</T>
-            <DateField value={start} onChange={setStart} label={t('trips.starts')} />
-            <Btn title={t('trips.create')} onPress={create} disabled={!name.trim() || !isValidDay(start)} />
+            <DateField value={start} onChange={(v) => { setStart(v); if (end < v) setEnd(v); }} label={t('trips.starts')} />
+            <T variant="label" style={{ color: c.mute }}>{t('trips.ends')}</T>
+            <DateField value={end} onChange={setEnd} label={t('trips.ends')} />
+            <Btn title={t('trips.create')} onPress={create} disabled={!name.trim() || !okDates} />
           </View>
         </Card>
       </View>

@@ -33,3 +33,8 @@ export function legRanges(start: string, nights: number[]): { start: Date; end: 
     return r;
   });
 }
+
+/** Whole nights between two 'YYYY-MM-DD' days. */
+export function nightsBetween(a: string, b: string): number {
+  return Math.round((parseDay(b).getTime() - parseDay(a).getTime()) / 86400000);
+}
