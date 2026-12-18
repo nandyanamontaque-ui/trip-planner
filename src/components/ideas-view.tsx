@@ -46,8 +46,10 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
       : (sort === 'open' ? Number(!!a.place_id) - Number(!!b.place_id) : 0) || votesFor(b).length - votesFor(a).length);
 
   const pin = () => {
-    if (!title.trim()) return;
-    api.addIdea({ title: title.trim(), leg_id: leg, note: note.trim(), link: link.trim() });
+    // If only the second box was filled, treat it as the name.
+    const name = title.trim() || note.trim();
+    if (!name) return;
+    api.addIdea({ title: name, leg_id: leg, note: title.trim() ? note.trim() : '', link: link.trim() });
     setTitle(''); setNote(''); setLink('');
   };
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3000); };
@@ -85,7 +87,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
         <Field value={note} onChangeText={setNote} placeholder={t('ideas.notePh')} accessibilityLabel={t('ideas.notePh')} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Field value={link} onChangeText={setLink} placeholder={t('ideas.linkPh')} accessibilityLabel={t('ideas.linkPh')} autoCapitalize="none" style={{ flex: 1, minWidth: 0, width: 10 }} />
-          <Btn title={t('ideas.pin')} onPress={pin} disabled={!title.trim()} />
+          <Btn title={t('ideas.pin')} onPress={pin} disabled={!title.trim() && !note.trim()} />
         </View>
       </Card>
 
