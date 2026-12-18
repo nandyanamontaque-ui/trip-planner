@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Linking, Pressable, View } from 'react-native';
+
+import { fonts } from '@/constants/theme';
+import { useColors } from '@/lib/theme';
+import type { TripData, useTrip } from '@/lib/trip-data';
+import type { Idea } from '@/lib/types';
+
+import { Avatar } from './avatar';
+import { Btn, Card, Field, T } from './ui';
+
+type Api = ReturnType<typeof useTrip>;
+type Sort = 'votes' | 'new' | 'open';
+
+export function memberName(d: TripData, id: string) {
+  return d.members.find((m) => m.user_id === id)?.profiles?.display_name || '?';
+}
+
+export function IdeasView({ d, api }: { d: TripData; api: Api }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const [title, setTitle] = useState('');
+  const [note, setNote] = useState('');
+  const [link, setLink] = useState('');
+  const [leg, setLeg] = useState<string | null>(d.legs[0]?.id ?? null);
+  const [sort, setSort] = useState<Sort>('votes');
+  const [filter, setFilter] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const legName = (id: string | null) => d.legs.find((l) => l.id === id)?.name ?? t('ideas.anyStop');
+
+  // Fair picks: who has a must-do in the plan, and how much say each person has had so far.
+  const rows = d.members.map((m) => {
+    const musts = d.votes.filter((v) => v.user_id === m.user_id && v.must);
+    const got = musts.some((v) => d.ideas.find((i) => i.id === v.idea_id)?.place_id);
+    const say = d.ideas.filter((i) => i.place_id && (i.created_by === m.user_id || d.votes.some((v) => v.idea_id === i.id && v.user_id === m.user_id))).length;
+    return { id: m.user_id, name: m.profiles?.display_name || '?', musts: musts.length, got, say };
+  }).sort((a, b) => Number(a.got) - Number(b.got) || a.say - b.say);
+  const maxSay = Math.max(1, ...rows.map((r) => r.say));
+  const gotN = rows.filter((r) => r.got).length;
+
+  const votesFor = (i: Idea) => d.votes.filter((v) => v.idea_id === i.id);
+  let list = d.ideas.filter((i) => !filter || i.leg_id === filter);
+  list = [...list].sort((a, b) =>
+    sort === 'new' ? b.created_at.localeCompare(a.created_at)
+      : (sort === 'open' ? Number(!!a.place_id) - Number(!!b.place_id) : 0) || votesFor(b).length - votesFor(a).length);
+
+  const pin = () => {
+    if (!title.trim()) return;
+    api.addIdea({ title: title.trim(), leg_id: leg, note: note.trim(), link: link.trim() });
+    setTitle(''); setNote(''); setLink('');
+  };
+  const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3000); };
+
+  return (
+    <View style={{ gap: 12 }}>
+      <T variant="small" style={{ color: c.mute }}>{t('ideas.help')}</T>
+
+      <View style={{ backgroundColor: c.hero, borderRadius: 18, padding: 16, gap: 6 }}>
+        <T variant="h3" style={{ color: c.heroInk }}>{t('ideas.fair')}</T>
+        <T variant="small" style={{ color: c.heroMute, marginBottom: 6 }}>
+          {gotN === rows.length && rows.length > 0 ? t('ideas.fairAll') : t('ideas.fairSum', { a: gotN, b: rows.length })}
+        </T>
+        {rows.map((r) => (
+          <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
+            <Avatar id={r.id} name={r.name} />
+            <View style={{ flex: 1 }}>
+              <T variant="label" style={{ color: c.heroInk }}>{r.name}{r.id === d.me ? ` (${t('people.you')})` : ''} <T variant="small" style={{ color: c.heroMute }}>· {t('ideas.say', { n: r.say })}</T></T>
+              <View style={{ height: 7, borderRadius: 7, backgroundColor: '#ffffff22', marginTop: 4, overflow: 'hidden' }}>
+                <View style={{ width: `${(r.say / maxSay) * 100}%`, height: '100%', backgroundColor: c.sage }} />
+              </View>
+            </View>
+            <View style={{ borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: r.got ? c.sage : r.musts ? c.accent : '#ffffff22' }}>
+              <T variant="small" style={{ fontFamily: fonts.bodyBold, color: r.got ? c.sageInk : r.musts ? c.accentInk : c.heroInk }}>
+                {r.got ? t('ideas.fairIn') : r.musts ? t('ideas.fairWait') : t('ideas.fairNone')}
+              </T>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <Card style={{ gap: 8, backgroundColor: c.soft }}>
+        <Field value={title} onChangeText={setTitle} placeholder={t('ideas.titlePh')} accessibilityLabel={t('ideas.titlePh')} onSubmitEditing={pin} />
+        <StopPicker d={d} value={leg} onChange={setLeg} label={t('ideas.stopFor')} anyLabel={t('ideas.anyStop')} />
+        <Field value={note} onChangeText={setNote} placeholder={t('ideas.notePh')} accessibilityLabel={t('ideas.notePh')} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Field value={link} onChangeText={setLink} placeholder={t('ideas.linkPh')} accessibilityLabel={t('ideas.linkPh')} autoCapitalize="none" style={{ flex: 1, minWidth: 0, width: 10 }} />
+          <Btn title={t('ideas.pin')} onPress={pin} disabled={!title.trim()} />
+        </View>
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+        {(['votes', 'new', 'open'] as Sort[]).map((s) => (
+          <Pill key={s} on={sort === s} label={t(s === 'votes' ? 'ideas.sortVotes' : s === 'new' ? 'ideas.sortNew' : 'ideas.sortOpen')} onPress={() => setSort(s)} />
+        ))}
+        <View style={{ width: 12 }} />
+        <Pill on={!filter} label={t('ideas.allStops')} onPress={() => setFilter(null)} />
+        {d.legs.map((l) => <Pill key={l.id} on={filter === l.id} label={l.name} onPress={() => setFilter(l.id)} />)}
+      </View>
+      {msg && <T variant="small" style={{ color: c.danger }}>{msg}</T>}
+
+      {list.length === 0 && <Card><T style={{ color: c.mute }}>{t('ideas.empty')}</T></Card>}
+      {list.map((i) => {
+        const vs = votesFor(i);
+        const mine = vs.find((v) => v.user_id === d.me);
+        const musts = vs.filter((v) => v.must).length;
+        return (
+          <Card key={i.id} style={{ gap: 6, borderColor: i.place_id ? c.sage : c.line, borderLeftWidth: i.place_id ? 5 : 1 }}>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+              <View style={{ flex: 1 }}>
+                <T variant="h3">{i.title}</T>
+                <T variant="small" style={{ color: c.mute }}>{legName(i.leg_id)} · {t('ideas.pinnedBy', { n: memberName(d, i.created_by) })}</T>
+              </View>
+              {i.created_by === d.me && (
+                <Pressable onPress={() => api.removeIdea(i.id)} accessibilityRole="button" accessibilityLabel={t('ideas.remove')} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+                  <T style={{ color: c.mute }}>✕</T>
+                </Pressable>
+              )}
+            </View>
+            {i.note ? <T>{i.note}</T> : null}
+            {i.link && /^https?:\/\//i.test(i.link) ? (
+              <Pressable onPress={() => Linking.openURL(i.link!)} accessibilityRole="link"><T variant="small" style={{ textDecorationLine: 'underline' }} numberOfLines={1}>{i.link}</T></Pressable>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
+              <Toggle on={!!mine} label={`▲ ${t('ideas.vote')} · ${vs.length}`} tone="accent" onPress={() => api.toggleVote(i.id)} />
+              <Toggle on={!!mine?.must} label={`★ ${t('ideas.must')}${musts ? ` · ${musts}` : ''}`} tone="hero"
+                onPress={async () => { if (!(await api.toggleMust(i.id))) flash(t('ideas.mustMax')); }} />
+              <Toggle on={!!i.place_id} label={i.place_id ? `✓ ${t('ideas.inPlan')}` : t('ideas.addPlan')} tone="sage"
+                onPress={() => (i.leg_id || i.place_id ? api.togglePlan(i) : flash(t('ideas.needStop')))} />
+              <View style={{ flexDirection: 'row', marginLeft: 'auto' }}>
+                {vs.slice(0, 8).map((v, k) => (
+                  <View key={v.user_id} style={{ marginLeft: k ? -8 : 0 }}><Avatar id={v.user_id} name={memberName(d, v.user_id)} size={26} ring={c.card} /></View>
+                ))}
+              </View>
+            </View>
+          </Card>
+        );
+      })}
+    </View>
+  );
+}
+
+export function StopPicker({ d, value, onChange, label, anyLabel }: { d: TripData; value: string | null; onChange: (v: string | null) => void; label: string; anyLabel: string }) {
+  return (
+    <View accessibilityLabel={label} style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+      {d.legs.map((l) => <Pill key={l.id} on={value === l.id} label={l.name} onPress={() => onChange(l.id)} />)}
+      <Pill on={value === null} label={anyLabel} onPress={() => onChange(null)} />
+    </View>
+  );
+}
+
+function Pill({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}
+      style={{ borderRadius: 20, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.card, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' }}>
+      <T variant="label" style={{ color: on ? c.bg : c.ink }}>{label}</T>
+    </Pressable>
+  );
+}
+
+function Toggle({ on, label, onPress, tone }: { on: boolean; label: string; onPress: () => void; tone: 'accent' | 'hero' | 'sage' }) {
+  const c = useColors();
+  const bg = tone === 'accent' ? c.accent : tone === 'hero' ? c.hero : c.sage;
+  const fg = tone === 'accent' ? c.accentInk : tone === 'hero' ? c.heroInk : c.sageInk;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}
+      style={({ pressed }) => ({ borderRadius: 22, borderWidth: 1, borderColor: on ? bg : c.line, backgroundColor: on ? bg : c.card, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+      <T variant="label" style={{ color: on ? fg : c.ink, fontFamily: fonts.bodyBold }}>{label}</T>
+    </Pressable>
+  );
+}

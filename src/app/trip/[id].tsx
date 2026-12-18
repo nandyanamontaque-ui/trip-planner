@@ -6,7 +6,9 @@ import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { DaysView } from '@/components/days-view';
 import { LangSwitch } from '@/components/lang-switch';
+import { IdeasView } from '@/components/ideas-view';
 import { MapView } from '@/components/map-view';
+import { PeopleBar } from '@/components/people-bar';
 import { RouteView } from '@/components/route-view';
 import { Btn, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
@@ -16,7 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { useTrip } from '@/lib/trip-data';
 
-type Tab = 'route' | 'days' | 'map';
+type Tab = 'route' | 'days' | 'ideas' | 'map';
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,10 +66,14 @@ function TripInner({ id }: { id: string }) {
         <TextInput value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} accessibilityLabel={t('trips.name')}
           style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: narrow ? 30 : 40, lineHeight: narrow ? 36 : 46, marginTop: 20, padding: 0, width: '100%' }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
-          <T variant="label" style={{ color: c.heroMute }}>{t('trips.starts')}</T>
-          <DateField dark value={d.trip.start_date} label={t('trips.starts')} onChange={(v) => isValidDay(v) && trip.setDates(v, d.trip.end_date)} />
-          <T variant="label" style={{ color: c.heroMute }}>{t('trips.ends')}</T>
-          <DateField dark value={d.trip.end_date ?? ''} label={t('trips.ends')} onChange={(v) => isValidDay(v) && trip.setDates(d.trip.start_date, v)} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.starts')}</T>
+            <DateField dark value={d.trip.start_date} label={t('trips.starts')} onChange={(v) => isValidDay(v) && trip.setDates(v, d.trip.end_date)} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.ends')}</T>
+            <DateField dark value={d.trip.end_date ?? ''} label={t('trips.ends')} onChange={(v) => isValidDay(v) && trip.setDates(d.trip.start_date, v)} />
+          </View>
           <T variant="label" style={{ color: c.heroMute }}>
             {fmtDate(start, i18n.language)} – {fmtDate(addDays(start, nights), i18n.language)} · {t('trips.nights', { count: nights })} · {t('trips.stops', { count: d.legs.length })}
           </T>
@@ -77,6 +83,7 @@ function TripInner({ id }: { id: string }) {
             {used > tripNights ? t('trips.over', { a: used, n: used - tripNights }) : used === tripNights ? t('trips.fits', { b: tripNights }) : t('trips.planned', { a: used, b: tripNights })}
           </T>
         )}
+        <PeopleBar d={d} api={trip} />
         {d.legs.length > 0 && (
           <View style={{ flexDirection: 'row', marginTop: 24 }}>
             {d.legs.map((l, i) => (
@@ -95,14 +102,15 @@ function TripInner({ id }: { id: string }) {
     }>
       <View style={{ marginTop: 18, marginBottom: 16 }}>
         <Segmented value={tab} onChange={setTab} options={[
-          { key: 'route', label: t('tabs.route') }, { key: 'days', label: t('tabs.days') }, { key: 'map', label: t('tabs.map') },
+          { key: 'route', label: t('tabs.route') }, { key: 'days', label: t('tabs.days') }, { key: 'ideas', label: t('tabs.ideas') }, { key: 'map', label: t('tabs.map') },
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
       {tab === 'route' && <RouteView d={d} api={trip} />}
       {tab === 'days' && <DaysView d={d} api={trip} />}
+      {tab === 'ideas' && <IdeasView d={d} api={trip} />}
       {tab === 'map' && <MapView d={d} />}
-      <View style={{ marginTop: 40, alignItems: 'flex-start' }}>
+      <View style={{ marginTop: 40, alignItems: 'flex-start', display: d.trip.created_by === d.me ? 'flex' : 'none' }}>
         <Btn kind={arm ? 'danger' : 'quiet'} small title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
       </View>
     </Screen>

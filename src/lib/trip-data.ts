@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { nightsBetween } from './dates';
 import { supabase } from './supabase';
-import type { GeoResult, Leg, Mode, Place, Segment, Trip } from './types';
+import type { GeoResult, Idea, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
 
-export type TripData = { trip: Trip; legs: Leg[]; places: Place[]; segments: Segment[] };
+export type TripData = {
+  trip: Trip; legs: Leg[]; places: Place[]; segments: Segment[];
+  members: Member[]; ideas: Idea[]; votes: Vote[]; me: string;
+};
 
 /** Loads one trip with its stops, places and travel segments, and offers every edit as a function. */
 export function useTrip(id: string) {
@@ -12,19 +15,40 @@ export function useTrip(id: string) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [t, l, p, s] = await Promise.all([
+    const [t, l, p, s, m, i, v, u] = await Promise.all([
       supabase.from('trips').select('*').eq('id', id).single(),
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
       supabase.from('segments').select('*').eq('trip_id', id),
+      supabase.from('trip_members').select('user_id,role,profiles(display_name)').eq('trip_id', id).order('created_at'),
+      supabase.from('ideas').select('*').eq('trip_id', id).order('created_at'),
+      supabase.from('idea_votes').select('idea_id,user_id,trip_id,must').eq('trip_id', id),
+      supabase.auth.getSession(),
     ]);
-    const err = t.error || l.error || p.error || s.error;
+    const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error;
     if (err) { setError(err.message); return; }
     setError(null);
-    setData({ trip: t.data as Trip, legs: l.data as Leg[], places: p.data as Place[], segments: s.data as Segment[] });
+    setData({
+      trip: t.data as Trip, legs: l.data as Leg[], places: p.data as Place[], segments: s.data as Segment[],
+      members: m.data as unknown as Member[], ideas: i.data as Idea[], votes: v.data as Vote[],
+      me: u.data.session?.user.id ?? '',
+    });
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Live updates: when anyone on the trip changes something, reload (batched so a burst of changes reloads once).
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
+    const ch = supabase.channel(`trip:${id}`);
+    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members']) {
+      ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
+    }
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${id}` }, bump);
+    ch.subscribe();
+    return () => { if (timer.current) clearTimeout(timer.current); supabase.removeChannel(ch); };
+  }, [id, load]);
 
   // Apply a change on screen right away, save it, then reload to stay in sync with the database.
   const run = useCallback(async (optimistic: ((d: TripData) => TripData) | null, save: () => PromiseLike<{ error: any }>) => {
@@ -83,6 +107,45 @@ export function useTrip(id: string) {
         return { ...d, segments: [...rest, { id: 'tmp', ...next } as Segment] };
       }, () => supabase.from('segments').upsert(next, { onConflict: 'from_leg,to_leg' }));
     },
+    addIdea: (idea: { title: string; leg_id: string | null; note: string; link: string }) =>
+      run(null, async () => {
+        const r = await supabase.from('ideas').insert({ trip_id: id, ...idea, note: idea.note || null, link: idea.link || null }).select('id').single();
+        if (r.error) return r;
+        return supabase.from('idea_votes').insert({ idea_id: r.data.id, trip_id: id });
+      }),
+    removeIdea: (ideaId: string) =>
+      run((d) => ({ ...d, ideas: d.ideas.filter((x) => x.id !== ideaId) }), () => supabase.from('ideas').delete().eq('id', ideaId)),
+    toggleVote: (ideaId: string) => {
+      const me = data?.me ?? '';
+      const mine = data?.votes.find((v) => v.idea_id === ideaId && v.user_id === me);
+      return run(
+        (d) => ({ ...d, votes: mine ? d.votes.filter((v) => v !== mine) : [...d.votes, { idea_id: ideaId, user_id: me, trip_id: id, must: false }] }),
+        () => (mine ? supabase.from('idea_votes').delete().eq('idea_id', ideaId).eq('user_id', me) : supabase.from('idea_votes').insert({ idea_id: ideaId, trip_id: id })),
+      );
+    },
+    /** Returns false when the person already has 3 must-dos. */
+    toggleMust: async (ideaId: string) => {
+      const me = data?.me ?? '';
+      const mine = data?.votes.find((v) => v.idea_id === ideaId && v.user_id === me);
+      const musts = data?.votes.filter((v) => v.user_id === me && v.must).length ?? 0;
+      if (!mine?.must && musts >= 3) return false;
+      await run(
+        (d) => ({ ...d, votes: [...d.votes.filter((v) => v !== mine), { idea_id: ideaId, user_id: me, trip_id: id, must: !mine?.must }] }),
+        () => supabase.from('idea_votes').upsert({ idea_id: ideaId, user_id: me, trip_id: id, must: !mine?.must }, { onConflict: 'idea_id,user_id' }),
+      );
+      return true;
+    },
+    /** Puts an idea into its stop's places (or takes it out). Needs a stop. */
+    togglePlan: (idea: Idea) =>
+      run(null, async () => {
+        if (idea.place_id) return supabase.from('places').delete().eq('id', idea.place_id);
+        if (!idea.leg_id) return { error: null };
+        const position = (data?.places.filter((p) => p.leg_id === idea.leg_id).at(-1)?.position ?? -1) + 1;
+        const r = await supabase.from('places').insert({ trip_id: id, leg_id: idea.leg_id, name: idea.title, note: idea.note, position }).select('id').single();
+        if (r.error) return r;
+        return supabase.from('ideas').update({ place_id: r.data.id }).eq('id', idea.id);
+      }),
+    leaveTrip: () => supabase.from('trip_members').delete().eq('trip_id', id).eq('user_id', data?.me ?? ''),
   };
 
   return { data, error, ...api };

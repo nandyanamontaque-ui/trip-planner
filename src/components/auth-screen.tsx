@@ -8,7 +8,7 @@ import { APP_NAME } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
-export function AuthScreen() {
+export function AuthScreen({ note }: { note?: string } = {}) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [mode, setMode] = useState<'in' | 'up'>('up');
@@ -39,6 +39,7 @@ export function AuthScreen() {
       </Hero>
     }>
       <Card style={{ marginTop: 24, gap: 12, maxWidth: 440, width: '100%', alignSelf: 'center' }}>
+        {note && <T variant="bold">{note}</T>}
         <T variant="h2">{mode === 'up' ? t('auth.signUp') : t('auth.signIn')}</T>
         {mode === 'up' && <Field placeholder={t('auth.name')} value={name} onChangeText={setName} autoComplete="given-name" />}
         <Field placeholder={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" inputMode="email" />

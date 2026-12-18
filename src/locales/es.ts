@@ -17,7 +17,21 @@ const es: Dict = {
     stops_one: '{{count}} parada', stops_other: '{{count}} paradas', noStops: 'Sin paradas todavía',
     signOut: 'Cerrar sesión', delete: 'Borrar viaje', deleteSure: 'Toca de nuevo para borrar este viaje para siempre',
   },
-  tabs: { route: 'Ruta', days: 'Días', map: 'Mapa' },
+  tabs: { route: 'Ruta', days: 'Días', ideas: 'Ideas', map: 'Mapa' },
+  people: {
+    invite: 'Invitar amigos', inviteHelp: 'Envía este enlace. Quien lo abra e inicie sesión se une al viaje.',
+    copy: 'Copiar enlace', copied: 'Copiado', share: 'Compartir', you: 'tú', owner: 'organiza', leave: 'Salir de este viaje', leaveSure: 'Toca de nuevo para salir',
+  },
+  join: { title: 'Uniéndote al viaje…', bad: 'Ese enlace de invitación no funciona. Pide uno nuevo.', signInFirst: 'Inicia sesión o crea una cuenta para unirte al viaje.' },
+  ideas: {
+    help: 'Todos agregan ideas y votan. Cada quien marca hasta 3 imprescindibles, y turnos justos revisa que todos tengan uno en el plan.',
+    titlePh: 'Agrega una idea, como una caminata al amanecer', notePh: 'Por qué vale la pena (opcional)', linkPh: 'Enlace (opcional)',
+    anyStop: 'Cualquier parada', pin: 'Agregar idea', vote: 'Votar', must: 'Imprescindible', inPlan: 'En el plan', addPlan: 'Agregar al plan',
+    pinnedBy: 'Agregada por {{n}}', mustMax: 'Puedes marcar 3 imprescindibles. Quita uno primero.', needStop: 'Elige una parada para esta idea primero, para saber dónde va.',
+    empty: 'Aún no hay ideas. Agrega la primera.', sortVotes: 'Más votos', sortNew: 'Más recientes', sortOpen: 'Aún fuera del plan', allStops: 'Todas las paradas',
+    fair: 'Turnos justos', fairSum: '{{a}} de {{b}} personas tienen un imprescindible en el plan.', fairAll: 'Todos tienen un imprescindible en el plan. Bien.',
+    fairIn: 'Ya tiene uno', fairWait: 'Esperando', fairNone: 'Sin imprescindibles', say: '{{n}} de sus ideas en el plan', remove: 'Quitar idea', stopFor: 'Parada para esta idea',
+  },
   route: {
     help: 'Las paradas van en el orden en que las visitas. Las fechas siguen ese orden, y los tiempos de viaje son estimaciones que puedes cambiar.',
     addStop: 'Agregar parada', addStopPh: 'Busca una ciudad o lugar, como Oaxaca',
