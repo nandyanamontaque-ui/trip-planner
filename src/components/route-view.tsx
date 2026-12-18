@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { legFlag } from '@/lib/flags';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { PanResponder, Platform, Pressable, View, type GestureResponderHandlers } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 import { fmtDate, legRanges } from '@/lib/dates';
@@ -20,13 +21,54 @@ export function RouteView({ d, api }: { d: TripData; api: Api }) {
   const ranges = legRanges(d.trip.start_date, d.legs.map((l) => l.nights));
   const long = { weekday: 'short', month: 'short', day: 'numeric' } as const;
 
+  // Drag to reorder: grab the handle on a stop and move it up or down.
+  const boxes = useRef<{ y: number; h: number }[]>([]);
+  const [drag, setDrag] = useState<{ from: number; dy: number } | null>(null);
+  const dragRef = useRef(drag); dragRef.current = drag;
+  const legsRef = useRef(d.legs.length); legsRef.current = d.legs.length;
+  const apiRef = useRef(api); apiRef.current = api;
+  const targetOf = (from: number, dy: number) => {
+    const b = boxes.current; if (!b[from]) return from;
+    const center = b[from].y + b[from].h / 2 + dy;
+    let to = 0;
+    for (let k = 0; k < legsRef.current; k++) if (k !== from && b[k] && b[k].y + b[k].h / 2 < center) to++;
+    return to;
+  };
+  const responders = useMemo(() => Array.from({ length: d.legs.length }, (_, i) => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
+    onPanResponderGrant: () => setDrag({ from: i, dy: 0 }),
+    onPanResponderMove: (_e, g) => setDrag({ from: i, dy: g.dy }),
+    onPanResponderRelease: (_e, g) => {
+      const to = targetOf(i, g.dy);
+      setDrag(null);
+      if (to !== i) apiRef.current.moveLeg(i, to);
+    },
+    onPanResponderTerminate: () => setDrag(null),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  })), [d.legs.length]);
+  const target = drag ? targetOf(drag.from, drag.dy) : -1;
+  const shiftFor = (i: number) => {
+    if (!drag || i === drag.from) return 0;
+    const h = boxes.current[drag.from]?.h ?? 0;
+    if (drag.from < target && i > drag.from && i <= target) return -h;
+    if (drag.from > target && i >= target && i < drag.from) return h;
+    return 0;
+  };
+
   return (
     <View style={{ gap: 0 }}>
       <T variant="small" style={{ color: c.mute, marginBottom: 14 }}>{t('route.help')}</T>
       {d.legs.length === 0 && <Card style={{ borderStyle: 'dashed', marginBottom: 14 }}><T style={{ color: c.mute }}>{t('route.empty')}</T></Card>}
       {d.legs.map((l, i) => (
-        <View key={l.id}>
-          <LegCard leg={l} i={i} n={d.legs.length} d={d} api={api}
+        <View key={l.id}
+          onLayout={(e) => { boxes.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; }}
+          style={drag?.from === i
+            ? { transform: [{ translateY: drag.dy }], zIndex: 10, opacity: 0.95, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }
+            : { transform: [{ translateY: shiftFor(i) }] }}>
+          <LegCard leg={l} i={i} n={d.legs.length} d={d} api={api} handle={responders[i]?.panHandlers} dragging={drag?.from === i}
             dates={`${fmtDate(ranges[i].start, i18n.language, long)} – ${fmtDate(ranges[i].end, i18n.language, long)}`} />
           {i < d.legs.length - 1 && <TravelRow a={l} b={d.legs[i + 1]} d={d} api={api} />}
         </View>
@@ -40,7 +82,7 @@ export function RouteView({ d, api }: { d: TripData; api: Api }) {
   );
 }
 
-function LegCard({ leg, i, n, d, api, dates }: { leg: Leg; i: number; n: number; d: TripData; api: Api; dates: string }) {
+function LegCard({ leg, i, n, d, api, dates, handle, dragging }: { leg: Leg; i: number; n: number; d: TripData; api: Api; dates: string; handle?: GestureResponderHandlers; dragging?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const [arm, setArm] = useState(false);
@@ -51,12 +93,19 @@ function LegCard({ leg, i, n, d, api, dates }: { leg: Leg; i: number; n: number;
   return (
     <Card style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        {n > 1 && (
+          <View {...handle} accessibilityRole="adjustable" accessibilityLabel={t('route.drag')}
+            // @ts-expect-error web-only styles: stop the page from scrolling while dragging, show a grab cursor
+            style={{ width: 28, height: 40, marginLeft: -6, marginRight: -4, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: dragging ? c.soft : 'transparent', ...(Platform.OS === 'web' ? { cursor: dragging ? 'grabbing' : 'grab', touchAction: 'none', userSelect: 'none' } : null) }}>
+            <T style={{ color: c.mute, fontSize: 20, lineHeight: 22 }}>⠿</T>
+          </View>
+        )}
         <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.hero, alignItems: 'center', justifyContent: 'center' }}>
           <T style={{ color: c.heroInk, fontFamily: fonts.bodyBold }}>{i + 1}</T>
         </View>
         <View style={{ flex: 1 }}>
           <T variant="h3" numberOfLines={1}>{leg.name}</T>
-          {leg.country && <T variant="small" style={{ color: c.mute }}>{leg.country}</T>}
+          {leg.country && <T variant="small" style={{ color: c.mute }}>{leg.country}{legFlag(leg) ? ` ${legFlag(leg)}` : ''}</T>}
         </View>
         <IconBtn glyph="↑" label={t('route.moveUp')} disabled={i === 0} onPress={() => api.moveLeg(i, i - 1)} />
         <IconBtn glyph="↓" label={t('route.moveDown')} disabled={i === n - 1} onPress={() => api.moveLeg(i, i + 1)} />

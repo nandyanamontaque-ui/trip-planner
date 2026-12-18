@@ -39,6 +39,7 @@ export async function searchPlaces(q: string, lang: string, near?: { lat: number
     return {
       name,
       country: a.country ?? null,
+      country_code: typeof a.country_code === 'string' && /^[a-z]{2}$/.test(a.country_code) ? a.country_code : null,
       lat: Number(r.lat),
       lon: Number(r.lon),
       label: String(r.display_name),

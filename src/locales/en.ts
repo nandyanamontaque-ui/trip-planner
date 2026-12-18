@@ -33,7 +33,7 @@ const en = {
   route: {
     help: 'Stops go in the order you visit them. Dates follow the order, and travel times are rough guesses you can change.',
     addStop: 'Add a stop', addStopPh: 'Search a city or place, like Oaxaca',
-    nights: 'Nights', moveUp: 'Move up', moveDown: 'Move down', remove: 'Remove stop', removeSure: 'Tap again to remove',
+    nights: 'Nights', drag: 'Drag to reorder', moveUp: 'Move up', moveDown: 'Move down', remove: 'Remove stop', removeSure: 'Tap again to remove',
     addPlace: 'Add a place to visit', addPlacePh: 'Search or type a place',
     addTyped: 'Add "{{q}}"', noResults: 'No matches. You can still add it as typed.', searching: 'Searching…',
     about: 'about', hours: 'h', estimate: 'estimate', yours: 'your time', useEstimate: 'Use estimate ({{h}} h)',

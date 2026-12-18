@@ -35,7 +35,7 @@ const es: Dict = {
   route: {
     help: 'Las paradas van en el orden en que las visitas. Las fechas siguen ese orden, y los tiempos de viaje son estimaciones que puedes cambiar.',
     addStop: 'Agregar parada', addStopPh: 'Busca una ciudad o lugar, como Oaxaca',
-    nights: 'Noches', moveUp: 'Subir', moveDown: 'Bajar', remove: 'Quitar parada', removeSure: 'Toca de nuevo para quitar',
+    nights: 'Noches', drag: 'Arrastra para reordenar', moveUp: 'Subir', moveDown: 'Bajar', remove: 'Quitar parada', removeSure: 'Toca de nuevo para quitar',
     addPlace: 'Agrega un lugar para visitar', addPlacePh: 'Busca o escribe un lugar',
     addTyped: 'Agregar "{{q}}"', noResults: 'Sin resultados. Igual puedes agregarlo tal cual.', searching: 'Buscando…',
     about: 'aprox.', hours: 'h', estimate: 'estimado', yours: 'tu tiempo', useEstimate: 'Usar estimado ({{h}} h)',

@@ -1,3 +1,4 @@
+import { legFlag } from '@/lib/flags';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -92,7 +93,7 @@ function TripInner({ id }: { id: string }) {
                   <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c.heroInk, borderWidth: 4, borderColor: c.accent }} />
                   <View style={{ flex: 1, height: 3, backgroundColor: c.sage, opacity: 0.7 }} />
                 </View>
-                <T variant="bold" numberOfLines={1} style={{ color: c.heroInk, marginTop: 6, paddingRight: 6, fontFamily: fonts.displayMed }}>{l.name}</T>
+                <T variant="bold" numberOfLines={1} style={{ color: c.heroInk, marginTop: 6, paddingRight: 6, fontFamily: fonts.displayMed }}>{l.name}{legFlag(l) ? ` ${legFlag(l)}` : ''}</T>
                 <T variant="small" numberOfLines={1} style={{ color: c.heroMute, paddingRight: 6 }}>{fmtDate(r[i].start, i18n.language)} · {t('trips.nights', { count: l.nights })}</T>
               </View>
             ))}

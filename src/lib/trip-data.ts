@@ -73,8 +73,8 @@ export function useTrip(id: string) {
       const open = data?.trip.end_date ? nightsBetween(data.trip.start_date, data.trip.end_date) - used : 0;
       const nights = data?.trip.end_date ? Math.max(1, open) : 2;
       const row = 'lat' in g
-        ? { trip_id: id, position, name: g.name, country: g.country as string | null, lat: g.lat as number | null, lon: g.lon as number | null, nights }
-        : { trip_id: id, position, name: g.name, country: null, lat: null, lon: null, nights };
+        ? { trip_id: id, position, name: g.name, country: g.country as string | null, country_code: (g as any).country_code ?? null, lat: g.lat as number | null, lon: g.lon as number | null, nights }
+        : { trip_id: id, position, name: g.name, country: null, country_code: null, lat: null, lon: null, nights };
       return run(null, () => supabase.from('legs').insert(row));
     },
     setNights: (legId: string, nights: number) =>
