@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, View } from 'react-native';
@@ -7,7 +7,8 @@ import { PremiumCard, PremiumLink } from '@/components/premium';
 import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { getAllowance, type Allowance } from '@/lib/brainstorm';
-import { FOUNDING, SUPPORT_EMAIL, TIP_URL } from '@/lib/config';
+import { FOUNDING, PORTAL_URL, SUPPORT_EMAIL, TIP_URL } from '@/lib/config';
+import { claimPurchases } from '@/lib/plan';
 import { canFound, canSupport } from '@/components/legal-page';
 import { setLang } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -28,6 +29,8 @@ export default function Settings() {
   const [del, setDel] = useState<'idle' | 'ask' | 'busy' | 'err'>('idle');
   const [typed, setTyped] = useState('');
   const [founder, setFounder] = useState(false);
+  // Stripe sends people back here with ?paid=1 after checkout. The webhook can take a few seconds.
+  const paid = useLocalSearchParams<{ paid?: string }>().paid === '1';
 
   const mail = (subject: string, body: string) => {
     const q = [subject && `subject=${encodeURIComponent(subject)}`, body && `body=${encodeURIComponent(body)}`].filter(Boolean).join('&');
@@ -41,11 +44,24 @@ export default function Settings() {
       setUid(data.user.id); setEmail(data.user.email ?? '');
       const r = await supabase.from('profiles').select('display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_applecash,pay_cash').eq('id', data.user.id).maybeSingle();
       setP((r.data as Profile) ?? { display_name: '', pay_venmo: null, pay_cashapp: null, pay_paypal: null, pay_zelle: null, pay_cash: false });
+      await claimPurchases().catch(() => 0);
       setAllow(await getAllowance());
       const f = await supabase.from('entitlements').select('founder').maybeSingle();
       setFounder(!!(f.data as { founder?: boolean } | null)?.founder);
     })();
   }, []);
+
+  useEffect(() => {
+    if (!paid || (allow && allow.plan !== 'free')) return;
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries += 1;
+      const a = await getAllowance();
+      if (a) setAllow(a);
+      if ((a && a.plan !== 'free') || tries >= 12) clearInterval(timer);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [paid, allow?.plan]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (key: string, patch: Partial<Profile>) => {
     if (!uid) return;
@@ -134,7 +150,16 @@ export default function Settings() {
                 <T variant="bold" style={{ color: '#16324a' }}>{'★ ' + t('support.badge')}</T>
               </View>
             )}
+            {paid && (
+              <View style={{ backgroundColor: c.accent, borderRadius: 16, padding: 14, gap: 2 }}>
+                <T variant="bold" style={{ color: c.accentInk }}>🎉 {t('support.thanks')}</T>
+                <T variant="small" style={{ color: c.accentInk }}>{allow && allow.plan !== 'free' ? t('support.thanksOn') : t('support.thanksWait')}</T>
+              </View>
+            )}
             <PremiumCard isPremium={!!allow && allow.plan !== 'free'} />
+            {!!PORTAL_URL && Platform.OS === 'web' && !!allow && allow.plan !== 'free' && (
+              <Btn kind="ghost" title={t('support.manage')} onPress={() => Linking.openURL(email ? `${PORTAL_URL}?prefilled_email=${encodeURIComponent(email)}` : PORTAL_URL)} style={{ alignSelf: 'flex-start' }} />
+            )}
             <PremiumLink />
           </View>
 

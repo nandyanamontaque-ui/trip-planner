@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
-import { APP_NAME, FOUNDING, FOUNDING_URL } from '@/lib/config';
+import { APP_NAME, FOUNDING, FOUNDING_URL, PAY_LINKS } from '@/lib/config';
+import { anyPay, canPay, payUrl, useMyPlan, type PayKey } from '@/lib/plan';
 import { useColors } from '@/lib/theme';
 
 import { LangSwitch } from './lang-switch';
@@ -117,6 +118,12 @@ export function PricingPage() {
   const { t } = useTranslation();
   const c = useColors();
   const wide = useWindowDimensions().width >= 860;
+  const me = useMyPlan();
+  const paying = anyPay();
+  const buy = (k: PayKey) => {
+    if (!me.user) { router.push('/'); return; }
+    Linking.openURL(payUrl(PAY_LINKS[k], me.user));
+  };
   const plans = [
     { key: 'free', price: '$0', per: t('pages.forever'), alt: '', perks: ['free1', 'free2', 'free3', 'free4', 'free5'], hot: false },
     { key: 'premium', price: PRICES.month, per: t('premium.perMonth'), alt: t('pages.premiumAlt', { year: PRICES.year, pass: PRICES.pass }), perks: ['prem1', 'prem2', 'prem3', 'prem4', 'prem5'], hot: true },
@@ -136,7 +143,7 @@ export function PricingPage() {
           const dark = p.hot;
           const ink = dark ? c.heroInk : c.ink, mute = dark ? c.heroMute : c.mute;
           return (
-            <View key={p.key} style={{ flex: 1, backgroundColor: dark ? c.hero : c.card, borderRadius: 22, borderWidth: dark ? 0 : 1, borderColor: c.line, padding: 22, gap: 14 }}>
+            <View key={p.key} style={{ flex: wide ? 1 : undefined, backgroundColor: dark ? c.hero : c.card, borderRadius: 22, borderWidth: dark ? 0 : 1, borderColor: c.line, padding: 22, gap: 14 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <T variant="h3" style={{ color: ink }}>{t(`pages.plan.${p.key}`)}</T>
                 {p.hot && <Pill text={t('pages.popular')} />}
@@ -149,6 +156,25 @@ export function PricingPage() {
                 {!!p.alt && <T variant="small" style={{ color: mute }}>{p.alt}</T>}
               </View>
               <T variant="small" style={{ color: mute }}>{t(`pages.plan.${p.key}Sub`)}</T>
+              {paying && (me.plan === p.key ? (
+                <View style={{ alignSelf: 'flex-start', backgroundColor: dark ? '#ffffff22' : c.soft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+                  <T variant="bold" style={{ color: ink }}>✓ {t('pages.yourPlan')}</T>
+                </View>
+              ) : p.key === 'free' ? (
+                !me.user && <Btn kind="ghost" title={t('pages.startFree')} onPress={() => router.push('/')} />
+              ) : !me.user ? (
+                <Btn title={t('pages.signUpToStart')} onPress={() => router.push('/')} />
+              ) : (
+                <View style={{ gap: 8 }}>
+                  {(['Month', 'Year'] as const).map((per) => {
+                    const k = `${p.key}${per}` as PayKey;
+                    if (!canPay(k)) return null;
+                    const price = p.key === 'plus' ? PLUS[per === 'Month' ? 'month' : 'year'] : PRICES[per === 'Month' ? 'month' : 'year'];
+                    return <Btn key={k} kind={per === 'Month' ? 'primary' : 'ghost'} color={per === 'Year' ? ink : undefined}
+                      title={t(per === 'Month' ? 'pages.buyMonth' : 'pages.buyYear', { price })} onPress={() => buy(k)} />;
+                  })}
+                </View>
+              ))}
               <View style={{ gap: 10 }}>
                 {p.perks.map((k) => (
                   <View key={k} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -161,7 +187,7 @@ export function PricingPage() {
           );
         })}
       </View>
-      <T variant="small" style={{ color: c.mute }}>{t('pages.soon')}</T>
+      <T variant="small" style={{ color: c.mute }}>{t(paying ? 'pages.payNote' : 'pages.soon')}</T>
       <View style={{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.line, padding: 18, gap: 6 }}>
         <T variant="bold">{t('pages.passT')}</T>
         <T variant="small" style={{ color: c.mute }}>{t('pages.passB', { pass: PRICES.pass })}</T>
@@ -175,6 +201,7 @@ export function PricingPage() {
 export function FoundingPage() {
   const { t } = useTranslation();
   const c = useColors();
+  const me = useMyPlan();
   return (
     <Shell title={t('support.foundT')} sub={t('support.foundSub', { price: FOUNDING.price, normal: FOUNDING.normal, spots: FOUNDING.spots })}>
       <View style={{ backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.line, padding: 20, gap: 12, maxWidth: 560 }}>
@@ -186,7 +213,7 @@ export function FoundingPage() {
         {(['f1', 'f2', 'f3', 'f4'] as const).map((k) => <T key={k}>✓ {t(`support.${k}`)}</T>)}
         <T variant="small" style={{ color: c.mute, lineHeight: 20 }}>{t('support.howWorks')}</T>
         {canFound()
-          ? <Btn title={t('support.foundGo', { price: FOUNDING.price })} onPress={() => Linking.openURL(FOUNDING_URL)} style={{ alignSelf: 'flex-start' }} />
+          ? <Btn title={t('support.foundGo', { price: FOUNDING.price })} onPress={() => Linking.openURL(payUrl(FOUNDING_URL, me.user))} style={{ alignSelf: 'flex-start' }} />
           : <T variant="bold">{t('support.foundSoon')}</T>}
       </View>
     </Shell>

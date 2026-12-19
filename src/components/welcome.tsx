@@ -246,12 +246,12 @@ function Line({ icon, text, sub }: { icon: ReactNode; text: string; sub: string 
 
 function Row({ title, body, children, wide, flip }: { title: string; body: string; children: ReactNode; wide: boolean; flip?: boolean }) {
   const text = (
-    <View style={{ flex: 1, gap: 8, justifyContent: 'center', minWidth: 0 }}>
+    <View style={{ flex: wide ? 1 : undefined, gap: 8, justifyContent: 'center', minWidth: 0 }}>
       <T variant="h2">{title}</T>
       <T style={{ lineHeight: 24 }}>{body}</T>
     </View>
   );
-  const demo = <View style={{ flex: 1, minWidth: 0 }}>{children}</View>;
+  const demo = <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>{children}</View>;
   return (
     <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 36 : 14, alignItems: wide ? 'center' : 'stretch' }}>
       {wide && flip ? <>{demo}{text}</> : <>{text}{demo}</>}
@@ -383,7 +383,7 @@ function MoneySpotlight({ wide }: { wide: boolean }) {
   const steps = [t('welcome.split1'), t('welcome.split2'), t('welcome.split3')];
   return (
     <View style={{ backgroundColor: c.accent, borderRadius: 24, padding: wide ? 32 : 20, gap: 20, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch' }}>
-      <View style={{ flex: 1, gap: 10 }}>
+      <View style={{ flex: wide ? 1 : undefined, gap: 10 }}>
         <Text style={{ fontFamily: fonts.display, fontSize: wide ? 34 : 28, lineHeight: wide ? 40 : 34, color: c.accentInk }}>{t('welcome.moneyT')}</Text>
         <T style={{ color: c.accentInk, lineHeight: 24 }}>{t('welcome.moneyB')}</T>
         <View style={{ gap: 8, marginTop: 4 }}>
@@ -398,7 +398,7 @@ function MoneySpotlight({ wide }: { wide: boolean }) {
         </View>
         <T variant="small" style={{ color: c.accentInk, opacity: 0.8, marginTop: 4 }}>{t('welcome.moneySolo')}</T>
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}><MoneyDemo mode="crew" /></View>
+      <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}><MoneyDemo mode="crew" /></View>
     </View>
   );
 }

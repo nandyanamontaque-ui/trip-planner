@@ -21,3 +21,16 @@ export const INBOX_DOMAIN = 'trips.getsendera.com';
 export const TIP_URL = 'https://ko-fi.com/sendera';
 export const FOUNDING_URL = 'https://buy.stripe.com/28E3cvfjN6zm8qxcwb6Vq00';
 export const FOUNDING = { price: '$19.99', normal: '$29.99', spots: 100 };
+
+// Stripe Payment Links for the paid plans (web only, hidden in the iPhone app).
+// Leave one empty to show "Opening soon" for that plan. The stripe-webhook edge function
+// turns the plan on after payment, matched by price (see the comment at its top).
+// PORTAL_URL: Stripe's customer portal login link, where people cancel or switch plans.
+export const PAY_LINKS = {
+  premiumMonth: '',
+  premiumYear: '',
+  plusMonth: '',
+  plusYear: '',
+  tripPass: '',
+};
+export const PORTAL_URL = '';

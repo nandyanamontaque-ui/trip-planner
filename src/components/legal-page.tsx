@@ -45,6 +45,6 @@ export function LegalLinks() {
   );
 }
 
-/** Tips and the Founding member pre-sale show on the web and Android. Apple requires its own payments for these on iPhone. */
-export const canSupport = () => !!TIP_URL && Platform.OS !== 'ios';
-export const canFound = () => !!FOUNDING_URL && Platform.OS !== 'ios';
+/** Tips and card payments live on the website only. Apple and Google require their own payments inside the apps. */
+export const canSupport = () => !!TIP_URL && Platform.OS === 'web';
+export const canFound = () => !!FOUNDING_URL && Platform.OS === 'web';

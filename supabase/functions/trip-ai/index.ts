@@ -64,8 +64,9 @@ Deno.serve(async (req) => {
   let input: Record<string, unknown>;
   try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
 
-  const { data: ent } = await sb.from('entitlements').select('plan').maybeSingle();
-  const plan = ent?.plan === 'plus' ? 'plus' : ent?.plan === 'premium' ? 'premium' : 'free';
+  // Inside a trip, a Trip Pass or a Premium Plus owner unlocks Premium for everyone on it.
+  const { data: myPlan } = await sb.rpc('my_plan', { p_trip: typeof input.trip_id === 'string' && input.trip_id ? input.trip_id : null });
+  const plan = myPlan === 'plus' ? 'plus' : myPlan === 'premium' ? 'premium' : 'free';
   // Budget help on the Money tab is a Premium feature.
   if (input.where === 'money' && plan === 'free') return reply({ error: 'premium_only' }, 403);
   const lim = LIMITS[plan];

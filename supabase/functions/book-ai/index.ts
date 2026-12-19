@@ -67,19 +67,21 @@ Deno.serve(async (req) => {
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return reply({ error: 'auth' }, 401);
 
+  let input: Record<string, unknown>;
+  try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
+
   // Finding bookings with AI is a premium feature.
-  const { data: ent } = await sb.from('entitlements').select('plan').maybeSingle();
-  if (ent?.plan !== 'premium' && ent?.plan !== 'plus') return reply({ error: 'premium_only' }, 403);
-  const PREMIUM = ent.plan === 'plus' ? PLUS : PREM;
+  // Inside a trip, a Trip Pass or a Premium Plus owner unlocks Premium for everyone on it.
+  const { data: myPlan } = await sb.rpc('my_plan', { p_trip: typeof input.trip_id === 'string' && input.trip_id ? input.trip_id.slice(0, 60) : null });
+  if (myPlan !== 'premium' && myPlan !== 'plus') return reply({ error: 'premium_only' }, 403);
+  const PREMIUM = myPlan === 'plus' ? PLUS : PREM;
   const since = new Date(Date.now() - PREMIUM.days * 86400000).toISOString();
   const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
-  if ((count ?? 0) + COST > PREMIUM.n) return reply({ error: 'limit', plan: ent.plan, limit: PREMIUM.n }, 429);
+  if ((count ?? 0) + COST > PREMIUM.n) return reply({ error: 'limit', plan: myPlan, limit: PREMIUM.n }, 429);
 
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return reply({ error: 'setup' }, 503);
 
-  let input: Record<string, unknown>;
-  try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
   const tripId = str(input.trip_id, 60);
   const kind = input.kind === 'stay' ? 'stay' : 'flight';
   const from = str(input.from, 120), to = str(input.to, 120);

@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
+import { PAY_LINKS } from '@/lib/config';
+import { canPay, payUrl, useMyPlan, type PayKey } from '@/lib/plan';
 import { useColors } from '@/lib/theme';
 
 import { Btn, T } from './ui';
 
-// Prices Dyana set on 2026-12-19. Payments aren't wired yet, so "Upgrade" says it's coming.
+// Prices Dyana set on 2026-12-19. Upgrade opens the Stripe Payment Link when it's set in config (web only).
 export const PRICES = { month: '$4.99', year: '$29.99', pass: '$9.99' };
 type PlanKey = 'year' | 'month' | 'pass';
 
@@ -18,6 +20,12 @@ export function PremiumCard({ isPremium }: { isPremium: boolean }) {
   const c = useColors();
   const [pick, setPick] = useState<PlanKey>('year');
   const [asked, setAsked] = useState(false);
+  const me = useMyPlan();
+  const upgrade = () => {
+    const k: PayKey | null = pick === 'year' ? 'premiumYear' : pick === 'month' ? 'premiumMonth' : null;
+    if (k && canPay(k) && me.user) Linking.openURL(payUrl(PAY_LINKS[k], me.user));
+    else setAsked(true);
+  };
   const perks = ['ai', 'book', 'ask', 'later'] as const;
   const plans: { k: PlanKey; price: string; sub: string; tag?: string }[] = [
     { k: 'year', price: PRICES.year, sub: t('premium.perYear'), tag: t('premium.save') },
@@ -60,8 +68,8 @@ export function PremiumCard({ isPremium }: { isPremium: boolean }) {
               );
             })}
           </View>
-          <Btn title={t('premium.upgrade')} onPress={() => setAsked(true)} />
-          {asked && <T variant="small" style={{ color: c.accent }}>{t('premium.soon')}</T>}
+          <Btn title={t('premium.upgrade')} onPress={upgrade} />
+          {asked && <T variant="small" style={{ color: c.accent }}>{t(pick === 'pass' ? 'premium.passSoon' : 'premium.soon')}</T>}
         </>
       )}
     </View>

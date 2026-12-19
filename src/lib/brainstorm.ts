@@ -1,5 +1,6 @@
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { addDays, parseDay, toDay } from './dates';
+import { getPlan } from './plan';
 import { supabase } from './supabase';
 import type { Mode } from './types';
 
@@ -130,9 +131,8 @@ export type Allowance = { plan: 'free' | 'premium' | 'plus'; left: number; limit
 
 /** How many brainstorms this person has left in the current window. */
 export async function getAllowance(): Promise<Allowance | null> {
-  const { data: ent, error: e1 } = await supabase.from('entitlements').select('plan').maybeSingle();
-  if (e1) return null;
-  const plan = ent?.plan === 'plus' ? 'plus' : ent?.plan === 'premium' ? 'premium' : 'free';
+  const plan = await getPlan();
+  if (!plan) return null;
   const lim = LIMITS[plan];
   const since = new Date(Date.now() - lim.days * 86400000).toISOString();
   const { count, error: e2 } = await supabase.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
