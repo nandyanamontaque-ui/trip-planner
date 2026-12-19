@@ -10,6 +10,7 @@ import { useColors } from '@/lib/theme';
 import { LangSwitch } from './lang-switch';
 import { LegalLinks } from './legal-page';
 import { Btn, Hero, Mark, Screen, T } from './ui';
+import { TabGlyph } from './tab-icons';
 
 type Mode = 'solo' | 'crew';
 
@@ -218,7 +219,7 @@ function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
       {mode === 'solo' ? (
         <View style={{ gap: 8 }}>
           <Line icon="⭐" text={t(`welcome.pc.${trip.key}.wish`)} sub={t('welcome.pcWish')} />
-          <Line icon="✨" text={t(`welcome.pc.${trip.key}.ai`)} sub={t('welcome.pcAi')} />
+          <Line icon={<TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} />} text={t(`welcome.pc.${trip.key}.ai`)} sub={t('welcome.pcAi')} />
         </View>
       ) : (
         <View style={{ gap: 8 }}>

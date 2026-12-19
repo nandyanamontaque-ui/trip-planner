@@ -49,7 +49,7 @@ const es: Dict = {
     checkEmail: 'Revisa tu correo para confirmar tu cuenta y luego vuelve a iniciar sesión.',
     short: 'Usa al menos 6 caracteres en tu contraseña.',
   },
-  cover: { title: 'Foto de portada del viaje', search: 'Buscar', searchPh: 'Prueba una ciudad, país o vibra: Barcelona, playa Asia…', upload: 'Subir la tuya', auto: 'Usar la foto automática', none: 'No hay fotos. Prueba otra palabra.', pick: 'Usar esta foto', tooBig: 'La foto pesa más de 5 MB. Prueba una más pequeña.', credit: 'Fotos gratis de Wikimedia Commons.' },
+  cover: { title: 'Foto de portada del viaje', search: 'Buscar', searchPh: 'Prueba una ciudad, país o vibra: Barcelona, playa Asia…', upload: 'Subir la tuya', auto: 'Usar la foto automática', none: 'No hay fotos. Prueba otra palabra.', pick: 'Usar esta foto', tooBig: 'La foto pesa más de 5 MB. Prueba una más pequeña.', },
   trips: { deleteShared_one: 'Borrarlo también lo quita para 1 persona más. Para que lo conserve, abre Gestionar personas y sal del viaje.', deleteShared_other: 'Borrarlo también lo quita para {{count}} personas más. Para que lo conserven, abre Gestionar personas y sal del viaje.', photoCredit: 'Foto: Wikipedia', haveDates: 'Sé las fechas', noDatesYet: 'Aún no sé', roughly: '¿Más o menos cuándo? (opcional)', noIdea: 'Ni idea aún', datesTbd: 'Fechas por definir', tbdShort: 'Fechas por definir', around: 'Hacia {{m}}', claimT: '¿Ya estás en este viaje?', claimB: 'Alguien añadió a estos viajeros antes de que se unieran. Si uno eres tú, tócalo y sus gastos y reservas pasan a tu cuenta.', claimMe: 'Soy {{name}}', claimNo: 'Ninguno', offline: 'Estás sin conexión. Esta es la última copia guardada de tu viaje. Podrás hacer cambios cuando vuelvas a tener internet.', 
     daysToGo_one: 'día', daysToGo_other: 'días', happening: 'En curso', past: 'Viajes pasados', editDates: 'Cambiar fechas', inDays_one: 'mañana', inDays_other: 'en {{count}} días', title: 'Tus viajes', empty: 'Aún no tienes viajes. Crea uno y agrega tu primera parada.', new: 'Viaje nuevo',
     name: 'Nombre del viaje', namePh: 'Vacaciones en México', starts: 'Empieza', ends: 'Termina',
@@ -155,7 +155,7 @@ const es: Dict = {
   },
   brain: {
     title: 'Ideas de viaje', sub: 'Cuéntame el plan y te propongo 3 viajes. Elige uno y se convierte en un plan real que tu grupo puede votar.',
-    open: '✨ Ideas de viaje con IA', openSub: '¿No sabes a dónde ir? Recibe 3 ideas de viaje en menos de un minuto.',
+    open: 'Ideas de viaje con IA', openSub: '¿No sabes a dónde ir? Recibe 3 ideas de viaje en menos de un minuto.',
     nights: 'Duración', lessNight: 'Una noche menos', moreNight: 'Una noche más', start: 'Cuándo',
     lengths: { weekend: 'Un fin de semana', week: 'Una semana', twoWeeks: 'Dos semanas', month: 'Como un mes', exact: 'Noches exactas', range: 'Un rango', unsure: 'No sé' },
     nightsWord_one: 'noche', nightsWord_other: 'noches', to: 'a',
@@ -178,7 +178,7 @@ const es: Dict = {
     useHelp: 'Crea el viaje desde el {{date}} con cada parada, los traslados y los imperdibles como ideas para votar. Puedes cambiar todo después.',
     disclaimer: 'Las ideas y precios de la IA son aproximados. Confirma los detalles antes de reservar.',
     customBudget: 'Tu presupuesto por persona en dólares', perPerson: 'por persona', otherPh: 'Escribe un estilo, como viñedos o surf',
-    premium: '✨ Premium: mucha IA cada mes', left: 'Te quedan {{n}} de {{of}} usos gratis de IA',
+    premium: 'Premium: mucha IA cada mes', left: 'Te quedan {{n}} de {{of}} usos gratis de IA',
     err: {
       limit_free: 'Ya usaste tus 3 usos gratis de IA. Pronto llega Premium con más IA.',
       limit: 'Usaste la IA de este mes. Se recarga a medida que pasa el mes.',
@@ -193,7 +193,7 @@ const es: Dict = {
     writing: 'Escribiendo…', thinkingNow: 'Pensando…', searching: 'Buscando en la web…', lookedAt: 'Revisando: {{list}}',
     title: 'Pregúntale a la IA sobre este viaje', close: 'Cerrar', ask: 'Preguntar', placeholder: 'Pregunta lo que quieras sobre tu viaje…',
     thinking: 'Revisando tu viaje… entre 15 y 30 segundos.',
-    open: { route: 'Pregúntale a la IA: ¿qué más va con esta ruta?', days: 'Pídele a la IA ayuda con tus días', ideas: 'Pídele ideas a la IA', money: '✨ Pídele a la IA ayuda con el presupuesto' },
+    open: { route: 'Pregúntale a la IA: ¿qué más va con esta ruta?', days: 'Pídele a la IA ayuda con tus días', ideas: 'Pídele ideas a la IA', money: 'Pídele a la IA ayuda con el presupuesto' },
     prompts: {
       route: ['Ordena mis paradas de la mejor forma', '¿Qué otras paradas tienen sentido en esta ruta?', '¿Mi ruta va muy apurada?', '¿Cómo moverme entre mis paradas?'],
       days: ['Planea un primer día perfecto', '¿Qué excursiones de un día agrego?', '¿Algún día está muy lleno?'],
@@ -242,7 +242,7 @@ const es: Dict = {
     zellePh: 'Correo o teléfono para Zelle', saved: 'Guardado',
   },
   bookAi: {
-    open: '✨ Encontrar vuelos y alojamiento con IA', premium: 'Premium',
+    open: 'Encontrar vuelos y alojamiento con IA', premium: 'Premium',
     title: 'Encontrar con IA', sub: 'La IA busca en la web opciones reales para tus fechas y tu grupo.',
     flights: '✈️ Vuelos', stays: '🛏️ Alojamiento',
     from: 'Desde', fromPh: 'Tu ciudad o aeropuerto, ej. Miami', to: 'Hacia', stayIn: 'Alojamiento en',

@@ -8,6 +8,7 @@ import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Btn, Card, Field, T } from './ui';
+import { TabGlyph } from './tab-icons';
 
 type Api = ReturnType<typeof useTrip>;
 type Hit = { thumb: string; full: string; page: string };
@@ -73,7 +74,7 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
   return (
     <Card style={{ gap: 10, marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <T variant="bold" style={{ flex: 1 }}>🖼️ {t('cover.title')}</T>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}><TabGlyph name="photo" color={c.ink} accent={c.accent} size={20} /><T variant="bold">{t('cover.title')}</T></View>
         <Btn small kind="quiet" title={t('ai.close')} onPress={onClose} />
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -81,7 +82,7 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
         <Btn small title={t('cover.search')} onPress={() => search()} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Btn small kind="ghost" title={`⬆️ ${t('cover.upload')}`} onPress={upload} disabled={busy} />
+        <Btn small kind="ghost" title={t('cover.upload')} onPress={upload} disabled={busy} />
         {(d.trip.cover_url) && <Btn small kind="quiet" title={t('cover.auto')} onPress={() => { api.setCover(null, null); onClose(); }} />}
       </View>
       {msg && <T variant="small" style={{ color: c.danger }}>{msg}</T>}
@@ -95,7 +96,6 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
           </Pressable>
         ))}
       </View>
-      <T variant="label" style={{ color: c.mute }}>{t('cover.credit')}</T>
     </Card>
   );
 }

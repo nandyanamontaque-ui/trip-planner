@@ -34,7 +34,7 @@ export function UpdateBanner() {
   return (
     <View role="status" style={{ position: 'absolute', left: 12, right: 12, bottom: 16, alignItems: 'center', pointerEvents: 'box-none' }}>
       <View style={{ maxWidth: 520, width: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.hero, borderRadius: 14, padding: 12, boxShadow: '0 6px 24px rgba(0,0,0,0.25)' }}>
-        <T variant="small" style={{ color: c.heroInk, flex: 1 }}>✨ {t('common.updated')}</T>
+        <T variant="small" style={{ color: c.heroInk, flex: 1 }}>{t('common.updated')}</T>
         <Btn small title={t('common.refresh')} onPress={() => window.location.reload()} />
         <Btn small kind="quiet" title={t('common.later')} color={c.heroInk} onPress={() => setFresh(false)} />
       </View>

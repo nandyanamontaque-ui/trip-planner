@@ -161,7 +161,7 @@ function Brainstorm() {
     <Screen header={
       <Hero>
         <Btn small kind="quiet" title={`← ${t('common.back')}`} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} color={c.heroInk} style={{ alignSelf: 'flex-start', borderColor: '#ffffff40' }} />
-        <T variant="h1" style={{ color: c.heroInk, marginTop: 20 }}>✨ {t('brain.title')}</T>
+        <T variant="h1" style={{ color: c.heroInk, marginTop: 20 }}>{t('brain.title')}</T>
         <T style={{ color: c.heroMute, marginTop: 6 }}>{t('brain.sub')}</T>
       </Hero>
     }>

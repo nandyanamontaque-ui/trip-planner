@@ -83,7 +83,7 @@ function TripInner({ id }: { id: string }) {
           </Pressable>
           <Pressable onPress={() => setPickCover(!pickCover)} accessibilityRole="button" accessibilityLabel={t('cover.title')}
             style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#ffffff40', alignItems: 'center', justifyContent: 'center' }}>
-            <T>🖼️</T>
+            <TabGlyph name="photo" color={c.heroInk} accent={c.accent} size={20} />
           </Pressable>
           <LangSwitch />
         </View>
@@ -131,7 +131,7 @@ function TripInner({ id }: { id: string }) {
           style={({ pressed }) => ({ alignSelf: 'flex-start', marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6,
             backgroundColor: (d.trip.end_date ?? d.trip.start_date) < today() ? c.accent : '#ffffff18', opacity: pressed ? 0.75 : 1 })}>
           <T variant="label" style={{ color: (d.trip.end_date ?? d.trip.start_date) < today() ? c.accentInk : c.heroInk }}>
-            ✨ {(d.trip.end_date ?? d.trip.start_date) < today() ? t('recap.open') : t('recap.openPreview')}
+            {(d.trip.end_date ?? d.trip.start_date) < today() ? t('recap.open') : t('recap.openPreview')}
           </T>
         </Pressable>
         <PeopleBar d={d} api={trip} />

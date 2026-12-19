@@ -11,6 +11,7 @@ import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Avatar } from './avatar';
 import { Btn, T } from './ui';
+import { TabGlyph } from './tab-icons';
 
 export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useTrip> }) {
   const { t } = useTranslation();
@@ -66,7 +67,10 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
         ))}
         <Pressable onPress={openInvite} accessibilityRole="button"
           style={{ marginLeft: 6, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: '#ffffff50', paddingHorizontal: 14, justifyContent: 'center' }}>
-          <T variant="label" style={{ color: c.heroInk }}>{mode === 'solo' ? `+ ${t('party.bringSomeone')}` : isOwner ? `👥 ${t('people.manage')}` : `+ ${t('people.invite')}`}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {mode !== 'solo' && isOwner && <TabGlyph name="crew" color={c.heroInk} accent={c.accent} size={18} />}
+            <T variant="label" style={{ color: c.heroInk }}>{mode === 'solo' ? `+ ${t('party.bringSomeone')}` : isOwner ? t('people.manage') : `+ ${t('people.invite')}`}</T>
+          </View>
         </Pressable>
         {requests.length > 0 && !open && (
           <Pressable onPress={() => setOpen(true)} accessibilityRole="button"

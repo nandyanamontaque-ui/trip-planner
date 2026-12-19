@@ -12,6 +12,7 @@ import { useColors } from '@/lib/theme';
 
 import { PremiumLink } from './premium';
 import { Btn, Card, Field, T } from './ui';
+import { TabGlyph } from './tab-icons';
 
 type Api = ReturnType<typeof useTrip>;
 type Where = 'route' | 'days' | 'ideas' | 'money';
@@ -86,7 +87,8 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button"
         style={({ pressed }) => ({ marginBottom: 14, borderRadius: 14, borderWidth: 1, borderColor: c.accent, backgroundColor: c.card, paddingVertical: 12, paddingHorizontal: 14, opacity: pressed ? 0.8 : 1 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ flex: 1, color: c.ink, fontFamily: fonts.bodyBold, fontSize: 15 }}>{where === 'money' ? t('ai.open.money') : `✨ ${t(`ai.open.${where}`)}`}</Text>
+          <TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} />
+          <Text style={{ flex: 1, color: c.ink, fontFamily: fonts.bodyBold, fontSize: 15 }}>{t(`ai.open.${where}`)}</Text>
           {where === 'money' && (
             <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
               <T variant="label" style={{ color: c.accentInk, fontSize: 11 }}>{t('ai.premium')}</T>
@@ -100,7 +102,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
   return (
     <Card style={{ gap: 10, marginBottom: 14, borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <T variant="bold" style={{ flex: 1 }}>✨ {t('ai.title')}</T>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}><TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} /><T variant="bold">{t('ai.title')}</T></View>
         <Btn small kind="quiet" title="✕" label={t('ai.close')} onPress={() => setOpen(false)} />
       </View>
       {premium === false ? (

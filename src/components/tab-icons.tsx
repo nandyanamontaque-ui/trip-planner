@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /** Sendera's own tab icons: 24px line drawings with round ends, like the dotted trail in the logo. */
-export type TabIcon = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map' | 'crew' | 'spark' | 'recap';
+export type TabIcon = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map' | 'crew' | 'spark' | 'recap' | 'photo';
 
 export function TabGlyph({ name, color, accent, size = 22 }: { name: TabIcon; color: string; accent: string; size?: number }) {
   const p = { stroke: color, strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -46,6 +46,12 @@ export function TabGlyph({ name, color, accent, size = 22 }: { name: TabIcon; co
       {name === 'spark' && <>
         <Path d="M10 3.5c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z" {...p} fill={accent} />
         <Path d="M18 14.5c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z" {...p} />
+      </>}
+      {name === 'photo' && <>
+        {/* a picture frame with the logo's sun and ridge */}
+        <Rect x={3} y={4.5} width={18} height={15} rx={3} {...p} />
+        <Circle cx={15.5} cy={9.5} r={2} fill={accent} stroke={color} strokeWidth={1.4} />
+        <Path d="M3.5 17l5-5.2 3.6 3.6 2.2-2 4.4 4.1" {...p} />
       </>}
       {name === 'recap' && <>
         {/* a stack of story cards with a sun on the front one */}

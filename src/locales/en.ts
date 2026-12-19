@@ -46,7 +46,7 @@ const en = {
     checkEmail: 'Check your email to confirm your account, then come back and sign in.',
     short: 'Use at least 6 characters for your password.',
   },
-  cover: { title: 'Trip cover photo', search: 'Search', searchPh: 'Try a city, country or vibe: Barcelona, Asia beach…', upload: 'Upload your own', auto: 'Use the automatic photo', none: 'No photos found. Try another word.', pick: 'Use this photo', tooBig: 'That photo is over 5 MB. Try a smaller one.', credit: 'Free photos from Wikimedia Commons.' },
+  cover: { title: 'Trip cover photo', search: 'Search', searchPh: 'Try a city, country or vibe: Barcelona, Asia beach…', upload: 'Upload your own', auto: 'Use the automatic photo', none: 'No photos found. Try another word.', pick: 'Use this photo', tooBig: 'That photo is over 5 MB. Try a smaller one.', },
   trips: { deleteShared_one: 'Deleting removes it for 1 other person too. To keep it for them, open Manage people and leave instead.', deleteShared_other: 'Deleting removes it for {{count}} other people too. To keep it for them, open Manage people and leave instead.', photoCredit: 'Photo: Wikipedia', haveDates: 'I know the dates', noDatesYet: 'Not sure yet', roughly: 'Roughly when? (optional)', noIdea: 'No idea yet', datesTbd: 'Dates not set yet', tbdShort: 'Dates TBD', around: 'Around {{m}}', claimT: 'Are you already on this trip?', claimB: 'Someone added these travelers before they joined. If one is you, tap it and their expenses and bookings move to your account.', claimMe: "I'm {{name}}", claimNo: 'None of these', offline: 'You are offline. This is the last saved copy of your trip. Changes will work again once you are back online.', 
     daysToGo_one: 'day to go', daysToGo_other: 'days to go', happening: 'Happening now', past: 'Past trips', editDates: 'Change dates', inDays_one: 'tomorrow', inDays_other: 'in {{count}} days', title: 'Your trips', empty: 'No trips yet. Start one and add your first stop.', new: 'New trip',
     name: 'Trip name', namePh: 'Spring break in Mexico', starts: 'Starts', ends: 'Ends',
@@ -152,7 +152,7 @@ const en = {
   },
   brain: {
     title: 'Brainstorm a trip', sub: "Tell me the vibe and I'll pitch 3 trips. Pick one and it becomes a real plan your crew can vote on.",
-    open: '✨ Brainstorm a trip with AI', openSub: 'Not sure where to go? Get 3 trip ideas in under a minute.',
+    open: 'Brainstorm a trip with AI', openSub: 'Not sure where to go? Get 3 trip ideas in under a minute.',
     nights: 'How long', lessNight: 'One fewer night', moreNight: 'One more night', start: 'When',
     lengths: { weekend: 'A weekend', week: 'About a week', twoWeeks: 'Two weeks', month: 'About a month', exact: 'Exact nights', range: 'A range', unsure: 'Not sure' },
     nightsWord_one: 'night', nightsWord_other: 'nights', to: 'to',
@@ -175,7 +175,7 @@ const en = {
     useHelp: "Creates the trip starting {{date}} with every stop, the travel between them, and the highlights as ideas to vote on. You can change anything after.",
     disclaimer: 'AI ideas and prices are rough guesses. Double-check details before you book.',
     customBudget: 'Your budget per person in dollars', perPerson: 'per person', otherPh: 'Type a vibe, like wine country or surfing',
-    premium: '✨ Premium: plenty of AI every month', left: '{{n}} of {{of}} free AI uses left',
+    premium: 'Premium: plenty of AI every month', left: '{{n}} of {{of}} free AI uses left',
     err: {
       limit_free: "You've used your 3 free AI uses. Premium with more AI is coming soon.",
       limit: "You've used this month's AI. It refills as the month goes on.",
@@ -190,7 +190,7 @@ const en = {
     writing: 'Writing it up…', thinkingNow: 'Thinking…', searching: 'Searching the web…', lookedAt: 'Looking at: {{list}}',
     title: 'Ask AI about this trip', close: 'Close', ask: 'Ask', placeholder: 'Ask anything about your trip…',
     thinking: 'Looking at your trip… about 15 to 30 seconds.',
-    open: { route: 'Ask AI: what else fits this route?', days: 'Ask AI to help plan your days', ideas: 'Ask AI for ideas', money: '✨ Ask AI to help budget this trip' },
+    open: { route: 'Ask AI: what else fits this route?', days: 'Ask AI to help plan your days', ideas: 'Ask AI for ideas', money: 'Ask AI to help budget this trip' },
     prompts: {
       route: ['Put my stops in the best order', 'What other stops make sense on this route?', 'Is my route too rushed?', 'Best way to get between my stops?'],
       days: ['Plan a perfect first day', 'Any day trips I should add?', 'Is any day too packed?'],
@@ -239,7 +239,7 @@ const en = {
     zellePh: 'Email or phone for Zelle', saved: 'Saved',
   },
   bookAi: {
-    open: '✨ Find flights and stays with AI', premium: 'Premium',
+    open: 'Find flights and stays with AI', premium: 'Premium',
     title: 'Find with AI', sub: 'The AI searches the web for real options that fit your dates and group.',
     flights: '✈️ Flights', stays: '🛏️ Stays',
     from: 'From', fromPh: 'Your city or airport, e.g. Miami', to: 'To', stayIn: 'Stay in',

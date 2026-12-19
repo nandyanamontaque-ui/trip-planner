@@ -12,6 +12,7 @@ import type { TripData, useTrip } from '@/lib/trip-data';
 import { PremiumLink } from './premium';
 import { AiProgress } from './ai-progress';
 import { Btn, Card, Field, T } from './ui';
+import { TabGlyph } from './tab-icons';
 
 type Api = ReturnType<typeof useTrip>;
 type Kind = 'flight' | 'stay';
@@ -91,6 +92,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
     return (
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button"
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, borderWidth: 1, borderColor: c.accent, backgroundColor: c.card, paddingVertical: 12, paddingHorizontal: 14, opacity: pressed ? 0.8 : 1 })}>
+        <TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} />
         <T variant="bold" style={{ flex: 1, fontSize: 15 }}>{t('bookAi.open')}</T>
         <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
           <T variant="label" style={{ color: c.accentInk, fontSize: 11 }}>{t('bookAi.premium')}</T>
@@ -102,7 +104,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
   return (
     <Card style={{ gap: 8, borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <T variant="bold" style={{ flex: 1 }}>✨ {t('bookAi.title')}</T>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}><TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} /><T variant="bold">{t('bookAi.title')}</T></View>
         <Btn small kind="quiet" title={t('ai.close')} onPress={() => setOpen(false)} />
       </View>
       <T variant="small" style={{ color: c.mute }}>{t('bookAi.sub')}</T>
