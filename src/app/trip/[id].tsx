@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { CoverPicker } from '@/components/cover-picker';
 import { DateField } from '@/components/date-field';
 import { DaysView } from '@/components/days-view';
 import { LangSwitch } from '@/components/lang-switch';
@@ -49,6 +50,8 @@ function TripInner({ id }: { id: string }) {
   useEffect(() => { if (d) setName(d.trip.name); }, [d?.trip.name]);
   const [editName, setEditName] = useState(false);
   const photo = useTripPhoto(d?.legs ?? []);
+  const [pickCover, setPickCover] = useState(false);
+  const cover = d?.trip.cover_url ? { uri: d.trip.cover_url, page: d.trip.cover_credit } : photo;
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
 
   if (!d) return error ? <Screen><T style={{ marginTop: 40 }}>{t('common.error')}</T><Btn title={t('common.back')} onPress={() => router.replace('/')} /></Screen> : <Loading />;
@@ -69,14 +72,18 @@ function TripInner({ id }: { id: string }) {
 
   return (
     <Screen header={
-      <Hero photo={photo?.uri} credit={photo && (
-        <Pressable onPress={() => Linking.openURL(photo.page)} accessibilityRole="link">
+      <Hero photo={cover?.uri} credit={cover?.page ? (
+        <Pressable onPress={() => Linking.openURL(cover.page!)} accessibilityRole="link">
           <T variant="label" style={{ color: c.mute, fontSize: 10 }}>{t('trips.photoCredit')}</T>
         </Pressable>
-      )}>
+      ) : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', marginRight: 'auto' }}>
             <T variant="label" style={{ color: c.heroInk }}>← {t('trips.title')}</T>
+          </Pressable>
+          <Pressable onPress={() => setPickCover(!pickCover)} accessibilityRole="button" accessibilityLabel={t('cover.title')}
+            style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#ffffff40', alignItems: 'center', justifyContent: 'center' }}>
+            <T>🖼️</T>
           </Pressable>
           <LangSwitch />
         </View>
@@ -152,6 +159,7 @@ function TripInner({ id }: { id: string }) {
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
+      {pickCover && <CoverPicker d={d} api={trip} onClose={() => setPickCover(false)} />}
       <ClaimGuest d={d} onClaim={(g) => trip.claimGuest(g)} />
       {d.offline && (
         <View style={{ backgroundColor: c.soft, borderRadius: 12, padding: 12, borderLeftWidth: 4, borderLeftColor: c.accent }}>

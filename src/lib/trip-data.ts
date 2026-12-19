@@ -279,6 +279,8 @@ export function useTrip(id: string) {
     /** "That's me": the guest's splits, payments and bookings move to this account. */
     claimGuest: (gid: string) =>
       run((d) => ({ ...d, guests: d.guests.filter((g) => g.id !== gid) }), () => supabase.rpc('claim_guest', { g: gid })),
+    setCover: (cover_url: string | null, cover_credit: string | null) =>
+      run((d) => ({ ...d, trip: { ...d.trip, cover_url, cover_credit } }), () => supabase.from('trips').update({ cover_url, cover_credit }).eq('id', id)),
     setBudget: (budget: number | null) =>
       run((d) => ({ ...d, trip: { ...d.trip, budget } }), () => supabase.from('trips').update({ budget }).eq('id', id)),
     setCurrency: (currency: string) =>
