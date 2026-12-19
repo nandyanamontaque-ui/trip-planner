@@ -14,10 +14,11 @@ export type Segment = { id: string; trip_id: string; from_leg: string; to_leg: s
 export type GeoResult = {
   name: string; country: string | null; country_code: string | null; lat: number; lon: number; label: string;
   // From Google, when it's set up.
-  gplace?: string; address?: string; rating?: number | null; rating_count?: number | null; kind?: string | null; maps_url?: string | null;
+  gplace?: string; address?: string; rating?: number | null; rating_count?: number | null; kind?: string | null; maps_url?: string | null; hours?: Hours | null;
 };
 /** Extra details a real place can carry (places in the plan and ideas). */
-export type PlaceInfo = { address?: string | null; rating?: number | null; rating_count?: number | null; kind?: string | null; maps_url?: string | null; gplace?: string | null };
+export type Hours = { open: { day: number; hour: number; minute: number }; close?: { day: number; hour: number; minute: number } }[];
+export type PlaceInfo = { hours?: Hours | null; address?: string | null; rating?: number | null; rating_count?: number | null; kind?: string | null; maps_url?: string | null; gplace?: string | null };
 
 export type Member = {
   user_id: string; role: 'owner' | 'member';

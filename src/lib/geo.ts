@@ -29,7 +29,7 @@ export async function searchPlaces(q: string, lang: string, near?: { lat: number
   if (g && g.length) {
     return g.map((p) => ({
       name: p.name, country: p.country, country_code: p.country_code, lat: p.lat, lon: p.lon, label: p.address,
-      gplace: p.id, address: p.address, rating: p.rating, rating_count: p.rating_count, kind: p.kind, maps_url: p.maps_url,
+      gplace: p.id, address: p.address, rating: p.rating, rating_count: p.rating_count, kind: p.kind, maps_url: p.maps_url, hours: p.hours ?? null,
     }));
   }
   return searchOsm(q, lang, near);

@@ -5,15 +5,17 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { addDays, fmtDate, legRanges, nightsBetween, parseDay, toDay } from '@/lib/dates';
 import { km } from '@/lib/geo';
+import { hoursOn } from '@/lib/hours';
 import { dayPace, hopHours } from '@/lib/pace';
+import { useForecast, weatherIcon } from '@/lib/weather';
 import { fmtDuration, gRoute, stars, type GRoute } from '@/lib/gmaps';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
-import type { Place } from '@/lib/types';
+import type { Leg, Place } from '@/lib/types';
 
 import { fmtTime, KIND_ICON } from './bookings-view';
 import { PlaceSearch } from './place-search';
-import { Card, Chip, T } from './ui';
+import { Btn, Card, Chip, Field, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
 
@@ -54,9 +56,11 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
               <T variant="h3">{t('days.day', { n: k + 1 })}</T>
               <T variant="label" style={{ color: c.mute }}>{fmtDate(addDays(start, k), i18n.language, long)}</T>
+              {leg && <DayWeatherChip leg={leg} first={toDay(addDays(start, r[li].firstDay))} last={toDay(addDays(start, r[li].firstDay + leg.nights))} day={day} />}
               <View style={{ marginLeft: 'auto' }}><Chip color={leg ? legColor(d.legs, leg.id) : null} text={leg?.name ?? t('days.noStop')} /></View>
             </View>
             {travel && <T variant="small" style={{ color: c.mute }}>{t('days.travel', { from: travel.name, to: leg.name })}</T>}
+            <DayNote text={d.notes[k] ?? ''} onSave={(body) => api.saveDayNote(k, body)} />
             {(() => {
               const pace = dayPace(items.length, travel ? hopHours(d, li) : null);
               return pace && (
@@ -79,6 +83,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
                   <View style={{ flex: 1, paddingVertical: 8 }}>
                     <T>{p.name}</T>
                     {(p.kind || p.rating != null) && <T variant="small" style={{ color: c.mute }}>{[p.kind, stars(p.rating ?? null, p.rating_count ?? null, i18n.language)].filter(Boolean).join(' · ')}</T>}
+                    <OpenHours p={p} day={day} />
                   </View>
                   {p.maps_url && (
                     <Pressable onPress={() => Linking.openURL(p.maps_url!)} accessibilityRole="link" accessibilityLabel={t('places.openMaps')}
@@ -160,4 +165,63 @@ function Hop({ a, b }: { a: Place; b: Place }) {
       </T>
     </View>
   );
+}
+
+/** Forecast for one day at the stop, once it's within about two weeks. */
+function DayWeatherChip({ leg, first, last, day }: { leg: Leg; first: string; last: string; day: string }) {
+  const { i18n } = useTranslation();
+  const c = useColors();
+  const w = useForecast(leg.lat, leg.lon, first, last, i18n.language === 'es' ? 'c' : 'f')[day];
+  if (!w) return null;
+  return (
+    <T variant="label" style={{ color: c.mute }}>
+      {weatherIcon(w.code)} {w.hi}° / {w.lo}°{w.rain != null && w.rain >= 40 ? ` · 💧${w.rain}%` : ''}
+    </T>
+  );
+}
+
+/** Shared notes for the day: train times, meeting spots, reminders for the crew. */
+function DayNote({ text, onSave }: { text: string; onSave: (body: string) => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(text);
+  if (editing) {
+    return (
+      <View style={{ gap: 6 }}>
+        <Field value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('days.notePh')} accessibilityLabel={t('days.note')}
+          style={{ minHeight: 80, textAlignVertical: 'top' }} autoFocus />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Btn small title={t('common.save')} onPress={() => { onSave(draft.trim()); setEditing(false); }} />
+          <Btn small kind="ghost" title={t('common.cancel')} onPress={() => { setDraft(text); setEditing(false); }} />
+        </View>
+      </View>
+    );
+  }
+  if (!text) {
+    return (
+      <Pressable onPress={() => { setDraft(''); setEditing(true); }} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
+        <T variant="label" style={{ color: c.mute }}>📝 {t('days.addNote')}</T>
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable onPress={() => { setDraft(text); setEditing(true); }} accessibilityRole="button" accessibilityHint={t('days.editNote')}
+      style={{ backgroundColor: c.soft, borderRadius: 10, padding: 10, flexDirection: 'row', gap: 8 }}>
+      <T>📝</T>
+      <T variant="small" style={{ flex: 1, lineHeight: 20 }}>{text}</T>
+    </Pressable>
+  );
+}
+
+/** Opening hours for the day, and a warning when the place is closed that day. */
+function OpenHours({ p, day }: { p: Place; day: string }) {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const h = hoursOn(p.hours, day);
+  if (!h) return null;
+  if ('closed' in h) return <T variant="small" style={{ color: c.danger }}>⚠️ {t('days.closed')}</T>;
+  if ('allDay' in h) return <T variant="small" style={{ color: c.mute }}>🕘 {t('days.open24')}</T>;
+  const txt = h.spans.map((s) => `${fmtTime(s.open, i18n.language)}–${s.close ? fmtTime(s.close, i18n.language) : '?'}`).join(', ');
+  return <T variant="small" style={{ color: c.mute }}>🕘 {t('days.openHours', { hours: txt })}</T>;
 }

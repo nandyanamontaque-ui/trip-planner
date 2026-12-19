@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { nightsBetween } from './dates';
@@ -11,11 +12,22 @@ export type TripData = {
   expenses: Expense[]; shares: Share[]; settlements: Settlement[];
   /** The last few emails forwarded to the trip's inbox address. */
   inbox: InboundEmail[];
+  /** Shared notes per day, by day index. */
+  notes: Record<number, string>;
+  /** Shared items (owner_id null) and this person's own. */
+  packing: PackingItem[];
+  /** True when this is the copy saved on the device because the internet is down. */
+  offline?: boolean;
 };
+
+export type PackingItem = { id: string; trip_id: string; owner_id: string | null; label: string; done: boolean; created_at: string };
+
+// The last copy of each trip is kept on the device so the itinerary still opens without internet.
+const cacheKey = (id: string) => `sendera.trip.${id}`;
 
 /** The real-place details worth saving with a place or idea. */
 const info = (g: PlaceInfo & { address?: string | null }) => ({
-  address: g.address ?? null, rating: g.rating ?? null, rating_count: g.rating_count ?? null, kind: g.kind ?? null, maps_url: g.maps_url ?? null, gplace: g.gplace ?? null,
+  address: g.address ?? null, rating: g.rating ?? null, rating_count: g.rating_count ?? null, kind: g.kind ?? null, maps_url: g.maps_url ?? null, gplace: g.gplace ?? null, hours: g.hours ?? null,
 });
 
 /** Loads one trip with its stops, places and travel segments, and offers every edit as a function. */
@@ -24,7 +36,7 @@ export function useTrip(id: string) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib] = await Promise.all([
+    const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib, dn, pk] = await Promise.all([
       supabase.from('trips').select('*').eq('id', id).single(),
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
@@ -38,11 +50,18 @@ export function useTrip(id: string) {
       supabase.from('expense_shares').select('*').eq('trip_id', id),
       supabase.from('settlements').select('*').eq('trip_id', id).order('created_at', { ascending: false }),
       supabase.from('inbound_emails').select('*').eq('trip_id', id).order('created_at', { ascending: false }).limit(5),
+      supabase.from('day_notes').select('day_index,body').eq('trip_id', id),
+      supabase.from('packing_items').select('*').eq('trip_id', id).order('created_at'),
     ]);
     const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error || b.error || ex.error || sh.error || st.error;
-    if (err) { setError(err.message); return; }
+    if (err) {
+      // No connection: fall back to the copy saved on this device.
+      const saved = await AsyncStorage.getItem(cacheKey(id)).catch(() => null);
+      if (saved) { setData({ ...JSON.parse(saved), offline: true }); setError(null); return; }
+      setError(err.message); return;
+    }
     setError(null);
-    setData({
+    const next: TripData = {
       trip: t.data as Trip, legs: l.data as Leg[], places: p.data as Place[], segments: s.data as Segment[],
       members: m.data as unknown as Member[], ideas: i.data as Idea[], votes: v.data as Vote[], bookings: b.data as Booking[],
       me: u.data.session?.user.id ?? '',
@@ -50,7 +69,11 @@ export function useTrip(id: string) {
       shares: (sh.data ?? []).map((x: any) => ({ ...x, amount: Number(x.amount) })),
       settlements: (st.data ?? []).map((x: any) => ({ ...x, amount: Number(x.amount) })),
       inbox: (ib.data ?? []) as InboundEmail[],
-    });
+      notes: Object.fromEntries((dn.data ?? []).map((x: any) => [x.day_index, x.body])),
+      packing: (pk.data ?? []) as PackingItem[],
+    };
+    setData(next);
+    AsyncStorage.setItem(cacheKey(id), JSON.stringify(next)).catch(() => {});
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
@@ -60,7 +83,7 @@ export function useTrip(id: string) {
   useEffect(() => {
     const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
     const ch = supabase.channel(`trip:${id}`);
-    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails']) {
+    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails', 'day_notes', 'packing_items']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
     }
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${id}` }, bump);
@@ -78,6 +101,15 @@ export function useTrip(id: string) {
 
   const api = {
     reload: load,
+    saveDayNote: (day: number, body: string) =>
+      run((d) => ({ ...d, notes: { ...d.notes, [day]: body } }),
+        () => supabase.from('day_notes').upsert({ trip_id: id, day_index: day, body: body.slice(0, 2000), updated_at: new Date().toISOString() })),
+    addPacking: (label: string, personal: boolean) =>
+      run(null, () => supabase.from('packing_items').insert({ trip_id: id, label: label.trim().slice(0, 120), owner_id: personal ? data?.me ?? null : null })),
+    togglePacking: (itemId: string, done: boolean) =>
+      run((d) => ({ ...d, packing: d.packing.map((x) => (x.id === itemId ? { ...x, done } : x)) }), () => supabase.from('packing_items').update({ done }).eq('id', itemId)),
+    removePacking: (itemId: string) =>
+      run((d) => ({ ...d, packing: d.packing.filter((x) => x.id !== itemId) }), () => supabase.from('packing_items').delete().eq('id', itemId)),
     renameTrip: (name: string) =>
       run((d) => ({ ...d, trip: { ...d.trip, name } }), () => supabase.from('trips').update({ name }).eq('id', id)),
     setDates: (start_date: string, end_date: string | null) => {

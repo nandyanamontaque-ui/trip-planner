@@ -22,7 +22,7 @@ const r4 = (n: number) => n.toFixed(4);
 
 const SEARCH_FIELDS = [
   'places.id', 'places.displayName', 'places.formattedAddress', 'places.location', 'places.rating',
-  'places.userRatingCount', 'places.priceLevel', 'places.primaryTypeDisplayName', 'places.googleMapsUri', 'places.addressComponents',
+  'places.userRatingCount', 'places.priceLevel', 'places.primaryTypeDisplayName', 'places.googleMapsUri', 'places.addressComponents', 'places.regularOpeningHours',
 ].join(',');
 
 const MODES: Record<string, string> = { drive: 'DRIVE', walk: 'WALK', transit: 'TRANSIT', bike: 'BICYCLE' };
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     if (q.length < 2) return reply({ error: 'bad_input' }, 400);
     const near = pt(input.near);
     const lang = input.lang === 'es' ? 'es' : 'en';
-    cacheKey = `s|${lang}|${q.toLowerCase()}|${near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`;
+    cacheKey = `s2|${lang}|${q.toLowerCase()}|${near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`;
     const body: Record<string, unknown> = { textQuery: q, languageCode: lang, pageSize: 8 };
     if (near) body.locationBias = { circle: { center: { latitude: near.lat, longitude: near.lon }, radius: 30000 } };
     call = () => fetch('https://places.googleapis.com/v1/places:searchText', {
@@ -110,6 +110,7 @@ Deno.serve(async (req) => {
           maps_url: typeof p.googleMapsUri === 'string' && p.googleMapsUri.startsWith('https://') ? p.googleMapsUri : null,
           country: cc?.longText ?? null,
           country_code: typeof cc?.shortText === 'string' ? cc.shortText.toLowerCase() : null,
+          hours: Array.isArray(p.regularOpeningHours?.periods) ? p.regularOpeningHours.periods.slice(0, 21) : null,
         };
       }).filter((p: any) => p.name && p.lat != null && p.lon != null),
     };

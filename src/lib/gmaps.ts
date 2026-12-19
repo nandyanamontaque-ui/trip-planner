@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 export type GPlace = {
   id: string; name: string; address: string; lat: number; lon: number;
   rating: number | null; rating_count: number | null; price: string | null; kind: string | null; maps_url: string | null;
-  country: string | null; country_code: string | null;
+  country: string | null; country_code: string | null; hours?: import('./types').Hours | null;
 };
 export type RouteMode = 'drive' | 'walk' | 'transit' | 'bike';
 export type GRoute = { hours: number; km: number } | null;

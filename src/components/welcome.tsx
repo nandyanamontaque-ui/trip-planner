@@ -191,7 +191,7 @@ function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{trip.flag} {t(`welcome.pc.${trip.key}.name`)}</Text>
         <View style={{ backgroundColor: mode === 'solo' ? c.soft : c.accent, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-          <T variant="label" style={{ color: c.accentInk }}>{mode === 'solo' ? t('welcome.soloTag') : t('welcome.crewTag')}</T>
+          <T variant="label" style={{ color: mode === 'solo' ? c.ink : c.accentInk }}>{mode === 'solo' ? t('welcome.soloTag') : t('welcome.crewTag')}</T>
         </View>
       </View>
 

@@ -10,7 +10,7 @@ import { getAllowance, type Allowance } from '@/lib/brainstorm';
 import { SUPPORT_EMAIL } from '@/lib/config';
 import { setLang } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import { useColors } from '@/lib/theme';
+import { setThemePref, useColors, useThemePref } from '@/lib/theme';
 import { DocsManager } from '@/components/travel-docs';
 
 type Profile = { display_name: string | null; pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_applecash?: string | null; pay_cash: boolean | null };
@@ -18,6 +18,7 @@ type Profile = { display_name: string | null; pay_venmo: string | null; pay_cash
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const c = useColors();
+  const themePref = useThemePref();
   const [uid, setUid] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [p, setP] = useState<Profile | null>(null);
@@ -95,6 +96,20 @@ export default function Settings() {
               })}
             </View>
           ), t('settings.languageSub'))}
+
+          {section(t('settings.look'), (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {([['system', t('settings.lookAuto')], ['light', t('settings.lookLight')], ['dark', t('settings.lookDark')]] as const).map(([k, name]) => {
+                const on = themePref === k;
+                return (
+                  <Pressable key={k} onPress={() => setThemePref(k)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                    style={{ flex: 1, borderRadius: 14, borderWidth: 2, borderColor: on ? c.hero : c.line, backgroundColor: on ? c.soft : c.card, padding: 12, minHeight: 48, justifyContent: 'center' }}>
+                    <T variant="bold" style={{ color: on ? c.hero : c.ink }}>{on ? '✓ ' : ''}{name}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ), t('settings.lookSub'))}
 
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>

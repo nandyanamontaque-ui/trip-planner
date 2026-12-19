@@ -7,14 +7,19 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { AuthProvider } from '@/lib/auth';
+import { useColors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded, err] = useFonts({ Fraunces_500Medium, Fraunces_500Medium_Italic, Fraunces_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
   useEffect(() => { if (loaded || err) SplashScreen.hideAsync().catch(() => {}); }, [loaded, err]);
+  // Keep the page behind the app in step with light or dark mode (seen when scrolling past the ends on the web).
+  const bg = useColors().bg;
+  useEffect(() => { if (Platform.OS === 'web') document.body.style.background = bg; }, [bg]);
   if (!loaded && !err) return null;
   return (
     <AuthProvider>
