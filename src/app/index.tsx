@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { AuthScreen } from '@/components/auth-screen';
+import { Avatar } from '@/components/avatar';
 import { Welcome } from '@/components/welcome';
 import { DateField } from '@/components/date-field';
 import { LangSwitch } from '@/components/lang-switch';
@@ -47,6 +48,18 @@ function Trips() {
     if (error) setErr(error.message); else setRows(data as Row[]);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // My profile for the header photo. People who haven't set it up yet get the short setup once (they can skip it).
+  const [me, setMe] = useState<{ id: string; display_name: string | null; avatar_url: string | null } | null>(null);
+  useFocusEffect(useCallback(() => {
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+      const r = await supabase.from('profiles').select('id,display_name,avatar_url,onboarded').eq('id', data.user.id).maybeSingle();
+      if (!r.data) return;
+      if (r.data.onboarded === false) { router.push('/setup'); return; }
+      setMe(r.data);
+    })();
+  }, []));
 
   const create = async () => {
     if (!name.trim() || (!tbd && !okDates)) return;
@@ -67,6 +80,10 @@ function Trips() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ marginRight: 'auto' }}><Wordmark size={22} color={c.heroInk} /></View>
           <LangSwitch />
+          <Pressable onPress={() => router.push('/profile')} accessibilityRole="link" accessibilityLabel={t('profile.title')}
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+            {me && <Avatar id={me.id} name={me.display_name || '?'} size={40} ring="#ffffff60" url={me.avatar_url} />}
+          </Pressable>
           <Pressable onPress={() => router.push('/settings')} accessibilityRole="link" accessibilityLabel={t('settings.open')}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#ffffff40', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
             <GearIcon color={c.heroInk} />

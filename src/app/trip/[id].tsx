@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { rememberPhotos } from '@/components/avatar';
 import { CoverPicker } from '@/components/cover-picker';
 import { DateField } from '@/components/date-field';
 import { DaysView } from '@/components/days-view';
@@ -48,6 +49,10 @@ function TripInner({ id }: { id: string }) {
   const [arm, setArm] = useState(false);
   const [editDates, setEditDates] = useState(false);
   useEffect(() => { if (d) setName(d.trip.name); }, [d?.trip.name]);
+  // Profile photos for everyone on the trip, so avatars everywhere can show them.
+  const photoKey = d?.members.map((m) => `${m.user_id}:${m.profiles?.avatar_url ?? ''}`).join() ?? '';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (d) rememberPhotos(d.members.map((m) => ({ id: m.user_id, url: m.profiles?.avatar_url }))); }, [photoKey]);
   const [editName, setEditName] = useState(false);
   const photo = useTripPhoto(d?.legs ?? []);
   const [pickCover, setPickCover] = useState(false);

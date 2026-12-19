@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import type { TripData } from '@/lib/trip-data';
 import { useColors } from '@/lib/theme';
 
+import { DateField } from './date-field';
 import { Btn, Card, Field, T } from './ui';
 
 export type DocKind = 'passport' | 'visa' | 'license' | 'insurance' | 'other';
@@ -76,9 +77,10 @@ export function DocsManager() {
               );
             })}
           </View>
-          <Field value={label} onChangeText={setLabel} placeholder={t('docs.labelPh')} accessibilityLabel={t('docs.label')} maxLength={80} />
+          <Field value={label} onChangeText={setLabel} placeholder={t(`docs.ph.${kind}`)} accessibilityLabel={t('docs.label')} maxLength={80} />
           <T variant="label" style={{ color: c.mute }}>{t('docs.expiry')}</T>
-          <Field value={exp} onChangeText={(v) => { setExp(v); setErr(null); }} placeholder="YYYY-MM-DD" accessibilityLabel={t('docs.expiry')} />
+          {/* Tap for a calendar, or type the date. */}
+          <DateField value={exp} label={t('docs.expiry')} onChange={(v) => { setExp(v); setErr(null); }} />
           {err && <T variant="small" style={{ color: c.danger }}>{err}</T>}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn small title={t('common.save')} onPress={save} />

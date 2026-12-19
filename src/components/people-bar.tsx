@@ -63,7 +63,9 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
     <View style={{ marginTop: 16, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         {d.members.map((m) => (
-          <Avatar key={m.user_id} id={m.user_id} name={m.profiles?.display_name || '?'} size={34} ring={m.user_id === d.me ? c.accent : undefined} />
+          <Pressable key={m.user_id} onPress={() => router.push(m.user_id === d.me ? '/profile' : `/u/${m.user_id}`)} accessibilityRole="link" accessibilityLabel={t('profile.see', { name: m.profiles?.display_name || '?' })}>
+            <Avatar id={m.user_id} name={m.profiles?.display_name || '?'} size={34} ring={m.user_id === d.me ? c.accent : undefined} />
+          </Pressable>
         ))}
         <Pressable onPress={openInvite} accessibilityRole="button"
           style={{ marginLeft: 6, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: '#ffffff50', paddingHorizontal: 14, justifyContent: 'center' }}>

@@ -4,10 +4,10 @@ import { supabase } from './supabase';
 import { today } from './dates';
 
 export type TravelProfile = {
-  id: string; display_name: string | null; avatar_url: string | null; bio: string | null; home_country: string | null; onboarded: boolean;
+  id: string; display_name: string | null; username: string | null; avatar_url: string | null; bio: string | null; home_country: string | null; onboarded: boolean;
 };
 
-const COLS = 'id,display_name,avatar_url,bio,home_country,onboarded';
+const COLS = 'id,display_name,username,avatar_url,bio,home_country,onboarded';
 
 /** A profile and its countries. Works for me and for anyone I share a trip with (Row Level Security decides). */
 export async function loadProfile(id: string) {
@@ -62,4 +62,12 @@ export async function pickAvatar(userId: string): Promise<{ url?: string; error?
   } catch {
     return { error: 'failed' };
   }
+}
+
+/** Usernames: 3 to 20 lowercase letters, numbers, dots or underscores. */
+export const cleanUsername = (s: string) => s.trim().replace(/^@/, '').toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 20);
+export const okUsername = (s: string) => /^[a-z0-9._]{3,20}$/.test(s);
+export async function usernameFree(name: string) {
+  const { data, error } = await supabase.rpc('username_free', { p_name: name });
+  return error ? null : !!data;
 }

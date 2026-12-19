@@ -13,19 +13,36 @@ import { TabGlyph } from './tab-icons';
 type Api = ReturnType<typeof useTrip>;
 type Hit = { thumb: string; full: string; page: string };
 
-const BAD = /(flag|coat_of_arms|escudo|bandera|seal|map|locator|location|logo|icon|blason|mapa|diagram|chart|plan_|stamp|coin|banknote)/i;
+const BAD = /(flag|coat_of_arms|escudo|bandera|seal|map|locator|location|logo|icon|blason|mapa|diagram|chart|plan_|stamp|coin|banknote|postcard|postal|tarjeta|vintage|antique|engraving|lithograph|painting|drawing|illustration|manuscript|scanned|uss_|warship|\b1[5-9]\d\d\b)/i;
+/** Wikidata ids for Commons "Quality image" and "Featured picture": modern, sharp, well-composed photos. */
+const QUALITY = 'haswbstatement:P6731=Q63348049|P6731=Q63348069';
+const NOT_OLD = '-postcard -"black and white" -vintage -antique -engraving -painting -map';
 
-/** Free photos from Wikimedia Commons, searched by place or vibe ("Barcelona", "Asia beach"). */
-async function searchCommons(q: string): Promise<Hit[]> {
-  const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=24`
-    + `&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}&prop=imageinfo&iiprop=url|size&iiurlwidth=1280`;
+async function commonsQuery(search: string, limit: number) {
+  const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=${limit}`
+    + `&gsrsearch=${encodeURIComponent(search)}&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1280`;
   const j = await fetch(url).then((r) => r.json()).catch(() => null);
-  const pages = Object.values(j?.query?.pages ?? {}) as any[];
-  return pages
-    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
-    .filter((p) => !BAD.test(p.title ?? '') && /\.jpe?g$/i.test(p.title ?? ''))
-    .map((p) => p.imageinfo?.[0])
-    .filter((i) => i && i.width >= 1000 && i.width >= i.height)
+  return Object.values(j?.query?.pages ?? {}) as any[];
+}
+
+/** Modern photos from Wikimedia Commons: quality-rated photos first, then a regular search without old scans. */
+async function searchCommons(q: string): Promise<Hit[]> {
+  const words = q.toLowerCase().split(/[\s,]+/).filter((w) => w.length > 2);
+  const [best, more] = await Promise.all([
+    commonsQuery(`${q} ${QUALITY} filemime:image/jpeg`, 40),
+    commonsQuery(`${q} filemime:image/jpeg ${NOT_OLD}`, 30),
+  ]);
+  const score = (p: any, tier: number) => {
+    const title = String(p.title ?? '').toLowerCase().replace(/_/g, ' ');
+    const named = words.length ? words.filter((w) => title.includes(w)).length / words.length : 0;
+    return tier * 10 + named * 5 - (p.index ?? 0) / 100;
+  };
+  const seen = new Set<string>();
+  return [...best.map((p) => ({ p, s: score(p, 2) })), ...more.map((p) => ({ p, s: score(p, 0) }))]
+    .filter(({ p }) => !BAD.test(p.title ?? '') && /\.jpe?g$/i.test(p.title ?? ''))
+    .sort((a, b) => b.s - a.s)
+    .map(({ p }) => p.imageinfo?.[0])
+    .filter((i) => i && i.thumburl && i.width >= 1000 && i.width >= i.height * 1.05 && !seen.has(i.thumburl) && seen.add(i.thumburl))
     .slice(0, 18)
     .map((i) => ({ thumb: (i.thumburl as string).replace(/\/\d+px-/, '/330px-'), full: i.thumburl as string, page: i.descriptionurl as string }));
 }
@@ -34,7 +51,8 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
   const { t } = useTranslation();
   const c = useColors();
   const main = [...d.legs].sort((a, b) => b.nights - a.nights)[0];
-  const [q, setQ] = useState(main?.name ?? '');
+  const start = main ? (main.country && !main.name.toLowerCase().includes(main.country.toLowerCase()) ? `${main.name} ${main.country}` : main.name) : '';
+  const [q, setQ] = useState(start);
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [busy, setBusy] = useState(!!main);
   const [msg, setMsg] = useState<string | null>(null);
@@ -46,11 +64,11 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
     setBusy(false);
   };
   useEffect(() => {
-    if (!main) return;
+    if (!start) return;
     let live = true;
-    searchCommons(main.name).then((h) => { if (live) { setHits(h); setBusy(false); } });
+    searchCommons(start).then((h) => { if (live) { setHits(h); setBusy(false); } });
     return () => { live = false; };
-  }, [main?.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [start]);
 
   const upload = async () => {
     setMsg(null);

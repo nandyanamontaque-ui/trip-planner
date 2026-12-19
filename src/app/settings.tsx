@@ -95,6 +95,16 @@ export default function Settings() {
     }>
       {!p ? <Loading /> : (
         <View style={{ gap: 14, marginTop: 20 }}>
+          <Pressable onPress={() => router.push('/profile')} accessibilityRole="link">
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.soft }}>
+              <T style={{ fontSize: 26 }}>🌍</T>
+              <View style={{ flex: 1 }}>
+                <T variant="bold">{t('profile.title')}</T>
+                <T variant="small" style={{ color: c.mute }}>{t('profile.settingsSub')}</T>
+              </View>
+              <T variant="bold" style={{ color: c.hero }}>›</T>
+            </Card>
+          </Pressable>
           {section(t('settings.profile'), <>
             {label(t('settings.name'))}
             <View style={{ flexDirection: 'row', gap: 8 }}>

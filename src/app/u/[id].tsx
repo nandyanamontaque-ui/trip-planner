@@ -1,0 +1,78 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, View } from 'react-native';
+
+import { Avatar } from '@/components/avatar';
+import { FlagList, TravelStats } from '@/components/profile-parts';
+import { Card, Hero, Loading, Screen, T } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { countryName } from '@/lib/countries';
+import { flagFor } from '@/lib/flags';
+import { loadProfile, tripsTogether, type TravelProfile } from '@/lib/profile';
+import { useColors } from '@/lib/theme';
+
+/** Someone else's travel profile (people you share a trip with). Shared countries are highlighted. */
+export default function PersonProfile() {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useAuth();
+  const me = session?.user.id;
+  const [p, setP] = useState<TravelProfile | null | undefined>(undefined);
+  const [countries, setCountries] = useState<string[]>([]);
+  const [mine, setMine] = useState<string[]>([]);
+  const [trips, setTrips] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    if (!id) return;
+    if (me && id === me) { router.replace('/profile'); return; }
+    loadProfile(id).then((r) => { setP(r?.profile ?? null); setCountries(r?.countries ?? []); });
+    if (me) loadProfile(me).then((r) => setMine(r?.countries ?? []));
+    tripsTogether(id).then(setTrips).catch(() => {});
+  }, [id, me]);
+
+  if (p === undefined) return <Loading />;
+  const both = countries.filter((k) => mine.includes(k));
+  return (
+    <Screen header={
+      <Hero>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="link" style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
+          <T variant="label" style={{ color: c.heroInk }}>← {t('common.back')}</T>
+        </Pressable>
+        {p && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18 }}>
+            <Avatar id={p.id} name={p.display_name || '?'} size={72} ring={c.heroInk} url={p.avatar_url} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T variant="h1" style={{ color: c.heroInk }} numberOfLines={2}>{p.display_name || '?'}</T>
+              {p.username && <T variant="label" style={{ color: c.heroMute }}>@{p.username}</T>}
+              {p.home_country && <T variant="small" style={{ color: c.heroMute }}>{flagFor(p.home_country)} {t('profile.from', { place: countryName(p.home_country, i18n.language) })}</T>}
+            </View>
+          </View>
+        )}
+        {p?.bio ? <T style={{ color: c.heroInk, marginTop: 12 }}>{p.bio}</T> : null}
+      </Hero>
+    }>
+      {!p ? <Card style={{ marginTop: 20 }}><T>{t('profile.notVisible')}</T></Card> : (
+        <View style={{ gap: 14, marginTop: 20 }}>
+          <Card style={{ gap: 12 }}>
+            <T variant="h3">{t('profile.whereBeen')}</T>
+            {countries.length ? <TravelStats countries={countries} shared={both} /> : <T style={{ color: c.mute }}>{t('profile.noneYet')}</T>}
+            {both.length > 0 && <T variant="bold">🤝 {t('profile.bothBeen', { count: both.length })}</T>}
+            {countries.length > 0 && <FlagList codes={countries} highlight={both} />}
+          </Card>
+          {trips.length > 0 && (
+            <Card style={{ gap: 8 }}>
+              <T variant="h3">{t('profile.together')}</T>
+              {trips.map((x) => (
+                <Pressable key={x.id} onPress={() => router.push(`/trip/${x.id}`)} accessibilityRole="link" style={{ minHeight: 36, justifyContent: 'center' }}>
+                  <T style={{ color: c.hero, textDecorationLine: 'underline' }}>{x.name}</T>
+                </Pressable>
+              ))}
+            </Card>
+          )}
+        </View>
+      )}
+    </Screen>
+  );
+}
