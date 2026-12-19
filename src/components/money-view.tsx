@@ -41,7 +41,7 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
   const myBal = bal[d.me] ?? 0;
   const byCat = CATEGORIES.map((k) => ({ k, v: d.expenses.filter((e) => e.category === k).reduce((s, e) => s + e.amount * e.rate, 0) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const me = d.members.find((m) => m.user_id === d.me)?.profiles;
-  const noHandles = !me?.pay_venmo && !me?.pay_cashapp && !me?.pay_paypal && !me?.pay_zelle;
+  const noHandles = !me?.pay_venmo && !me?.pay_cashapp && !me?.pay_paypal && !me?.pay_zelle && !me?.pay_cash;
 
   const days = [...new Set(d.expenses.map((e) => e.spent_on ?? ''))].sort().reverse();
 
@@ -120,13 +120,35 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
         </View>
       ))}
 
-      {d.settlements.length > 0 && (
+      {d.settlements.some((x) => x.status === 'pending') && (
+        <View style={{ gap: 8 }}>
+          <T variant="label" style={{ color: c.mute, marginTop: 4 }}>{t('money.pendingTitle')}</T>
+          {d.settlements.filter((x) => x.status === 'pending').map((s) => (
+            <Card key={s.id} style={{ gap: 8, borderLeftWidth: 6, borderLeftColor: c.sun }}>
+              <T>{t('money.paidLine', { from: nameOf(d, s.from_user), to: nameOf(d, s.to_user), amount: money(s.amount, s.currency) })}{s.method ? ` · ${t(`money.method.${s.method}`)}` : ''}</T>
+              {s.to_user === d.me ? (
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <Btn small title={`✓ ${t('money.confirm')}`} onPress={() => api.confirmSettlement(s.id)} />
+                  <Btn small kind="quiet" title={t('money.notReceived')} onPress={() => api.removeSettlement(s.id)} />
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <T variant="small" style={{ color: c.mute, flex: 1 }}>⏳ {t('money.waiting', { name: nameOf(d, s.to_user) })}</T>
+                  {s.from_user === d.me && <Btn small kind="quiet" title={t('money.cancel')} onPress={() => api.removeSettlement(s.id)} />}
+                </View>
+              )}
+            </Card>
+          ))}
+        </View>
+      )}
+
+      {d.settlements.some((x) => x.status !== 'pending') && (
         <View style={{ gap: 6 }}>
           <T variant="label" style={{ color: c.mute, marginTop: 4 }}>{t('money.paidBack')}</T>
-          {d.settlements.map((s) => (
+          {d.settlements.filter((x) => x.status !== 'pending').map((s) => (
             <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <T variant="small" style={{ flex: 1 }}>✓ {t('money.paidLine', { from: nameOf(d, s.from_user), to: nameOf(d, s.to_user), amount: money(s.amount, s.currency) })}{s.method ? ` · ${t(`money.method.${s.method}`)}` : ''}</T>
-              <IconBtn glyph="✕" label={t('money.undo')} onPress={() => api.removeSettlement(s.id)} />
+              {s.to_user === d.me && <IconBtn glyph="✕" label={t('money.undo')} onPress={() => api.removeSettlement(s.id)} />}
             </View>
           ))}
         </View>
@@ -316,6 +338,7 @@ function SettleRow({ d, api, p, cur }: { d: TripData; api: Api; p: { from: strin
   const [copied, setCopied] = useState(false);
   const to = d.members.find((m) => m.user_id === p.to)?.profiles;
   const iPay = p.from === d.me;
+  const pending = d.settlements.some((x) => x.status === 'pending' && x.from_user === p.from && x.to_user === p.to);
   const amount = fmtMoney(p.amount, cur, i18n.language);
   const note = `${d.trip.name} · Sendera`;
   const done = (method: PayMethod | null) => api.recordSettlement({ from_user: p.from, to_user: p.to, amount: p.amount, currency: cur, method });
@@ -347,10 +370,15 @@ function SettleRow({ d, api, p, cur }: { d: TripData; api: Api; p: { from: strin
           {!apps.length && !to?.pay_zelle && <T variant="small" style={{ color: c.mute }}>{t('money.noHandles', { name: nameOf(d, p.to) })}</T>}
         </View>
       )}
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        <Btn small kind="ghost" title={`✓ ${t('money.markPaid')}`} onPress={() => done(iPay && apps.length === 1 ? apps[0] : null)} />
-        <Btn small kind="quiet" title={t('money.paidCash')} onPress={() => done('cash')} />
-      </View>
+      {to?.pay_cash && iPay && <T variant="small" style={{ color: c.mute }}>💵 {t('money.takesCash', { name: nameOf(d, p.to) })}</T>}
+      {pending
+        ? <T variant="small" style={{ color: c.mute }}>⏳ {t('money.waiting', { name: nameOf(d, p.to) })}</T>
+        : (
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Btn small kind="ghost" title={`✓ ${p.to === d.me ? t('money.gotPaid') : t('money.markPaid')}`} onPress={() => done(iPay && apps.length === 1 ? apps[0] : null)} />
+            <Btn small kind="quiet" title={p.to === d.me ? t('money.gotCash') : t('money.paidCash')} onPress={() => done('cash')} />
+          </View>
+        )}
     </Card>
   );
 }
@@ -361,6 +389,7 @@ function PayHandles({ d, api, nudge }: { d: TripData; api: Api; nudge: boolean }
   const me = d.members.find((m) => m.user_id === d.me)?.profiles;
   const [open, setOpen] = useState(false);
   const [h, setH] = useState({ pay_venmo: me?.pay_venmo ?? '', pay_cashapp: me?.pay_cashapp ?? '', pay_zelle: me?.pay_zelle ?? '', pay_paypal: me?.pay_paypal ?? '' });
+  const [cash, setCash] = useState(!!me?.pay_cash);
   const [saved, setSaved] = useState(false);
   if (!open) {
     return (
@@ -384,10 +413,17 @@ function PayHandles({ d, api, nudge }: { d: TripData; api: Api; nudge: boolean }
       {row('pay_cashapp', 'Cash App', '$yourtag')}
       {row('pay_zelle', 'Zelle', t('money.zellePh'))}
       {row('pay_paypal', 'PayPal', 'paypal.me/yourname')}
+      <Pressable onPress={() => { setCash(!cash); setSaved(false); }} accessibilityRole="checkbox" accessibilityState={{ checked: cash }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
+        <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: cash ? c.hero : c.line, backgroundColor: cash ? c.hero : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {cash && <T variant="label" style={{ color: c.heroInk }}>✓</T>}
+        </View>
+        <T>💵 {t('money.cashOk')}</T>
+      </Pressable>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Btn title={saved ? `✓ ${t('money.saved')}` : t('common.save')} onPress={() => {
           const v = (s: string) => s.trim().replace(/^https?:\/\/(www\.)?paypal\.me\//i, '').replace(/^paypal\.me\//i, '') || null;
-          api.savePayHandles({ pay_venmo: v(h.pay_venmo), pay_cashapp: v(h.pay_cashapp), pay_zelle: v(h.pay_zelle), pay_paypal: v(h.pay_paypal) });
+          api.savePayHandles({ pay_venmo: v(h.pay_venmo), pay_cashapp: v(h.pay_cashapp), pay_zelle: v(h.pay_zelle), pay_paypal: v(h.pay_paypal), pay_cash: cash });
           setSaved(true);
         }} />
         <Btn kind="ghost" title={t('ai.close')} onPress={() => setOpen(false)} />

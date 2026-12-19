@@ -8,10 +8,10 @@ export type Expense = {
 export type Share = { expense_id: string; trip_id: string; user_id: string; amount: number };
 export type Settlement = {
   id: string; trip_id: string; from_user: string; to_user: string; amount: number; currency: string;
-  method: PayMethod | null; created_by: string; created_at: string;
+  method: PayMethod | null; status?: 'pending' | 'confirmed'; created_by: string; created_at: string;
 };
 export type PayMethod = 'venmo' | 'cashapp' | 'paypal' | 'zelle' | 'cash' | 'other';
-export type PayHandles = { pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null };
+export type PayHandles = { pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_cash?: boolean };
 
 export const CATEGORIES = ['food', 'stay', 'transport', 'activity', 'shopping', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -52,6 +52,7 @@ export function balances(expenses: Expense[], shares: Share[], settlements: Sett
     for (const s of byExpense.get(e.id) ?? []) add(s.user_id, -s.amount * e.rate);
   }
   for (const s of settlements) {
+    if (s.status === 'pending') continue; // waiting for the person who got paid to confirm
     const r = s.currency === tripCur ? 1 : rates[s.currency] ?? 1;
     add(s.from_user, s.amount * r);
     add(s.to_user, -s.amount * r);

@@ -154,7 +154,7 @@ const es: Dict = {
     addStop: 'Agregar parada', pinIdea: 'Guardar idea', added: 'Agregado', after: '(después de {{stop}})',
   },
   money: {
-    ratesBy: 'Tipos de cambio de exchangerate-api.com, actualizados a diario.',     converter: 'Moneda local', swap: 'Invertir monedas', 
+    pendingTitle: 'Esperando confirmación', confirm: 'Sí, lo recibí', notReceived: 'No lo recibí', waiting: 'Esperando que {{name}} confirme', cancel: 'Cancelar', gotPaid: 'Me pagaron', gotCash: 'Me pagaron en efectivo', takesCash: '{{name}} acepta efectivo', cashOk: 'Acepto efectivo',     ratesBy: 'Tipos de cambio de exchangerate-api.com, actualizados a diario.',     converter: 'Moneda local', swap: 'Invertir monedas', 
     total: 'Gastado en este viaje', tripCurrency: 'Moneda del viaje', tripCurrencyHelp: 'Los totales y saldos se muestran en esta moneda. Los gastos pueden ser en cualquier moneda.',
     yourShare: 'Tu parte', owedToYou: 'Te deben', youOwe: 'Debes', square: 'Estás a mano',
     settleUp: 'Saldar cuentas', allSquare: 'Todos están a mano. Bien.', add: 'Agregar un gasto',
