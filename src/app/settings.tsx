@@ -89,7 +89,7 @@ export default function Settings() {
               {([['en', 'English'], ['es', 'Español']] as const).map(([k, name]) => {
                 const on = i18n.language === k;
                 return (
-                  <Pressable key={k} onPress={() => pickLang(k)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                  <Pressable key={k} onPress={() => pickLang(k)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
                     style={{ flex: 1, borderRadius: 14, borderWidth: 2, borderColor: on ? c.hero : c.line, backgroundColor: on ? c.soft : c.card, padding: 12, minHeight: 48, justifyContent: 'center' }}>
                     <T variant="bold" style={{ color: on ? c.hero : c.ink }}>{on ? '✓ ' : ''}{name}</T>
                   </Pressable>
@@ -103,7 +103,7 @@ export default function Settings() {
               {([['system', t('settings.lookAuto')], ['light', t('settings.lookLight')], ['dark', t('settings.lookDark')]] as const).map(([k, name]) => {
                 const on = themePref === k;
                 return (
-                  <Pressable key={k} onPress={() => setThemePref(k)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                  <Pressable key={k} onPress={() => setThemePref(k)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
                     style={{ flex: 1, borderRadius: 14, borderWidth: 2, borderColor: on ? c.hero : c.line, backgroundColor: on ? c.soft : c.card, padding: 12, minHeight: 48, justifyContent: 'center' }}>
                     <T variant="bold" style={{ color: on ? c.hero : c.ink }}>{on ? '✓ ' : ''}{name}</T>
                   </Pressable>

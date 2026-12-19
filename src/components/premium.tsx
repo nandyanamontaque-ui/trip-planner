@@ -51,7 +51,7 @@ export function PremiumCard({ isPremium }: { isPremium: boolean }) {
             {plans.map((p) => {
               const on = pick === p.k;
               return (
-                <Pressable key={p.k} onPress={() => setPick(p.k)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                <Pressable key={p.k} onPress={() => setPick(p.k)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
                   style={{ flexGrow: 1, flexBasis: 140, borderRadius: 16, borderWidth: 2, borderColor: on ? c.accent : '#ffffff30', backgroundColor: on ? '#ffffff14' : 'transparent', padding: 12, gap: 2 }}>
                   {p.tag && <T variant="small" style={{ color: c.accent, fontFamily: fonts.bodyBold }}>{p.tag}</T>}
                   <T variant="h3" style={{ color: c.heroInk }}>{p.price}</T>

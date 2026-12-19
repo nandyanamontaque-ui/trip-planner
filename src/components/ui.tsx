@@ -63,10 +63,11 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 export function Screen({ children, header, scroll = true }: { children: ReactNode; header?: ReactNode; scroll?: boolean }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
-  const body = <View style={[s.inner, { paddingBottom: inset.bottom + 40 }]}>{children}</View>;
+  const body = <View role="main" style={[s.inner, { paddingBottom: inset.bottom + 40 }]}>{children}</View>;
+  const head = header ? <View role="banner">{header}</View> : null;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{header}{body}</ScrollView> : <>{header}{body}</>}
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{head}{body}</ScrollView> : <>{head}{body}</>}
     </View>
   );
 }

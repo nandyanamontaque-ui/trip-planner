@@ -69,7 +69,7 @@ export function PackingList({ d, api }: { d: TripData; api: Api }) {
         {group && (
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {([false, true] as const).map((p) => (
-              <Pressable key={String(p)} onPress={() => setPersonal(p)} accessibilityRole="radio" accessibilityState={{ checked: personal === p }}
+              <Pressable key={String(p)} onPress={() => setPersonal(p)} accessibilityRole="radio" accessibilityState={{ checked: personal === p }} aria-checked={personal === p}
                 style={{ borderRadius: 999, borderWidth: 1, borderColor: personal === p ? c.hero : c.line, backgroundColor: personal === p ? c.soft : 'transparent', paddingHorizontal: 12, paddingVertical: 6 }}>
                 <T variant="label" style={{ color: personal === p ? c.hero : c.mute }}>{p ? `🔒 ${t('packing.toMine')}` : `👯 ${t('packing.toShared')}`}</T>
               </Pressable>

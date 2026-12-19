@@ -277,6 +277,8 @@ const es: Dict = {
       receipt: 'Dividir por artículo', receiptSub: 'Añade cada cosa del recibo y quién la pidió. Impuestos y propina se reparten justo.',
       tips: 'Guía de propinas', tipsSub: 'Cuánto se suele dejar de propina en restaurantes, taxis y hoteles en cada país.',
       docs: 'Revisión de pasaporte', docsSub: 'Guarda cuándo vencen tu pasaporte y documentos. Sendera te avisa antes del viaje.',
+      weather: 'El clima día a día', weatherSub: 'Mira el pronóstico de cada día del viaje y sabe cuándo llevar paraguas.',
+      packList: 'Lista de equipaje', packListSub: 'Una lista compartida con el grupo y otra privada solo para ti.',
       status: 'Estado del vuelo en vivo', statusSub: 'Un toque para ver tu vuelo en los días cerca de la salida.',
       converterSub: 'Convierte precios al momento cuando estás afuera.',
       bookings: 'Todas las reservas juntas', bookingsSub: 'Vuelos, alojamientos, trenes y entradas, con para quién es cada una.',

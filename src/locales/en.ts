@@ -274,6 +274,8 @@ const en = {
       receipt: 'Split by item', receiptSub: 'Add each thing on the receipt and who had it. Tax and tip split fairly.',
       tips: 'Tipping cheat sheet', tipsSub: 'What locals usually tip at restaurants, taxis and hotels in each country.',
       docs: 'Passport check', docsSub: 'Save when your passport and documents expire. Sendera warns you before a trip.',
+      weather: 'Day-by-day weather', weatherSub: 'See the forecast on each day of your trip, so you know when to pack an umbrella.',
+      packList: 'Packing list', packListSub: 'One shared list for the group, plus a private one just for you.',
       status: 'Live flight status', statusSub: 'One tap to check your flight in the days around takeoff.',
       converterSub: 'Convert prices on the spot while you are out.',
       bookings: 'All bookings in one place', bookingsSub: 'Flights, stays, trains and tickets, with who each one is for.',

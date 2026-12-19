@@ -61,10 +61,10 @@ function NavLink({ to, label }: { to: '/features' | '/pricing'; label: string })
 
 /** Every feature, grouped. Add new ones here as they ship. */
 const GROUPS: { key: string; icon: TabIcon; items: { key: string; premium?: boolean }[] }[] = [
-  { key: 'plan', icon: 'route', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }, { key: 'pace' }] },
+  { key: 'plan', icon: 'route', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }, { key: 'pace' }, { key: 'weather' }] },
   { key: 'together', icon: 'crew', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'live' }, { key: 'caption' }, { key: 'comfort' }] },
   { key: 'money', icon: 'money', items: [{ key: 'split' }, { key: 'currency' }, { key: 'settle' }, { key: 'cash' }, { key: 'converter' }, { key: 'receipt' }, { key: 'tips' }] },
-  { key: 'bookings', icon: 'bookings', items: [{ key: 'bookings' }, { key: 'email' }, { key: 'docs' }, { key: 'status' }] },
+  { key: 'bookings', icon: 'bookings', items: [{ key: 'bookings' }, { key: 'email' }, { key: 'packList' }, { key: 'docs' }, { key: 'status' }] },
   { key: 'ai', icon: 'spark', items: [{ key: 'brainstorm' }, { key: 'ask' }, { key: 'budget', premium: true }, { key: 'find', premium: true }] },
   { key: 'after', icon: 'recap', items: [{ key: 'recap' }] },
 ];

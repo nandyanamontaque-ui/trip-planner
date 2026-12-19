@@ -67,7 +67,7 @@ export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
         <View style={{ gap: 14 }}>
           <T variant="h2">{t('welcome.moreT')}</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {(['receipt', 'comfort', 'caption', 'pace', 'docs', 'tips', 'status'] as const).map((k) => (
+            {(['receipt', 'comfort', 'caption', 'pace', 'weather', 'packList', 'docs', 'tips', 'status'] as const).map((k) => (
               <View key={k} style={{ flexBasis: wide ? '31%' : '100%', flexGrow: wide ? 0 : 1, backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.line, padding: 14, gap: 4 }}>
                 <T variant="bold">{t(`pages.f.${k}`)}</T>
                 <T variant="small" style={{ color: c.mute, lineHeight: 20 }}>{t(`pages.f.${k}Sub`)}</T>
@@ -113,7 +113,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
         {opts.map((o) => {
           const on = o.key === mode;
           return (
-            <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.key)}
+            <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => onChange(o.key)}
               style={({ pressed }) => ({ backgroundColor: on ? c.accent : 'transparent', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, opacity: pressed ? 0.8 : 1 })}>
               <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: on ? c.accentInk : c.heroInk }}>{o.label}</Text>
             </Pressable>

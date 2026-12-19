@@ -69,7 +69,7 @@ export function DocsManager() {
             {KINDS.map((k) => {
               const on = k === kind;
               return (
-                <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
                   style={{ borderWidth: 1, borderColor: on ? c.hero : c.line, backgroundColor: on ? c.hero : c.card, borderRadius: 20, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' }}>
                   <T variant="label" style={{ color: on ? c.heroInk : c.ink }}>{ICON[k]} {t(`docs.kind.${k}`)}</T>
                 </Pressable>
