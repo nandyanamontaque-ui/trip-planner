@@ -56,7 +56,6 @@ const es: Dict = {
   },
   route: {
     help: 'Las paradas van en el orden en que las visitas. Las fechas siguen ese orden, y los tiempos de viaje son estimaciones que puedes cambiar.',
-    writing: 'Escribiendo…', thinkingNow: 'Pensando…',
     addStop: 'Agregar parada', addStopPh: 'Busca una ciudad o lugar, como Oaxaca',
     nights: 'Noches', drag: 'Arrastra para reordenar', moveUp: 'Subir', moveDown: 'Bajar', remove: 'Quitar parada', removeSure: 'Toca de nuevo para quitar',
     addPlace: 'Agrega un lugar para visitar', addPlacePh: 'Busca o escribe un lugar',
@@ -134,6 +133,7 @@ const es: Dict = {
     },
   },
   ai: {
+    writing: 'Escribiendo…', thinkingNow: 'Pensando…',
     title: 'Pregúntale a la IA sobre este viaje', close: 'Cerrar', ask: 'Preguntar', placeholder: 'Pregunta lo que quieras sobre tu viaje…',
     thinking: 'Revisando tu viaje… entre 15 y 30 segundos.',
     open: { route: 'Pregúntale a la IA: ¿qué más va con esta ruta?', days: 'Pídele a la IA ayuda con tus días', ideas: 'Pídele ideas a la IA' },

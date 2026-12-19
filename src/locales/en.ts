@@ -53,7 +53,6 @@ const en = {
   },
   route: {
     help: 'Stops go in the order you visit them. Dates follow the order, and travel times are rough guesses you can change.',
-    writing: 'Writing it up…', thinkingNow: 'Thinking…',
     addStop: 'Add a stop', addStopPh: 'Search a city or place, like Oaxaca',
     nights: 'Nights', drag: 'Drag to reorder', moveUp: 'Move up', moveDown: 'Move down', remove: 'Remove stop', removeSure: 'Tap again to remove',
     addPlace: 'Add a place to visit', addPlacePh: 'Search or type a place',
@@ -131,6 +130,7 @@ const en = {
     },
   },
   ai: {
+    writing: 'Writing it up…', thinkingNow: 'Thinking…',
     title: 'Ask AI about this trip', close: 'Close', ask: 'Ask', placeholder: 'Ask anything about your trip…',
     thinking: 'Looking at your trip… about 15 to 30 seconds.',
     open: { route: 'Ask AI: what else fits this route?', days: 'Ask AI to help plan your days', ideas: 'Ask AI for ideas' },
