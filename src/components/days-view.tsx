@@ -1,12 +1,17 @@
 import { legColor, tint } from '@/lib/stop-colors';
+import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { addDays, fmtDate, legRanges, nightsBetween, parseDay, toDay } from '@/lib/dates';
+import { km } from '@/lib/geo';
+import { fmtDuration, gRoute, stars, type GRoute } from '@/lib/gmaps';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
+import type { Place } from '@/lib/types';
 
 import { fmtTime, KIND_ICON } from './bookings-view';
+import { PlaceSearch } from './place-search';
 import { Card, Chip, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
@@ -26,6 +31,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
   };
   const unplanned = d.places.filter((p) => !valid(p));
   const long = { weekday: 'long', month: 'short', day: 'numeric' } as const;
+  const [adding, setAdding] = useState<number | null>(null);
 
   return (
     <View style={{ gap: 12 }}>
@@ -55,14 +61,35 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
                 {!!time && <T variant="label" style={{ color: c.mute }}>{fmtTime(time, i18n.language)}</T>}
               </View>
             ))}
-            {items.length === 0 && books.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T> : items.map((p) => (
-              <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: tint(legColor(d.legs, p.leg_id) ?? '#888888'), borderRadius: 10, paddingLeft: 12 }}>
-                <T style={{ flex: 1, paddingVertical: 8 }}>{p.name}</T>
-                <Pressable onPress={() => api.setPlaceDay(p.id, null)} accessibilityRole="button" accessibilityLabel={t('days.clear')}
-                  style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-                  <T style={{ color: c.mute }}>✕</T>
-                </Pressable>
-              </View>
+            {items.length === 0 && books.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T> : items.map((p, j) => (
+              <Fragment key={p.id}>
+                {j > 0 && <Hop a={items[j - 1]} b={p} />}
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: tint(legColor(d.legs, p.leg_id) ?? '#888888'), borderRadius: 10, paddingLeft: 12 }}>
+                  <View style={{ flex: 1, paddingVertical: 8 }}>
+                    <T>{p.name}</T>
+                    {(p.kind || p.rating != null) && <T variant="small" style={{ color: c.mute }}>{[p.kind, stars(p.rating ?? null, p.rating_count ?? null, i18n.language)].filter(Boolean).join(' · ')}</T>}
+                  </View>
+                  {p.maps_url && (
+                    <Pressable onPress={() => Linking.openURL(p.maps_url!)} accessibilityRole="link" accessibilityLabel={t('places.openMaps')}
+                      style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                      <T style={{ color: c.hero }}>↗</T>
+                    </Pressable>
+                  )}
+                  <Pressable onPress={() => api.setPlaceDay(p.id, null)} accessibilityRole="button" accessibilityLabel={t('days.clear')}
+                    style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                    <T style={{ color: c.mute }}>✕</T>
+                  </Pressable>
+                </View>
+              </Fragment>
+            ))}
+            {leg && (adding === k ? (
+              <PlaceSearch placeholder={t('days.addPh', { place: leg.name })} buttonLabel="+"
+                near={leg.lat != null && leg.lon != null ? { lat: leg.lat, lon: leg.lon } : null}
+                onPick={(g) => { api.addPlace(leg.id, g, k - r[li].firstDay); setAdding(null); }} />
+            ) : (
+              <Pressable onPress={() => setAdding(k)} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
+                <T variant="label" style={{ color: c.hero }}>+ {t('days.addPlace')}</T>
+              </Pressable>
             ))}
           </Card>
         );
@@ -89,6 +116,37 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
           );
         })}
       </Card>
+    </View>
+  );
+}
+
+/** How far apart two plans in a day are, and how long it takes to get between them. */
+function Hop({ a, b }: { a: Place; b: Place }) {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const ok = a.lat != null && a.lon != null && b.lat != null && b.lon != null;
+  const straight = ok ? km(a.lat!, a.lon!, b.lat!, b.lon!) : 0;
+  const mode = straight < 1.5 ? 'walk' : 'drive';
+  const [real, setReal] = useState<GRoute | undefined>(undefined);
+  useEffect(() => {
+    setReal(undefined);
+    if (!ok || straight < 0.05) return;
+    let live = true;
+    gRoute({ lat: a.lat!, lon: a.lon! }, { lat: b.lat!, lon: b.lon! }, mode).then((r) => { if (live) setReal(r); });
+    return () => { live = false; };
+  }, [a.lat, a.lon, b.lat, b.lon]);
+  if (!ok) return null;
+  // Without Google: winding streets are ~1.3x the straight line; walk ~4.5 km/h, city driving ~25 km/h.
+  const roughKm = straight * 1.3;
+  const hours = real ? real.hours : roughKm / (mode === 'walk' ? 4.5 : 25);
+  const dist = real ? real.km : roughKm;
+  const nf = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: dist < 10 ? 1 : 0 });
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14 }}>
+      <View style={{ width: 2, height: 18, borderLeftWidth: 2, borderStyle: 'dotted', borderColor: c.mute }} />
+      <T variant="small" style={{ color: c.mute }}>
+        {mode === 'walk' ? '🚶' : '🚗'} {real ? '' : '~'}{fmtDuration(hours, i18n.language)} · {nf.format(dist)} km{real ? '' : ` ${t('days.rough')}`}
+      </T>
     </View>
   );
 }

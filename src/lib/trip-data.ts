@@ -3,13 +3,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { nightsBetween } from './dates';
 import type { Expense, Settlement, Share } from './money';
 import { supabase } from './supabase';
-import type { Booking, BookingInput, GeoResult, Idea, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
+import type { Booking, BookingInput, GeoResult, Idea, PlaceInfo, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
 
 export type TripData = {
   trip: Trip; legs: Leg[]; places: Place[]; segments: Segment[];
   members: Member[]; ideas: Idea[]; votes: Vote[]; bookings: Booking[]; me: string;
   expenses: Expense[]; shares: Share[]; settlements: Settlement[];
 };
+
+/** The real-place details worth saving with a place or idea. */
+const info = (g: PlaceInfo & { address?: string | null }) => ({
+  address: g.address ?? null, rating: g.rating ?? null, rating_count: g.rating_count ?? null, kind: g.kind ?? null, maps_url: g.maps_url ?? null, gplace: g.gplace ?? null,
+});
 
 /** Loads one trip with its stops, places and travel segments, and offers every edit as a function. */
 export function useTrip(id: string) {
@@ -111,9 +116,9 @@ export function useTrip(id: string) {
     },
     removeLeg: (legId: string) =>
       run((d) => ({ ...d, legs: d.legs.filter((l) => l.id !== legId) }), () => supabase.from('legs').delete().eq('id', legId)),
-    addPlace: (legId: string, g: GeoResult | { name: string }) => {
+    addPlace: (legId: string, g: GeoResult | { name: string }, dayIndex: number | null = null) => {
       const position = (data?.places.filter((p) => p.leg_id === legId).at(-1)?.position ?? -1) + 1;
-      const row = { trip_id: id, leg_id: legId, position, name: g.name, lat: 'lat' in g ? g.lat : null, lon: 'lat' in g ? g.lon : null };
+      const row = { trip_id: id, leg_id: legId, position, name: g.name, lat: 'lat' in g ? g.lat : null, lon: 'lat' in g ? g.lon : null, day_index: dayIndex, ...('lat' in g ? info(g) : {}) };
       return run(null, () => supabase.from('places').insert(row));
     },
     removePlace: (placeId: string) =>
@@ -128,7 +133,7 @@ export function useTrip(id: string) {
         return { ...d, segments: [...rest, { id: 'tmp', ...next } as Segment] };
       }, () => supabase.from('segments').upsert(next, { onConflict: 'from_leg,to_leg' }));
     },
-    addIdea: (idea: { title: string; leg_id: string | null; note: string; link: string; lat?: number | null; lon?: number | null }) =>
+    addIdea: (idea: { title: string; leg_id: string | null; note: string; link: string; lat?: number | null; lon?: number | null } & PlaceInfo) =>
       run(null, async () => {
         const r = await supabase.from('ideas').insert({ trip_id: id, ...idea, note: idea.note || null, link: idea.link || null, geo_tried: idea.lat != null }).select('id').single();
         if (r.error) return r;
@@ -162,7 +167,7 @@ export function useTrip(id: string) {
         if (idea.place_id) return supabase.from('places').delete().eq('id', idea.place_id);
         if (!idea.leg_id) return { error: null };
         const position = (data?.places.filter((p) => p.leg_id === idea.leg_id).at(-1)?.position ?? -1) + 1;
-        const r = await supabase.from('places').insert({ trip_id: id, leg_id: idea.leg_id, name: idea.title, note: idea.note, position, lat: idea.lat ?? null, lon: idea.lon ?? null }).select('id').single();
+        const r = await supabase.from('places').insert({ trip_id: id, leg_id: idea.leg_id, name: idea.title, note: idea.note, position, lat: idea.lat ?? null, lon: idea.lon ?? null, ...info(idea) }).select('id').single();
         if (r.error) return r;
         return supabase.from('ideas').update({ place_id: r.data.id }).eq('id', idea.id);
       }),
@@ -171,7 +176,7 @@ export function useTrip(id: string) {
       run(null, async () => {
         if (idea.place_id) return supabase.from('places').update({ leg_id: legId, day_index: dayIndex }).eq('id', idea.place_id);
         const position = (data?.places.filter((p) => p.leg_id === legId).at(-1)?.position ?? -1) + 1;
-        const r = await supabase.from('places').insert({ trip_id: id, leg_id: legId, name: idea.title, note: idea.note, position, day_index: dayIndex, lat: idea.lat ?? null, lon: idea.lon ?? null }).select('id').single();
+        const r = await supabase.from('places').insert({ trip_id: id, leg_id: legId, name: idea.title, note: idea.note, position, day_index: dayIndex, lat: idea.lat ?? null, lon: idea.lon ?? null, ...info(idea) }).select('id').single();
         if (r.error) return r;
         return supabase.from('ideas').update({ place_id: r.data.id, leg_id: idea.leg_id ?? legId }).eq('id', idea.id);
       }),

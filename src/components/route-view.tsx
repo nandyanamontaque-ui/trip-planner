@@ -7,6 +7,7 @@ import { PanResponder, Platform, Pressable, View, type GestureResponderHandlers 
 import { fonts } from '@/constants/theme';
 import { fmtDate, legRanges } from '@/lib/dates';
 import { defaultMode, estimateHours } from '@/lib/geo';
+import { fmtDuration, gRoute, type GRoute } from '@/lib/gmaps';
 import { useColors } from '@/lib/theme';
 import type { useTrip, TripData } from '@/lib/trip-data';
 import { MODES, type Leg, type Mode } from '@/lib/types';
@@ -155,7 +156,18 @@ function TravelRow({ a, b, d, api }: { a: Leg; b: Leg; d: TripData; api: Api }) 
   const c = useColors();
   const seg = d.segments.find((s) => s.from_leg === a.id && s.to_leg === b.id);
   const mode: Mode = seg?.mode ?? defaultMode(a, b);
-  const est = estimateHours(a, b, mode);
+  // Real road or rail time from Google when we can get it; buses take a bit longer than a car.
+  const [real, setReal] = useState<GRoute | undefined>(undefined);
+  const gMode = mode === 'bus' || mode === 'car' ? 'drive' : mode === 'train' ? 'transit' : null;
+  useEffect(() => {
+    setReal(undefined);
+    if (!gMode || a.lat == null || a.lon == null || b.lat == null || b.lon == null) return;
+    let live = true;
+    gRoute({ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }, gMode).then((r) => { if (live) setReal(r); });
+    return () => { live = false; };
+  }, [gMode, a.lat, a.lon, b.lat, b.lon]);
+  const realHours = real ? Math.round(real.hours * (mode === 'bus' ? 1.25 : 1) * 4) / 4 : null;
+  const est = realHours ?? estimateHours(a, b, mode);
   const edited = seg?.hours != null;
   const hours = edited ? Number(seg!.hours) : est;
   const nf = new Intl.NumberFormat(i18n.language === 'es' ? 'es' : 'en-US', { maximumFractionDigits: 1 });
@@ -188,9 +200,16 @@ function TravelRow({ a, b, d, api }: { a: Leg; b: Leg; d: TripData; api: Api }) 
         <Field value={text} onChangeText={setText} onBlur={commit} onSubmitEditing={commit} keyboardType="decimal-pad" inputMode="decimal"
           accessibilityLabel={t('route.hours')} style={{ width: 80, minHeight: 40 }} />
         <T variant="small" style={{ color: c.mute }}>{t('route.hours')}</T>
-        {hours != null && <Chip tone={edited ? 'accent' : 'soft'} text={edited ? t('route.yours') : t('route.estimate')} />}
+        {hours != null && <Chip tone={edited ? 'accent' : 'soft'} text={edited ? t('route.yours') : realHours != null ? t('route.google') : t('route.estimate')} />}
         {edited && est != null && <Btn small kind="quiet" title={t('route.useEstimate', { h: nf.format(est) })} onPress={() => api.setSegment(a.id, b.id, { hours: null }, cur)} />}
       </View>
+      {real && (
+        <T variant="small" style={{ color: c.mute }}>
+          {t(mode === 'train' ? 'route.realTransit' : 'route.realRoad', { time: fmtDuration(real.hours, i18n.language), km: Math.round(real.km) })}
+          {mode === 'bus' ? ` ${t('route.busNote')}` : ''}
+        </T>
+      )}
+      {real === null && gMode && <T variant="small" style={{ color: c.mute }}>{t('route.noRoute')}</T>}
     </View>
   );
 }

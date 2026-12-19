@@ -1,3 +1,4 @@
+import { gSearch } from './gmaps';
 import type { GeoResult, Leg, Mode } from './types';
 
 export function km(aLat: number, aLon: number, bLat: number, bLon: number) {
@@ -22,7 +23,19 @@ export function defaultMode(a: Leg, b: Leg): Mode {
 }
 
 /** Place search using OpenStreetMap's free Nominatim service (max ~1 request/second). */
+/** Google first (real businesses, ratings), OpenStreetMap when Google isn't available. */
 export async function searchPlaces(q: string, lang: string, near?: { lat: number; lon: number } | null): Promise<GeoResult[]> {
+  const g = await gSearch(q, lang, near).catch(() => null);
+  if (g && g.length) {
+    return g.map((p) => ({
+      name: p.name, country: p.country, country_code: p.country_code, lat: p.lat, lon: p.lon, label: p.address,
+      gplace: p.id, address: p.address, rating: p.rating, rating_count: p.rating_count, kind: p.kind, maps_url: p.maps_url,
+    }));
+  }
+  return searchOsm(q, lang, near);
+}
+
+async function searchOsm(q: string, lang: string, near?: { lat: number; lon: number } | null): Promise<GeoResult[]> {
   const params = new URLSearchParams({ q, format: 'jsonv2', limit: '6', addressdetails: '1', 'accept-language': lang });
   if (near) {
     const d = 1.5;

@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 import { km, searchPlaces } from '@/lib/geo';
+import { stars } from '@/lib/gmaps';
 import { partyMode, partySize } from '@/lib/party';
 import { legColor } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
@@ -69,7 +70,8 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
     // If only the second box was filled, treat it as the name.
     const name = title.trim() || note.trim();
     if (!name) return;
-    api.addIdea({ title: name, leg_id: leg, note: title.trim() ? note.trim() : '', link: link.trim(), lat: spot?.lat ?? null, lon: spot?.lon ?? null });
+    api.addIdea({ title: name, leg_id: leg, note: title.trim() ? note.trim() : '', link: link.trim(), lat: spot?.lat ?? null, lon: spot?.lon ?? null,
+      ...(spot ? { address: spot.address ?? null, rating: spot.rating ?? null, rating_count: spot.rating_count ?? null, kind: spot.kind ?? null, maps_url: spot.maps_url ?? null, gplace: spot.gplace ?? null } : {}) });
     setTitle(''); setNote(''); setLink(''); setSpot(null); setSpots([]);
   };
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3000); };
@@ -114,6 +116,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
                   <T style={{ color: on ? c.hero : c.mute }}>{on ? '✓' : '📍'}</T>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T variant="label">{g.name}</T>
+                    {(g.kind || g.rating != null) && <T variant="small">{[g.kind, stars(g.rating ?? null, g.rating_count ?? null, i18n.language)].filter(Boolean).join(' · ')}</T>}
                     <T variant="small" numberOfLines={1} style={{ color: c.mute }}>{g.label}</T>
                   </View>
                 </Pressable>
@@ -149,6 +152,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
                 <T variant="h3">{i.title}</T>
+                {(i.kind || i.rating != null) && <T variant="small">{[i.kind, stars(i.rating ?? null, i.rating_count ?? null, i18n.language)].filter(Boolean).join(' · ')}</T>}
                 <T variant="small" style={{ color: c.mute }}><T variant="small" style={{ color: legColor(d.legs, i.leg_id) ?? c.mute, fontFamily: fonts.bodyBold }}>● {legName(i.leg_id)}</T> · {t('ideas.pinnedBy', { n: memberName(d, i.created_by) })}</T>
               </View>
               {i.created_by === d.me && (
@@ -160,6 +164,12 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
             {i.note ? <T>{i.note}</T> : null}
             {i.link && /^https?:\/\//i.test(i.link) ? (
               <Pressable onPress={() => Linking.openURL(i.link!)} accessibilityRole="link"><T variant="small" style={{ textDecorationLine: 'underline' }} numberOfLines={1}>{i.link}</T></Pressable>
+            ) : null}
+            {i.address ? <T variant="small" style={{ color: c.mute }} numberOfLines={1}>📍 {i.address}</T> : null}
+            {i.maps_url ? (
+              <Pressable onPress={() => Linking.openURL(i.maps_url!)} accessibilityRole="link" style={{ alignSelf: 'flex-start' }}>
+                <T variant="small" style={{ color: c.hero, fontFamily: fonts.bodyBold }}>{t('places.openMaps')} ↗</T>
+              </Pressable>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
               {mode !== 'solo' && <Toggle on={!!mine} label={`▲ ${t('ideas.vote')} · ${vs.length}`} tone="accent" onPress={() => api.toggleVote(i.id)} />}

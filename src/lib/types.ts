@@ -9,9 +9,15 @@ export type Leg = {
 export type Place = {
   id: string; trip_id: string; leg_id: string; name: string; note: string | null;
   lat: number | null; lon: number | null; day_index: number | null; position: number;
-};
+} & PlaceInfo;
 export type Segment = { id: string; trip_id: string; from_leg: string; to_leg: string; mode: Mode; hours: number | null };
-export type GeoResult = { name: string; country: string | null; country_code: string | null; lat: number; lon: number; label: string };
+export type GeoResult = {
+  name: string; country: string | null; country_code: string | null; lat: number; lon: number; label: string;
+  // From Google, when it's set up.
+  gplace?: string; address?: string; rating?: number | null; rating_count?: number | null; kind?: string | null; maps_url?: string | null;
+};
+/** Extra details a real place can carry (places in the plan and ideas). */
+export type PlaceInfo = { address?: string | null; rating?: number | null; rating_count?: number | null; kind?: string | null; maps_url?: string | null; gplace?: string | null };
 
 export type Member = {
   user_id: string; role: 'owner' | 'member';
@@ -21,7 +27,7 @@ export type Idea = {
   id: string; trip_id: string; leg_id: string | null; title: string; note: string | null; link: string | null;
   created_by: string; place_id: string | null; created_at: string;
   lat?: number | null; lon?: number | null; geo_tried?: boolean;
-};
+} & PlaceInfo;
 export type Vote = { idea_id: string; user_id: string; trip_id: string; must: boolean };
 
 export const BOOKING_KINDS = ['flight', 'stay', 'transport', 'activity', 'other'] as const;

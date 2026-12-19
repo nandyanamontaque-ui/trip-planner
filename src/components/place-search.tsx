@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { searchPlaces } from '@/lib/geo';
+import { stars } from '@/lib/gmaps';
 import { useColors } from '@/lib/theme';
 import type { GeoResult } from '@/lib/types';
 
@@ -57,6 +58,7 @@ export function PlaceSearch({ placeholder, onPick, near, buttonLabel }: {
             <Pressable key={i} onPress={() => pick(r)} accessibilityRole="button"
               style={({ pressed }) => ({ padding: 10, borderBottomWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.soft : 'transparent' })}>
               <T variant="bold">{r.name}</T>
+              {(r.kind || r.rating != null) && <T variant="small" style={{ color: c.ink }}>{[r.kind, stars(r.rating ?? null, r.rating_count ?? null, i18n.language)].filter(Boolean).join(' · ')}</T>}
               <T variant="small" style={{ color: c.mute }} numberOfLines={1}>{r.label}</T>
             </Pressable>
           ))}
