@@ -14,6 +14,7 @@ import { setLang } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { setThemePref, useColors, useThemePref } from '@/lib/theme';
 import { DocsManager } from '@/components/travel-docs';
+import { RemindersCard } from '@/components/reminders-card';
 import { useWebTitle } from '@/lib/web-title';
 
 type Profile = { display_name: string | null; pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_applecash?: string | null; pay_cash: boolean | null };
@@ -176,6 +177,7 @@ export default function Settings() {
           </View>
 
           {section(t('docs.title'), <DocsManager />, t('docs.sub'))}
+          {uid && section(t('push.title'), <RemindersCard uid={uid} />)}
 
           {section(t('money.handlesTitle'), <>
             {([['pay_venmo', 'Venmo', '@your-name'], ['pay_cashapp', 'Cash App', '$yourtag'], ['pay_zelle', 'Zelle', t('money.zellePh')], ['pay_paypal', 'PayPal', 'paypal.me/yourname'], ['pay_applecash', 'Apple Cash', t('money.applePh')]] as const).map(([k, name, ph]) => (

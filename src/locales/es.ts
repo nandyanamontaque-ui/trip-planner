@@ -445,6 +445,7 @@ const es: Dict = {
     beenTitle: '¿Dónde has estado?', beenSub: 'Toca cada país que conoces. Mira cómo se llena tu mapa.',
     addPhoto: 'Añadir foto', changePhoto: 'Cambiar foto',
   },
+  push: { title: 'Recordatorios', what: 'Recibe un aviso una semana antes, el día antes y el día en que vence un pendiente del viaje, y 6, 3 y 1 mes antes de que venza un documento de viaje.', turnOn: 'Activar recordatorios', turnOff: 'Desactivar en este dispositivo', test: 'Enviar una prueba', testSent: 'Enviado. Debería aparecer en unos segundos.', isOn: 'Los recordatorios están activados en este dispositivo', blocked: 'Las notificaciones de Sendera están bloqueadas en este navegador. Permítelas en la configuración del sitio (el ícono a la izquierda de la dirección) y vuelve.', homeScreen: 'En iPhone, primero agrega Sendera a tu pantalla de inicio: toca Compartir y luego Agregar a inicio. Abre Sendera desde ahí y activa los recordatorios.', unsupported: 'Este navegador no puede mostrar notificaciones. Prueba Chrome, Safari o Edge.', appSoon: 'Los recordatorios en la app llegan con la próxima actualización.' },
   common: { updated: 'Hay una nueva versión de Sendera. Recarga para tenerla (guarda lo que estés escribiendo primero).', refresh: 'Recargar', later: 'Luego', cancel: 'Cancelar', save: 'Guardar', back: 'Atrás', error: 'Algo salió mal. Intenta de nuevo.', loading: 'Cargando…', delete: 'Borrar' },
 };
 export default es;

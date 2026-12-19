@@ -442,6 +442,7 @@ const en = {
     beenTitle: "Where have you been?", beenSub: 'Tap every country you have visited. Watch your map fill in.',
     addPhoto: 'Add a photo', changePhoto: 'Change photo',
   },
+  push: { title: 'Reminders', what: 'Get a notification a week before, the day before, and the day a trip to-do is due, plus 6, 3 and 1 month before a travel document expires.', turnOn: 'Turn on reminders', turnOff: 'Turn off on this device', test: 'Send a test', testSent: 'Sent. It should pop up in a few seconds.', isOn: 'Reminders are on for this device', blocked: 'Notifications are blocked for Sendera in this browser. Allow them in the browser site settings (the icon left of the address), then come back.', homeScreen: 'On iPhone, add Sendera to your Home Screen first: tap Share, then Add to Home Screen. Open Sendera from there and turn reminders on.', unsupported: 'This browser can\'t show notifications. Try Chrome, Safari or Edge.', appSoon: 'Reminders in the app are coming with the next app update.' },
   common: { updated: 'A new version of Sendera is ready. Refresh to get it (save anything you are typing first).', refresh: 'Refresh', later: 'Later', cancel: 'Cancel', save: 'Save', back: 'Back', error: 'Something went wrong. Try again.', loading: 'Loading…', delete: 'Delete' },
 };
 export default en;
