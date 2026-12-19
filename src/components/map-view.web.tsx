@@ -42,6 +42,7 @@ const ideaHtml = (col: string) =>
 /** Finds spots for ideas (and planned places) that don't have one yet, gently: one lookup a second, a few per visit. */
 function useAutoLocate(d: TripData, api: Api, lang: string) {
   const tried = useRef(new Set<string>());
+  const waiting = d.ideas.filter((i) => !i.geo_tried).length;
   useEffect(() => {
     let live = true;
     const near = (legId: string | null) => d.legs.find((l) => l.id === legId && l.lat != null && l.lon != null);
@@ -69,7 +70,7 @@ function useAutoLocate(d: TripData, api: Api, lang: string) {
       }
     })();
     return () => { live = false; };
-  }, [d.ideas.length, d.places.length, d.legs.map((l) => l.lat).join(), d.ideas.filter((i) => !i.geo_tried).length]);
+  }, [d.ideas.length, d.places.length, d.legs.map((l) => l.lat).join(), waiting]);
 }
 
 export function MapView({ d, api }: { d: TripData; api: Api }) {

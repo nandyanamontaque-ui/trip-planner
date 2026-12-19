@@ -42,6 +42,8 @@ export type Booking = {
   confirmation: string | null; link: string | null; notes: string | null;
   travelers: string[]; source: 'manual' | 'email'; status?: 'confirmed' | 'pending' | 'planned'; created_by: string; created_at: string;
   price?: number | null; price_currency?: string | null; paid?: 'paid' | 'unpaid' | null; pay_by?: string | null;
+  /** A return trip points at its outbound booking; the roundtrip price lives on the outbound. */
+  return_of?: string | null;
 };
 /** Someone on the trip who hasn't joined Sendera yet. They can be in splits and bookings until they join and claim their spot. */
 export type Guest = { id: string; trip_id: string; name: string; claimed_by: string | null; created_by: string | null; created_at: string };

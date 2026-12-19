@@ -694,6 +694,26 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
               : t('money.budgetAssigned', { a: money(assigned), b: money(total) })}
           </T>
         )}
+        {typed > 0 && assigned < typed && (() => {
+          // One tap to put what's left into a category, so the whole budget is assigned.
+          const rest = round(typed - assigned, cur);
+          const emergency = customCat(t('money.emergencyFund'));
+          const targets = [...new Set([...(Object.keys(nums) as CatKey[]), 'other' as CatKey, emergency])];
+          const give = (k: string) => setParts((p) => ({ ...p, [k]: String(round(parseAmount(p[k] ?? '') + rest, cur)) }));
+          return (
+            <View style={{ gap: 6 }}>
+              <T variant="small" style={{ color: c.mute }}>{t('money.putRest', { amount: money(rest) })}</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {targets.map((k) => (
+                  <Pressable key={k} onPress={() => give(k)} accessibilityRole="button" accessibilityLabel={t('money.putRestInto', { amount: money(rest), name: catName(k) })}
+                    style={{ borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 10, minHeight: 32, justifyContent: 'center' }}>
+                    <T variant="label" style={{ fontSize: 12 }}>+ {catIcon(k)} {catName(k)}</T>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          );
+        })()}
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Btn title={t('common.save')} onPress={save} />
           <Btn kind="ghost" title={t('common.cancel')} onPress={() => setEdit(false)} />

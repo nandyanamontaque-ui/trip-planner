@@ -101,7 +101,7 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
       <FindBookings d={d} api={api} />
 
       {editing && !editing.id
-        ? <BookingForm d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(b) => { api.saveBooking(b); setEditing(null); }} />
+        ? <BookingForm d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(b, m) => { api.saveBooking(b, undefined, m); setEditing(null); }} />
         : <Btn title={`+ ${t('bookings.add')}`} onPress={() => setEditing({ b: blank(d.me) })} style={{ alignSelf: 'flex-start' }} />}
 
       {d.bookings.length === 0 && !editing && <Card style={{ borderStyle: 'dashed' }}><T style={{ color: c.mute }}>{t('bookings.empty')}</T></Card>}
@@ -110,7 +110,7 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
         <View key={day} style={{ gap: 8 }}>
           <T variant="label" style={{ color: c.mute, marginTop: 6 }}>{fmtDate(parseDay(day), i18n.language, long)}</T>
           {dated.filter((b) => b.start_date === day).map((b) => editing?.id === b.id
-            ? <BookingForm key={b.id} d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(x) => { api.saveBooking(x, b.id); setEditing(null); }} />
+            ? <BookingForm key={b.id} d={d} bookingId={b.id} init={editing.b} onCancel={() => setEditing(null)} onSave={(x, m) => { api.saveBooking(x, b.id, m); setEditing(null); }} />
             : <BookingCard key={b.id} b={b} d={d} onEdit={() => setEditing({ id: b.id, b: toInput(b) })} onRemove={() => api.removeBooking(b.id)} onConfirm={() => api.confirmBooking(b.id)} />)}
         </View>
       ))}
@@ -118,7 +118,7 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
         <View style={{ gap: 8 }}>
           <T variant="label" style={{ color: c.mute, marginTop: 6 }}>{t('bookings.noDate')}</T>
           {undated.map((b) => editing?.id === b.id
-            ? <BookingForm key={b.id} d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(x) => { api.saveBooking(x, b.id); setEditing(null); }} />
+            ? <BookingForm key={b.id} d={d} bookingId={b.id} init={editing.b} onCancel={() => setEditing(null)} onSave={(x, m) => { api.saveBooking(x, b.id, m); setEditing(null); }} />
             : <BookingCard key={b.id} b={b} d={d} onEdit={() => setEditing({ id: b.id, b: toInput(b) })} onRemove={() => api.removeBooking(b.id)} onConfirm={() => api.confirmBooking(b.id)} />)}
         </View>
       )}
@@ -144,7 +144,11 @@ function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: Tri
   const all = tripPeople(d);
   const everyone = all.length > 1 && all.every((m) => b.travelers.includes(m.id));
   const planned = b.status === 'planned';
-  const price = b.price != null ? fmtMoney(Number(b.price), b.price_currency || d.trip.currency || 'USD', i18n.language) : null;
+  const out = b.return_of ? d.bookings.find((x) => x.id === b.return_of) : undefined;
+  const back = d.bookings.find((x) => x.return_of === b.id);
+  const priceOf = (x: typeof b) => (x.price != null ? fmtMoney(Number(x.price), x.price_currency || d.trip.currency || 'USD', i18n.language) : null);
+  const price = out ? (priceOf(out) ? t('bookings.rtWith', { title: out.title, price: priceOf(out) }) : null)
+    : back && priceOf(b) ? t('bookings.rtTotal', { price: priceOf(b) }) : priceOf(b);
   const payLine = [price, b.paid === 'paid' ? `✓ ${t('bookings.paidYes')}` : b.paid === 'unpaid' ? t('bookings.paidNo') : null,
     b.paid === 'unpaid' && b.pay_by ? t('bookings.payBy', { date: fmtDate(parseDay(b.pay_by), i18n.language, { month: 'short', day: 'numeric' }) }) : null].filter(Boolean).join(' · ');
 
@@ -222,7 +226,7 @@ function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: Tri
   );
 }
 
-function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: BookingInput; onSave: (b: BookingInput) => void; onCancel: () => void }) {
+function BookingForm({ d, init, bookingId, onSave, onCancel }: { d: TripData; init: BookingInput; bookingId?: string; onSave: (b: BookingInput, toMoney: boolean) => void; onCancel: () => void }) {
   const { t, i18n } = useTranslation();
   const people = tripPeople(d);
   const legNames = legLabels(d, i18n.language);
@@ -234,6 +238,11 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
   const set = (p: Partial<BookingInput>) => setB((x) => ({ ...x, ...p }));
   const txt = (v: string) => (v.trim() ? v : null);
   const moves = b.kind === 'flight' || b.kind === 'transport';
+  const linked = bookingId ? d.expenses.find((e) => e.booking_id === bookingId) : undefined;
+  const [toMoney, setToMoney] = useState(!bookingId || !!linked);
+  // Other trips of the same kind this one could be the return of.
+  const outbounds = d.bookings.filter((x) => x.id !== bookingId && x.kind === b.kind && !x.return_of && (moves));
+  const outbound = b.return_of ? d.bookings.find((x) => x.id === b.return_of) : undefined;
 
   const save = () => {
     if (!b.title.trim()) { setErr(t('bookings.needTitle')); return; }
@@ -243,7 +252,8 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
     const leg_id = autoLeg ? legForDate(d, (moves ? end_date : null) ?? b.start_date) : b.leg_id;
     const n = Number(priceTxt.replace(/[^0-9.,]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.'));
     const price = priceTxt.trim() && n >= 0 ? n : null;
-    onSave({ ...b, end_date, leg_id, price, price_currency: price != null ? b.price_currency || d.trip.currency || 'USD' : null, paid: price != null || b.paid ? b.paid ?? null : null });
+    const rt = !!b.return_of;
+    onSave({ ...b, end_date, leg_id, price: rt ? null : price, price_currency: !rt && price != null ? b.price_currency || d.trip.currency || 'USD' : null, paid: rt ? null : price != null || b.paid ? b.paid ?? null : null }, toMoney);
   };
 
   const pill = (on: boolean, label: string, onPress: () => void, key: string) => (
@@ -308,6 +318,16 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
         </View>
       </>}
 
+      {moves && outbounds.length > 0 && <>
+        {label(t('bookings.returnOf'))}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {pill(!b.return_of, t('bookings.oneWay'), () => set({ return_of: null }), 'ow')}
+          {outbounds.slice(0, 6).map((x) => pill(b.return_of === x.id, `↩ ${x.title}`, () => set({ return_of: x.id }), `rt-${x.id}`))}
+        </View>
+      </>}
+      {outbound ? (
+        <T variant="small" style={{ color: c.mute }}>{t('bookings.rtPriceOn', { title: outbound.title })}</T>
+      ) : <>
       {label(t('bookings.price'))}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <Field value={priceTxt} onChangeText={setPriceTxt} placeholder="0.00" keyboardType="decimal-pad" accessibilityLabel={t('bookings.price')} style={{ width: 130 }} />
@@ -319,7 +339,18 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
         {pill(b.paid === 'unpaid', t('bookings.paidNo'), () => set({ paid: b.paid === 'unpaid' ? null : 'unpaid' }), 'up')}
         {b.paid === 'unpaid' && <DateField value={b.pay_by ?? ''} label={t('bookings.payByLabel')} onChange={(v) => set({ pay_by: v || null })} />}
       </View>
-      <T variant="small" style={{ color: c.mute }}>{t('bookings.priceHelp')}</T>
+      {priceTxt.trim() !== '' && (linked ? (
+        <T variant="small" style={{ color: c.sage }}>✓ {t('bookings.linkedMoney')}</T>
+      ) : (
+        <Pressable onPress={() => setToMoney(!toMoney)} accessibilityRole="checkbox" accessibilityState={{ checked: toMoney }} aria-checked={toMoney}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
+          <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: toMoney ? c.hero : c.line, backgroundColor: toMoney ? c.hero : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            {toMoney && <T variant="label" style={{ color: c.heroInk, fontSize: 12 }}>✓</T>}
+          </View>
+          <T variant="small" style={{ flex: 1 }}>{t('bookings.alsoMoney')}</T>
+        </Pressable>
+      ))}
+      </>}
 
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Field value={b.confirmation ?? ''} onChangeText={(v) => set({ confirmation: txt(v) })} placeholder={t('bookings.confPh')} accessibilityLabel={t('bookings.conf')} autoCapitalize="characters" style={{ flex: 1, minWidth: 140 }} />

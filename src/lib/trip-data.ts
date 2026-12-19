@@ -5,7 +5,7 @@ import i18n from 'i18next';
 
 import { nightsBetween } from './dates';
 import { searchCities } from './geo';
-import type { Expense, Settlement, Share } from './money';
+import { fetchRates, round, splitEven, type CatKey, type Expense, type ExpenseStatus, type Settlement, type Share } from './money';
 import { supabase } from './supabase';
 import type { Booking, BookingInput, Guest, GeoResult, Idea, InboundEmail, PlaceInfo, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
 
@@ -111,6 +111,48 @@ export function useTrip(id: string) {
     if (error) setError(error.message);
     await load();
   }, [load]);
+
+  // Keep a booking's Money expense in step with its price, status and travelers.
+  const syncBookingExpense = async (bookingId: string, b: BookingInput, linked?: Expense) => {
+    const tripCur = data?.trip.currency ?? 'USD';
+    const cur = b.price_currency || tripCur;
+    let rate = 1;
+    if (cur !== tripCur) {
+      const rates = await fetchRates(tripCur);
+      rate = rates?.[cur] ? Number(rates[cur].toPrecision(6)) : linked?.currency === cur ? linked.rate : 1;
+    }
+    const amount = round(Number(b.price), cur);
+    const fields = {
+      title: b.title.trim().slice(0, 200), amount, currency: cur, rate, spent_on: b.start_date,
+      status: (b.status === 'planned' ? 'planned' : b.paid === 'paid' ? 'paid' : 'booked') as ExpenseStatus,
+      category: (b.kind === 'flight' ? 'flight' : b.kind === 'stay' ? 'stay' : b.kind === 'transport' ? 'transport' : b.kind === 'activity' ? 'activity' : 'other') as CatKey,
+    };
+    if (linked) {
+      const u = await supabase.from('expenses').update(fields).eq('id', linked.id);
+      if (u.error) return u;
+      // Same people as before, new amount.
+      const old = (data?.shares ?? []).filter((x) => x.expense_id === linked.id);
+      const whoOld = old.map((x) => x.user_id);
+      let parts: Record<string, number>;
+      if (linked.split === 'none' || !whoOld.length) parts = { [linked.paid_by]: amount };
+      else if (linked.split === 'equal') parts = splitEven(amount, whoOld, cur);
+      else {
+        const was = old.reduce((x, y) => x + y.amount, 0) || 1;
+        parts = Object.fromEntries(old.map((x) => [x.user_id, round((x.amount / was) * amount, cur)]));
+        const fix = round(amount - Object.values(parts).reduce((x, y) => x + y, 0), cur);
+        if (fix) parts[old[0].user_id] = round(parts[old[0].user_id] + fix, cur);
+      }
+      const del = await supabase.from('expense_shares').delete().eq('expense_id', linked.id);
+      if (del.error) return del;
+      return supabase.from('expense_shares').insert(Object.entries(parts).map(([user_id, a]) => ({ expense_id: linked.id, trip_id: id, user_id, amount: a })));
+    }
+    const me = data?.me ?? '';
+    const who = b.travelers.length ? b.travelers : [me];
+    const ins = await supabase.from('expenses').insert({ ...fields, trip_id: id, leg_id: null, paid_by: me, split: who.length > 1 ? 'equal' : 'none', notes: null, booking_id: bookingId }).select('id').single();
+    if (ins.error) return ins;
+    const parts = who.length > 1 ? splitEven(amount, who, cur) : { [me]: amount };
+    return supabase.from('expense_shares').insert(Object.entries(parts).map(([user_id, a]) => ({ expense_id: ins.data.id, trip_id: id, user_id, amount: a })));
+  };
 
   const api = {
     reload: load,
@@ -265,12 +307,18 @@ export function useTrip(id: string) {
       const party_size = Math.max(1, Math.min(200, Math.round(n)));
       return run((d) => ({ ...d, trip: { ...d.trip, party_size } }), () => supabase.from('trips').update({ party_size }).eq('id', id));
     },
-    saveBooking: (b: BookingInput, bookingId?: string) => {
+    /** Saves a booking. With a price, it can also add (or keep in step) a Money expense for it. */
+    saveBooking: (b: BookingInput, bookingId?: string, toMoney = false) => {
       const row = { ...b, title: b.title.trim() };
-      return bookingId
-        ? run((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === bookingId ? { ...x, ...row } : x)) }),
-          () => supabase.from('bookings').update({ ...row, status: row.status ?? 'confirmed', updated_at: new Date().toISOString() }).eq('id', bookingId))
-        : run(null, () => supabase.from('bookings').insert({ ...row, trip_id: id }));
+      return run(bookingId ? (d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === bookingId ? { ...x, ...row } : x)) }) : null, async () => {
+        const r = bookingId
+          ? await supabase.from('bookings').update({ ...row, status: row.status ?? 'confirmed', updated_at: new Date().toISOString() }).eq('id', bookingId).select('id').single()
+          : await supabase.from('bookings').insert({ ...row, trip_id: id }).select('id').single();
+        if (r.error) return r;
+        const linked = data?.expenses.find((e) => e.booking_id === r.data.id);
+        if (row.price == null || row.return_of || (!linked && !toMoney)) return { error: null };
+        return syncBookingExpense(r.data.id as string, row, linked);
+      });
     },
     /** An imported booking looks right: it stops asking to be checked. */
     confirmBooking: (bookingId: string) =>
@@ -318,6 +366,12 @@ export function useTrip(id: string) {
           : await supabase.from('expenses').insert(row).select('id').single();
         if (r.error) return r;
         const eid = r.data.id as string;
+        // An expense made from a booking keeps the booking's price in step.
+        const bid = expenseId ? data?.expenses.find((x) => x.id === expenseId)?.booking_id : null;
+        if (bid) {
+          const bu = await supabase.from('bookings').update({ price: row.amount, price_currency: row.currency, paid: row.status === 'paid' ? 'paid' : 'unpaid' }).eq('id', bid);
+          if (bu.error) return bu;
+        }
         if (expenseId) { const del = await supabase.from('expense_shares').delete().eq('expense_id', eid); if (del.error) return del; }
         const rows = Object.entries(parts).filter(([, a]) => a > 0).map(([user_id, amount]) => ({ expense_id: eid, trip_id: id, user_id, amount }));
         return rows.length ? supabase.from('expense_shares').insert(rows) : { error: null };

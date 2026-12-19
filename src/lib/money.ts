@@ -6,6 +6,8 @@ export type Expense = {
   split: 'equal' | 'amounts' | 'none'; notes: string | null; created_by: string; created_at: string;
   /** planned = not bought yet, booked = committed but not paid, paid = money has moved. Only paid counts in settle-up. */
   status: ExpenseStatus;
+  /** Made from a booking's price; editing either one keeps the other in step. */
+  booking_id?: string | null;
 };
 export const EXPENSE_STATUSES = ['paid', 'booked', 'planned'] as const;
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
