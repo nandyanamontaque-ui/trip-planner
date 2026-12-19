@@ -53,13 +53,13 @@ export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
       </Hero>
     }>
       <View style={{ gap: wide ? 34 : 26, marginTop: 8 }}>
+        <MoneySpotlight wide={wide} />
         <Row wide={wide} title={t('welcome.routeT')} body={t('welcome.routeB')}><RouteDemo /></Row>
         <Row wide={wide} flip title={t('welcome.daysT')} body={t('welcome.daysB')}><DayDemo /></Row>
         <Row wide={wide} title={mode === 'solo' ? t('welcome.ideasSoloT') : t('welcome.ideasT')} body={mode === 'solo' ? t('welcome.ideasSoloB') : t('welcome.ideasB')}><IdeaDemo mode={mode} /></Row>
         <Row wide={wide} flip title={t('welcome.aiT')} body={t('welcome.aiB')}><AiDemo /></Row>
         <Row wide={wide} title={t('welcome.bookT')} body={t('welcome.bookB')}><BookingDemo /></Row>
-        <Row wide={wide} flip title={mode === 'solo' ? t('welcome.moneySoloT') : t('welcome.moneyT')} body={mode === 'solo' ? t('welcome.moneySoloB') : t('welcome.moneyB')}><MoneyDemo mode={mode} /></Row>
-        <Row wide={wide} title={t('welcome.recapT')} body={t('welcome.recapB')}><RecapDemo /></Row>
+        <Row wide={wide} flip title={t('welcome.recapT')} body={t('welcome.recapB')}><RecapDemo /></Row>
 
         <View style={{ backgroundColor: c.hero, borderRadius: 20, padding: wide ? 32 : 22, gap: 12, alignItems: 'flex-start', marginTop: 8 }}>
           <Text style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: 28, lineHeight: 34 }}>{t('welcome.endT')}</Text>
@@ -109,6 +109,11 @@ const TRIPS = [
   { key: 'co', flag: '🇨🇴', stops: ['Medellín', 'Jericó', 'Cartagena'] },
   { key: 'jp', flag: '🇯🇵', stops: ['Tokyo', 'Kyoto', 'Osaka'] },
   { key: 'pt', flag: '🇵🇹', stops: ['Lisboa', 'Sintra', 'Porto'] },
+  { key: 'mx', flag: '🇲🇽', stops: ['CDMX', 'Oaxaca', 'Tulum'] },
+  { key: 'it', flag: '🇮🇹', stops: ['Roma', 'Firenze', 'Amalfi'] },
+  { key: 'th', flag: '🇹🇭', stops: ['Bangkok', 'Chiang Mai', 'Krabi'] },
+  { key: 'ma', flag: '🇲🇦', stops: ['Marrakech', 'Sahara', 'Fes'] },
+  { key: 'pr', flag: '🇵🇷', stops: ['San Juan', 'El Yunque', 'Vieques'] },
 ] as const;
 
 /** The one moving piece: a trip card whose route draws itself, then flips to the next destination. */
@@ -138,7 +143,7 @@ function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
   }, [i, mode, reduce, anims]);
 
   return (
-    <View aria-hidden style={{ backgroundColor: c.card, borderRadius: 22, padding: 18, gap: 16, transform: [{ rotate: '-1.5deg' }],
+    <View aria-hidden style={{ backgroundColor: c.card, borderRadius: 22, padding: 18, gap: 16,
       shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{trip.flag} {t(`welcome.pc.${trip.key}.name`)}</Text>
@@ -324,6 +329,33 @@ function BookingDemo() {
         <T variant="small" style={{ color: c.mute }}>{t('welcome.flightWhen')}</T>
       </View>
     </Panel>
+  );
+}
+
+/** The headline feature: splitting costs with friends. Big, on its own band, right after the hero. */
+function MoneySpotlight({ wide }: { wide: boolean }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const steps = [t('welcome.split1'), t('welcome.split2'), t('welcome.split3')];
+  return (
+    <View style={{ backgroundColor: c.accent, borderRadius: 24, padding: wide ? 32 : 20, gap: 20, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch' }}>
+      <View style={{ flex: 1, gap: 10 }}>
+        <Text style={{ fontFamily: fonts.display, fontSize: wide ? 34 : 28, lineHeight: wide ? 40 : 34, color: c.accentInk }}>{t('welcome.moneyT')}</Text>
+        <T style={{ color: c.accentInk, lineHeight: 24 }}>{t('welcome.moneyB')}</T>
+        <View style={{ gap: 8, marginTop: 4 }}>
+          {steps.map((x, i) => (
+            <View key={x} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.hero, alignItems: 'center', justifyContent: 'center' }}>
+                <T variant="label" style={{ color: c.heroInk }}>{i + 1}</T>
+              </View>
+              <T style={{ flex: 1, color: c.accentInk }}>{x}</T>
+            </View>
+          ))}
+        </View>
+        <T variant="small" style={{ color: c.accentInk, opacity: 0.8, marginTop: 4 }}>{t('welcome.moneySolo')}</T>
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}><MoneyDemo mode="crew" /></View>
+    </View>
   );
 }
 
