@@ -4,7 +4,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Free: a few per week to try it. Premium: a fair-use cap so one account can't run up the bill.
-const LIMITS = { free: { n: 3, days: 36500 }, premium: { n: 30, days: 1 }, plus: { n: 90, days: 1 } } as const;
+const LIMITS = { free: { n: 3, days: 36500 }, premium: { n: 40, days: 30 }, plus: { n: 100, days: 30 } } as const;
 const MODES = ['flight', 'bus', 'car', 'train', 'ferry'];
 
 const cors = {
@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
       const send = (o: unknown) => ctrl.enqueue(enc.encode(JSON.stringify(o) + '\n'));
       try {
         const stream = client.beta.messages.stream({
-          model: 'claude-opus-5-5',
+          model: 'claude-sonnet-5-5',
           max_tokens: 16000,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',

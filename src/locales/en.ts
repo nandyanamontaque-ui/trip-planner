@@ -7,7 +7,7 @@ const en = {
     start: 'Start planning, it’s free', haveAccount: 'I have an account', signIn: 'Sign in', back: 'Back',
     free: 'Free to use. Works on your phone and computer. English and Spanish.',
     how: 'How are you traveling?', solo: 'Going solo', crew: 'With friends', soloTag: 'Solo trip', crewTag: 'Crew of 4',
-    pcWish: 'On your wishlist', pcAi: 'Suggested by AI', pcVotes_one: '{{count}} vote', pcVotes_other: '{{count}} votes', pcSettle: 'Tap to pay back with Venmo',
+    pcWish: 'On your wishlist', pcAi: 'Suggested by AI', pcVotes_one: '{{count}} vote', pcVotes_other: '{{count}} votes', pcSettle: 'Tap to pay {{name}} back with {{app}}', youOweName: 'You owe {{name}}',
     pc: {
       co: { name: 'Colombia', wish: 'Coffee farm tour', ai: 'Add Guatapé between stops', vote: 'Coffee farm tour' },
       jp: { name: 'Japan', wish: 'Fushimi Inari at sunrise', ai: 'Day trip to Nara', vote: 'Fushimi Inari at sunrise' },
@@ -168,10 +168,10 @@ const en = {
     useHelp: "Creates the trip starting {{date}} with every stop, the travel between them, and the highlights as ideas to vote on. You can change anything after.",
     disclaimer: 'AI ideas and prices are rough guesses. Double-check details before you book.',
     customBudget: 'Your budget per person in dollars', perPerson: 'per person', otherPh: 'Type a vibe, like wine country or surfing',
-    premium: '✨ Premium: use AI as much as you like', left: '{{n}} of {{of}} free AI uses left',
+    premium: '✨ Premium: plenty of AI every month', left: '{{n}} of {{of}} free AI uses left',
     err: {
       limit_free: "You've used your 3 free AI uses. Premium with more AI is coming soon.",
-      limit: "You've hit today's brainstorm limit. Try again tomorrow.",
+      limit: "You've used this month's AI. It refills as the month goes on.",
       setup: "The brainstormer isn't switched on yet. Check back soon.",
       credits: 'The brainstormer is out of credit for now. Check back soon.',
       busy: 'The brainstormer is busy right now. Try again in a minute.',
@@ -239,7 +239,7 @@ const en = {
     needFrom: 'Add where you are flying from.', noStops: 'Add a stop to your route first.',
     err: {
       premium_only: 'Finding bookings with AI is part of Premium.',
-      limit: "You've used all of today's AI. Come back tomorrow.",
+      limit: "You've used this month's AI. It refills as the month goes on.",
       setup: "The AI isn't set up yet.", busy: 'The AI is busy right now. Try again in a minute.',
       refused: "That couldn't be searched. Try different wording.", empty: 'No options found. Try other dates or places.',
     },
@@ -248,7 +248,7 @@ const en = {
   places: { openMaps: 'Open in Google Maps' },
   settings: { help: 'Help', helpSub: 'Questions, ideas, or something broken? We read every message.', contact: 'Contact support', bug: 'Report a bug', emailUs: 'Or email us at', contactSubject: 'Sendera help', bugSubject: 'Sendera bug report', bugBody: 'What happened?\n\n\nWhat did you expect?\n\n\n(Device: {{p}}, account {{id}})',  delete: 'Delete my account', deleteTitle: 'Delete your Sendera account?', deleteWhat: 'This removes your login, profile, payment handles, and AI history for good. Trips only you are in are deleted. Trips you share stay with your friends (the next person becomes the owner), but your ideas, votes, expenses, and paybacks in them are removed. This cannot be undone.', deleteType: 'Type DELETE to confirm', deleteGo: 'Delete my account',  language: 'Language', title: 'Settings', signedInAs: 'Signed in as {{e}}', profile: 'Profile', profileSub: 'This is the name your trip friends see.', name: 'Your name', languageSub: 'Sendera and its AI answers use this language.', plan: 'Your plan', freePlan: 'Free', aiFree: '{{n}} of {{of}} free AI uses left.', aiPremium: '{{n}} of {{of}} AI uses left today.', account: 'Account', privacy: 'Privacy', terms: 'Terms', open: 'Settings' },
   premium: { title: 'Get Sendera Premium', youHave: 'You have Premium', sub: 'Let the AI do the heavy lifting while you plan.', perYear: 'a year, about $2.50 a month', perMonth: 'a month', passSub: 'one trip, unlocks it for everyone on it', save: 'Best value', upgrade: 'Upgrade', soon: 'Payments open soon. You will be one of the first to know.', see: 'Compare plans', free: 'Always free: planning stops and days, ideas and voting, the map, and splitting costs. The free plan includes 3 AI uses to try it out.',
-    perk: { ai: 'AI trip brainstorms', aiSub: 'Up to 30 AI uses a day, shared across everything AI.', book: 'AI finds flights and stays', bookSub: 'Real options with prices, saved straight to your bookings.', ask: 'Ask AI inside every trip', askSub: 'What fits this route, what to do on day 3, where to eat.', later: 'Everything new in Premium', laterSub: 'New Premium features land in your plan automatically.' } },
+    perk: { ai: 'AI trip brainstorms', aiSub: '40 AI uses a month, shared across everything AI.', book: 'AI finds flights and stays', bookSub: 'Real options with prices, saved straight to your bookings. Each search counts as 3 AI uses.', ask: 'Ask AI inside every trip', askSub: 'What fits this route, what to do on day 3, where to eat.', later: 'Everything new in Premium', laterSub: 'New Premium features land in your plan automatically.' } },
   pages: {
     features: 'Features', pricing: 'Pricing', premiumTag: 'Premium', seePricing: 'See pricing', seeFeatures: 'See every feature',
     featuresTitle: 'Everything Sendera does', featuresSub: 'For solo trips and group trips. Most of it is free, and the AI extras come with Premium.',
@@ -295,8 +295,8 @@ const en = {
     },
     perk: {
       free1: 'Unlimited trips, stops and day plans', free2: 'Ideas, voting and fair picks', free3: 'Split costs and settle up in any currency', free4: 'Forward booking emails, map and trip recap', free5: '3 AI uses to try it out',
-      prem1: 'Everything in Free', prem2: 'Up to 30 AI uses a day', prem3: 'AI finds flights and stays', prem4: 'AI budget help on the Money tab', prem5: 'Ask AI in every trip',
-      plus1: 'Everything in Premium', plus2: '3 times the AI: up to 90 uses a day', plus3: 'New features before anyone else', plus4: 'Priority email support',
+      prem1: 'Everything in Free', prem2: '40 AI uses a month', prem3: 'AI finds flights and stays', prem4: 'AI budget help on the Money tab', prem5: 'Ask AI in every trip',
+      plus1: 'Everything in Premium', plus2: '100 AI uses a month', plus3: 'New features before anyone else', plus4: 'Priority email support', plus5: 'Your trips unlock Premium for everyone on them', plus6: 'Flight delay alerts (coming soon)', plus7: 'Auto-import bookings from Gmail (coming soon)',
     },
     soon: 'Payments open soon. Prices are in US dollars.',
     passT: 'Trip Pass', passB: 'Just one trip? {{pass}} unlocks Premium for that trip, for everyone on it.',

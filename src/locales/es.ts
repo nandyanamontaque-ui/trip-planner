@@ -9,7 +9,7 @@ const es: Dict = {
     start: 'Empieza a planear, es gratis', haveAccount: 'Ya tengo cuenta', signIn: 'Entrar', back: 'Atrás',
     free: 'Gratis. Funciona en tu celular y computadora. En español e inglés.',
     how: '¿Cómo viajas?', solo: 'Voy solo', crew: 'Con amigos', soloTag: 'Viaje solo', crewTag: 'Grupo de 4',
-    pcWish: 'En tu lista de deseos', pcAi: 'Sugerido por la IA', pcVotes_one: '{{count}} voto', pcVotes_other: '{{count}} votos', pcSettle: 'Toca para pagar con Venmo',
+    pcWish: 'En tu lista de deseos', pcAi: 'Sugerido por la IA', pcVotes_one: '{{count}} voto', pcVotes_other: '{{count}} votos', pcSettle: 'Toca para pagarle a {{name}} con {{app}}', youOweName: 'Le debes a {{name}}',
     pc: {
       co: { name: 'Colombia', wish: 'Tour de finca cafetera', ai: 'Agrega Guatapé entre paradas', vote: 'Tour de finca cafetera' },
       jp: { name: 'Japón', wish: 'Fushimi Inari al amanecer', ai: 'Excursión a Nara', vote: 'Fushimi Inari al amanecer' },
@@ -171,10 +171,10 @@ const es: Dict = {
     useHelp: 'Crea el viaje desde el {{date}} con cada parada, los traslados y los imperdibles como ideas para votar. Puedes cambiar todo después.',
     disclaimer: 'Las ideas y precios de la IA son aproximados. Confirma los detalles antes de reservar.',
     customBudget: 'Tu presupuesto por persona en dólares', perPerson: 'por persona', otherPh: 'Escribe un estilo, como viñedos o surf',
-    premium: '✨ Premium: usa la IA todo lo que quieras', left: 'Te quedan {{n}} de {{of}} usos gratis de IA',
+    premium: '✨ Premium: mucha IA cada mes', left: 'Te quedan {{n}} de {{of}} usos gratis de IA',
     err: {
       limit_free: 'Ya usaste tus 3 usos gratis de IA. Pronto llega Premium con más IA.',
-      limit: 'Llegaste al límite de ideas de hoy. Vuelve mañana.',
+      limit: 'Usaste la IA de este mes. Se recarga a medida que pasa el mes.',
       setup: 'Las ideas con IA aún no están activadas. Vuelve pronto.',
       credits: 'Las ideas con IA se quedaron sin crédito por ahora. Vuelve pronto.',
       busy: 'Hay mucha demanda ahora. Inténtalo en un minuto.',
@@ -242,7 +242,7 @@ const es: Dict = {
     needFrom: 'Agrega desde dónde vuelas.', noStops: 'Agrega una parada a tu ruta primero.',
     err: {
       premium_only: 'Encontrar reservas con IA es parte de Premium.',
-      limit: 'Usaste toda la IA de hoy. Vuelve mañana.',
+      limit: 'Usaste la IA de este mes. Se recarga a medida que pasa el mes.',
       setup: 'La IA aún no está configurada.', busy: 'La IA está ocupada. Intenta en un minuto.',
       refused: 'No se pudo buscar eso. Prueba otras palabras.', empty: 'No se encontraron opciones. Prueba otras fechas o lugares.',
     },
@@ -251,7 +251,7 @@ const es: Dict = {
   places: { openMaps: 'Abrir en Google Maps' },
   settings: { help: 'Ayuda', helpSub: '¿Preguntas, ideas o algo que no funciona? Leemos cada mensaje.', contact: 'Contactar soporte', bug: 'Reportar un error', emailUs: 'O escríbenos a', contactSubject: 'Ayuda con Sendera', bugSubject: 'Error en Sendera', bugBody: '¿Qué pasó?\n\n\n¿Qué esperabas?\n\n\n(Dispositivo: {{p}}, cuenta {{id}})',  delete: 'Borrar mi cuenta', deleteTitle: '¿Borrar tu cuenta de Sendera?', deleteWhat: 'Esto borra para siempre tu inicio de sesión, perfil, datos de pago e historial de IA. Los viajes donde solo estás tú se borran. Los viajes compartidos se quedan con tus amigos (la siguiente persona pasa a ser dueña), pero se quitan tus ideas, votos, gastos y pagos en ellos. No se puede deshacer.', deleteType: 'Escribe DELETE para confirmar', deleteGo: 'Borrar mi cuenta',  language: 'Idioma', title: 'Ajustes', signedInAs: 'Sesión iniciada como {{e}}', profile: 'Perfil', profileSub: 'Este es el nombre que ven tus compañeros de viaje.', name: 'Tu nombre', languageSub: 'Sendera y las respuestas de la IA usan este idioma.', plan: 'Tu plan', freePlan: 'Gratis', aiFree: 'Te quedan {{n}} de {{of}} usos gratis de IA.', aiPremium: 'Te quedan {{n}} de {{of}} usos de IA hoy.', account: 'Cuenta', privacy: 'Privacidad', terms: 'Términos', open: 'Ajustes' },
   premium: { title: 'Consigue Sendera Premium', youHave: 'Tienes Premium', sub: 'Deja que la IA haga lo pesado mientras planeas.', perYear: 'al año, unos $2.50 al mes', perMonth: 'al mes', passSub: 'un viaje, lo desbloquea para todos en él', save: 'Mejor precio', upgrade: 'Mejorar plan', soon: 'Los pagos abren pronto. Serás de los primeros en saberlo.', see: 'Comparar planes', free: 'Siempre gratis: planear paradas y días, ideas y votos, el mapa y dividir gastos. El plan gratis incluye 3 usos de IA para probar.',
-    perk: { ai: 'Lluvia de ideas con IA', aiSub: 'Hasta 30 usos de IA al día, compartidos entre todo lo de IA.', book: 'La IA busca vuelos y alojamiento', bookSub: 'Opciones reales con precios, guardadas directo en tus reservas.', ask: 'Pregúntale a la IA en cada viaje', askSub: 'Qué encaja en esta ruta, qué hacer el día 3, dónde comer.', later: 'Todo lo nuevo de Premium', laterSub: 'Las nuevas funciones Premium llegan a tu plan solas.' } },
+    perk: { ai: 'Lluvia de ideas con IA', aiSub: '40 usos de IA al mes, compartidos entre todo lo de IA.', book: 'La IA busca vuelos y alojamiento', bookSub: 'Opciones reales con precios, guardadas directo en tus reservas. Cada búsqueda cuenta como 3 usos de IA.', ask: 'Pregúntale a la IA en cada viaje', askSub: 'Qué encaja en esta ruta, qué hacer el día 3, dónde comer.', later: 'Todo lo nuevo de Premium', laterSub: 'Las nuevas funciones Premium llegan a tu plan solas.' } },
   pages: {
     features: 'Funciones', pricing: 'Precios', premiumTag: 'Premium', seePricing: 'Ver precios', seeFeatures: 'Ver todas las funciones',
     featuresTitle: 'Todo lo que hace Sendera', featuresSub: 'Para viajes solo y en grupo. Casi todo es gratis, y los extras de IA vienen con Premium.',
@@ -298,8 +298,8 @@ const es: Dict = {
     },
     perk: {
       free1: 'Viajes, paradas y planes diarios sin límite', free2: 'Ideas, votos y elecciones justas', free3: 'Divide gastos y salda en cualquier moneda', free4: 'Reenvío de reservas, mapa y resumen del viaje', free5: '3 usos de IA para probar',
-      prem1: 'Todo lo de Gratis', prem2: 'Hasta 30 usos de IA al día', prem3: 'La IA busca vuelos y alojamiento', prem4: 'Ayuda de presupuesto con IA en Dinero', prem5: 'Pregúntale a la IA en cada viaje',
-      plus1: 'Todo lo de Premium', plus2: 'El triple de IA: hasta 90 usos al día', plus3: 'Funciones nuevas antes que nadie', plus4: 'Soporte por correo con prioridad',
+      prem1: 'Todo lo de Gratis', prem2: '40 usos de IA al mes', prem3: 'La IA busca vuelos y alojamiento', prem4: 'Ayuda de presupuesto con IA en Dinero', prem5: 'Pregúntale a la IA en cada viaje',
+      plus1: 'Todo lo de Premium', plus2: '100 usos de IA al mes', plus3: 'Funciones nuevas antes que nadie', plus4: 'Soporte por correo con prioridad', plus5: 'Tus viajes desbloquean Premium para todos en ellos', plus6: 'Alertas de retraso de vuelos (muy pronto)', plus7: 'Importa reservas desde Gmail (muy pronto)',
     },
     soon: 'Los pagos abren pronto. Precios en dólares estadounidenses.',
     passT: 'Pase de viaje', passB: '¿Solo un viaje? {{pass}} desbloquea Premium para ese viaje, para todos en él.',

@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /** Sendera's own tab icons: 24px line drawings with round ends, like the dotted trail in the logo. */
-export type TabIcon = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map';
+export type TabIcon = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map' | 'crew' | 'spark' | 'recap';
 
 export function TabGlyph({ name, color, accent, size = 22 }: { name: TabIcon; color: string; accent: string; size?: number }) {
   const p = { stroke: color, strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -35,6 +35,24 @@ export function TabGlyph({ name, color, accent, size = 22 }: { name: TabIcon; co
         <Path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20Z" {...p} />
         <Path d="M9 4v13.5M15 6.5V20" {...p} />
         <Circle cx={12} cy={11} r={1.8} fill={accent} stroke={color} strokeWidth={1.4} />
+      </>}
+      {name === 'crew' && <>
+        {/* three pins together, like the app icon */}
+        <Path d="M12 3c2 0 3.4 1.5 3.4 3.3 0 2.4-3.4 5.2-3.4 5.2s-3.4-2.8-3.4-5.2C8.6 4.5 10 3 12 3Z" {...p} fill={accent} />
+        <Path d="M5.5 9.5c1.6 0 2.7 1.2 2.7 2.6 0 1.9-2.7 4.1-2.7 4.1s-2.7-2.2-2.7-4.1c0-1.4 1.1-2.6 2.7-2.6Z" {...p} />
+        <Path d="M18.5 9.5c1.6 0 2.7 1.2 2.7 2.6 0 1.9-2.7 4.1-2.7 4.1s-2.7-2.2-2.7-4.1c0-1.4 1.1-2.6 2.7-2.6Z" {...p} />
+        <Path d="M3 20.5c3-1.6 6-2.2 9-2.2s6 .6 9 2.2" {...p} />
+      </>}
+      {name === 'spark' && <>
+        <Path d="M10 3.5c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z" {...p} fill={accent} />
+        <Path d="M18 14.5c.3 1.6 1 2.3 2.6 2.6-1.6.3-2.3 1-2.6 2.6-.3-1.6-1-2.3-2.6-2.6 1.6-.3 2.3-1 2.6-2.6Z" {...p} />
+      </>}
+      {name === 'recap' && <>
+        {/* a stack of story cards with a sun on the front one */}
+        <Rect x={7} y={3.5} width={12.5} height={17} rx={2.5} {...p} />
+        <Path d="M4.5 6.5v12a2.5 2.5 0 0 0 2.5 2.5" {...p} />
+        <Circle cx={13.25} cy={10} r={2.4} fill={accent} stroke={color} strokeWidth={1.4} />
+        <Path d="M9.5 17.5l2.6-2.6 2 1.6 2.4-2.6 1.5 1.6" {...p} />
       </>}
     </Svg>
   );

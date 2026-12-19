@@ -3,8 +3,10 @@
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const PREM = { n: 30, days: 1 } as const;
-const PLUS = { n: 90, days: 1 } as const;
+const PREM = { n: 40, days: 30 } as const;
+const PLUS = { n: 100, days: 30 } as const;
+// A flight or stay search runs several web searches, so it costs about 3 normal AI uses.
+const COST = 3;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -71,7 +73,7 @@ Deno.serve(async (req) => {
   const PREMIUM = ent.plan === 'plus' ? PLUS : PREM;
   const since = new Date(Date.now() - PREMIUM.days * 86400000).toISOString();
   const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
-  if ((count ?? 0) >= PREMIUM.n) return reply({ error: 'limit', plan: ent.plan, limit: PREMIUM.n }, 429);
+  if ((count ?? 0) + COST > PREMIUM.n) return reply({ error: 'limit', plan: ent.plan, limit: PREMIUM.n }, 429);
 
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return reply({ error: 'setup' }, 503);
@@ -121,7 +123,7 @@ Deno.serve(async (req) => {
         // The search loop can pause on long turns; resume a few times at most.
         for (let turn = 0; turn < 4 && !result; turn++) {
           const stream = client.beta.messages.stream({
-            model: 'claude-opus-5-5',
+            model: 'claude-sonnet-5-5',
             max_tokens: 16000,
             betas: ['server-side-fallback-2026-07-01'],
             fallbacks: 'default',
@@ -165,7 +167,7 @@ Deno.serve(async (req) => {
         // Drop anything that isn't a web link.
         for (const o of result.options) if (!/^https:\/\//i.test(o.url ?? '')) o.url = '';
         // Only successful requests count toward the limit.
-        await sb.from('ai_usage').insert({ kind: `book_${kind}` });
+        await sb.from('ai_usage').insert(Array.from({ length: COST }, () => ({ kind: `book_${kind}` })));
         send({ type: 'done', data: result });
       } catch (e) {
         console.error(e);

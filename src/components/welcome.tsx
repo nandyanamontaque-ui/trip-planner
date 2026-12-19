@@ -123,6 +123,29 @@ const TRIPS = [
   { key: 'pr', flag: '🇵🇷', stops: ['San Juan', 'El Yunque', 'Vieques'] },
 ] as const;
 
+/** Who you owe on each postcard, so every country shows a different payback. */
+const PAYS = [
+  { who: 'Paige', amt: '$42.50', app: 'venmo' }, { who: 'Kenji', amt: '$61.20', app: 'cashapp' },
+  { who: 'Sofia', amt: '$27.80', app: 'zelle' }, { who: 'Mateo', amt: '$19.40', app: 'paypal' },
+  { who: 'Giulia', amt: '$55.00', app: 'venmo' }, { who: 'Nok', amt: '$33.75', app: 'cashapp' },
+  { who: 'Amine', amt: '$48.10', app: 'zelle' }, { who: 'Luis', amt: '$24.60', app: 'venmo' },
+] as const;
+type PayApp = (typeof PAYS)[number]['app'];
+const APP_BADGE: Record<PayApp, { bg: string; glyph: string }> = {
+  venmo: { bg: '#3D95CE', glyph: 'V' }, cashapp: { bg: '#00C244', glyph: '$' },
+  zelle: { bg: '#6D1ED4', glyph: 'Z' }, paypal: { bg: '#003087', glyph: 'P' },
+};
+
+/** A small badge in the payment app's color, so the payback line reads at a glance. */
+function AppBadge({ app }: { app: PayApp }) {
+  const b = APP_BADGE[app];
+  return (
+    <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: b.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 20 }}>{b.glyph}</Text>
+    </View>
+  );
+}
+
 /** The one moving piece: a trip card whose route draws itself, then flips to the next destination. */
 function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
   const { t } = useTranslation();
@@ -130,6 +153,7 @@ function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
   const [i, setI] = useState(0);
   const [anims] = useState(() => [0, 1, 2, 3, 4].map(() => new Animated.Value(1)));
   const trip = TRIPS[i];
+  const pay = PAYS[i % PAYS.length];
   const colors = [c.sun, c.sage, c.navy];
 
   useEffect(() => {
@@ -187,18 +211,19 @@ function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
       ) : (
         <View style={{ gap: 8 }}>
           <Line icon="👍" text={t(`welcome.pc.${trip.key}.vote`)} sub={t('welcome.pcVotes', { count: 4 })} />
-          <Line icon="💸" text={t('welcome.owesYou', { name: 'Paige' }) + ' $42.50'} sub={t('welcome.pcSettle')} />
+          <Line icon={<AppBadge app={pay.app} />} text={`${t('welcome.youOweName', { name: pay.who })} ${pay.amt}`}
+            sub={t('welcome.pcSettle', { name: pay.who, app: t(`money.method.${pay.app}`) })} />
         </View>
       )}
     </View>
   );
 }
 
-function Line({ icon, text, sub }: { icon: string; text: string; sub: string }) {
+function Line({ icon, text, sub }: { icon: ReactNode; text: string; sub: string }) {
   const c = useColors();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.soft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
-      <Text style={{ fontSize: 18 }}>{icon}</Text>
+      {typeof icon === 'string' ? <Text style={{ fontSize: 18 }}>{icon}</Text> : icon}
       <View style={{ flex: 1 }}>
         <T variant="bold" numberOfLines={1}>{text}</T>
         <T variant="small" style={{ color: c.mute }}>{sub}</T>

@@ -125,7 +125,7 @@ export async function createTripFromIdea(idea: TripIdea, start: string, people: 
 }
 
 // Keep in step with LIMITS in supabase/functions/brainstorm/index.ts (the server is what enforces them).
-const LIMITS = { free: { n: 3, days: 36500 }, premium: { n: 30, days: 1 }, plus: { n: 90, days: 1 } } as const;
+const LIMITS = { free: { n: 3, days: 36500 }, premium: { n: 40, days: 30 }, plus: { n: 100, days: 30 } } as const;
 export type Allowance = { plan: 'free' | 'premium' | 'plus'; left: number; limit: number };
 
 /** How many brainstorms this person has left in the current window. */

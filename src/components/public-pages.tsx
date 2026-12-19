@@ -9,6 +9,7 @@ import { useColors } from '@/lib/theme';
 
 import { LangSwitch } from './lang-switch';
 import { LegalLinks } from './legal-page';
+import { TabGlyph, type TabIcon } from './tab-icons';
 import { PRICES } from './premium';
 import { Btn, Hero, Mark, Screen, T } from './ui';
 
@@ -59,13 +60,13 @@ function NavLink({ to, label }: { to: '/features' | '/pricing'; label: string })
 }
 
 /** Every feature, grouped. Add new ones here as they ship. */
-const GROUPS: { key: string; icon: string; items: { key: string; premium?: boolean }[] }[] = [
-  { key: 'plan', icon: '🗺️', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }, { key: 'pace' }] },
-  { key: 'together', icon: '👯', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'live' }, { key: 'caption' }, { key: 'comfort' }] },
-  { key: 'money', icon: '💸', items: [{ key: 'split' }, { key: 'currency' }, { key: 'settle' }, { key: 'cash' }, { key: 'converter' }, { key: 'receipt' }, { key: 'tips' }] },
-  { key: 'bookings', icon: '📬', items: [{ key: 'bookings' }, { key: 'email' }, { key: 'docs' }, { key: 'status' }] },
-  { key: 'ai', icon: '✨', items: [{ key: 'brainstorm' }, { key: 'ask' }, { key: 'budget', premium: true }, { key: 'find', premium: true }] },
-  { key: 'after', icon: '🎞️', items: [{ key: 'recap' }] },
+const GROUPS: { key: string; icon: TabIcon; items: { key: string; premium?: boolean }[] }[] = [
+  { key: 'plan', icon: 'route', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }, { key: 'pace' }] },
+  { key: 'together', icon: 'crew', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'live' }, { key: 'caption' }, { key: 'comfort' }] },
+  { key: 'money', icon: 'money', items: [{ key: 'split' }, { key: 'currency' }, { key: 'settle' }, { key: 'cash' }, { key: 'converter' }, { key: 'receipt' }, { key: 'tips' }] },
+  { key: 'bookings', icon: 'bookings', items: [{ key: 'bookings' }, { key: 'email' }, { key: 'docs' }, { key: 'status' }] },
+  { key: 'ai', icon: 'spark', items: [{ key: 'brainstorm' }, { key: 'ask' }, { key: 'budget', premium: true }, { key: 'find', premium: true }] },
+  { key: 'after', icon: 'recap', items: [{ key: 'recap' }] },
 ];
 
 export function FeaturesPage() {
@@ -76,10 +77,15 @@ export function FeaturesPage() {
     <Shell title={t('pages.featuresTitle')} sub={t('pages.featuresSub')}>
       {GROUPS.map((g) => (
         <View key={g.key} style={{ gap: 12 }}>
-          <T variant="h2">{g.icon} {t(`pages.g.${g.key}`)}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+              <TabGlyph name={g.icon} color={c.ink} accent={c.accent} size={28} />
+            </View>
+            <T variant="h2">{t(`pages.g.${g.key}`)}</T>
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {g.items.map((it) => (
-              <View key={it.key} style={{ flexBasis: wide ? '31%' : '100%', flexGrow: 1, backgroundColor: c.card, borderRadius: 16, borderWidth: 1, borderColor: c.line, padding: 16, gap: 6 }}>
+              <View key={it.key} style={{ flexBasis: wide ? '31%' : '100%', flexGrow: wide ? 0 : 1, backgroundColor: c.card, borderRadius: 16, borderWidth: 1, borderColor: c.line, padding: 16, gap: 6 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <T variant="bold" style={{ flex: 1 }}>{t(`pages.f.${it.key}`)}</T>
                   {it.premium && <Pill text={t('pages.premiumTag')} />}
@@ -114,7 +120,7 @@ export function PricingPage() {
   const plans = [
     { key: 'free', price: '$0', per: t('pages.forever'), alt: '', perks: ['free1', 'free2', 'free3', 'free4', 'free5'], hot: false },
     { key: 'premium', price: PRICES.month, per: t('premium.perMonth'), alt: t('pages.premiumAlt', { year: PRICES.year, pass: PRICES.pass }), perks: ['prem1', 'prem2', 'prem3', 'prem4', 'prem5'], hot: true },
-    { key: 'plus', price: PLUS.month, per: t('premium.perMonth'), alt: t('pages.plusAlt', { year: PLUS.year }), perks: ['plus1', 'plus2', 'plus3', 'plus4'], hot: false },
+    { key: 'plus', price: PLUS.month, per: t('premium.perMonth'), alt: t('pages.plusAlt', { year: PLUS.year }), perks: ['plus1', 'plus5', 'plus2', 'plus6', 'plus7', 'plus3', 'plus4'], hot: false },
   ];
   return (
     <Shell title={t('pages.pricingTitle')} sub={t('pages.pricingSub')}>
