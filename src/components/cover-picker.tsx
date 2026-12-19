@@ -12,7 +12,7 @@ import { TabGlyph } from './tab-icons';
 import { CoverAi } from './cover-ai';
 
 type Api = ReturnType<typeof useTrip>;
-type Hit = { thumb: string; full: string; page: string };
+type Hit = { thumb: string; full: string; page: string; by?: string; track?: string };
 
 const BAD = /(flag|coat_of_arms|escudo|bandera|seal|map|locator|location|logo|icon|blason|mapa|diagram|chart|plan_|stamp|coin|banknote|postcard|postal|tarjeta|vintage|antique|engraving|lithograph|painting|drawing|illustration|manuscript|scanned|uss_|warship|\b1[5-9]\d\d\b)/i;
 /** Wikidata ids for Commons "Quality image" and "Featured picture": modern, sharp, well-composed photos. */
@@ -78,6 +78,12 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
     return () => { live = false; };
   }, [start]);
 
+  const pick = (h: Hit) => {
+    // Unsplash asks apps to report when a photo is used, and to credit the photographer.
+    if (h.track) supabase.functions.invoke('photos', { body: { action: 'used', track: h.track } }).catch(() => {});
+    api.setCover(h.full, h.by ? `${h.page}#by=${encodeURIComponent(h.by)}` : h.page);
+  };
+
   const upload = async () => {
     setMsg(null);
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8 });
@@ -117,7 +123,7 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
       {hits && hits.length === 0 && <T variant="small" style={{ color: c.mute }}>{t('cover.none')}</T>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {(hits ?? []).map((h) => (
-          <Pressable key={h.full} onPress={() => { api.setCover(h.full, h.page); onClose(); }} accessibilityRole="button" accessibilityLabel={t('cover.pick')}
+          <Pressable key={h.full} onPress={() => { pick(h); onClose(); }} accessibilityRole="button" accessibilityLabel={t('cover.pick')}
             style={({ pressed }) => ({ width: '31.5%', aspectRatio: 16 / 10, borderRadius: 10, overflow: 'hidden', opacity: pressed ? 0.7 : 1, backgroundColor: c.soft })}>
             <Image source={{ uri: h.thumb }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
           </Pressable>

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { legColor } from '@/lib/stop-colors';
 import { partyMode, partySize } from '@/lib/party';
 import { legFlag } from '@/lib/flags';
@@ -85,7 +86,7 @@ function TripInner({ id }: { id: string }) {
     <Screen header={
       <Hero photo={cover?.uri} credit={cover?.page ? (
         <Pressable onPress={() => Linking.openURL(cover.page!)} accessibilityRole="link">
-          <T variant="label" style={{ color: c.mute, fontSize: 10 }}>{cover.page.includes('pexels.com') ? t('trips.photoPexels') : t('trips.photoCredit')}</T>
+          <T variant="label" style={{ color: c.mute, fontSize: 10 }}>{photoLabel(cover.page, t)}</T>
         </Pressable>
       ) : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -214,4 +215,13 @@ function ClaimGuest({ d, onClaim }: { d: NonNullable<ReturnType<typeof useTrip>[
       </View>
     </View>
   );
+}
+
+/** "Photo by Ana on Unsplash", "Photo: Pexels" or "Photo: Wikipedia", from the saved credit link. */
+function photoLabel(page: string, t: TFunction) {
+  const by = decodeURIComponent(page.split('#by=')[1] ?? '');
+  const site = page.includes('unsplash.com') ? 'Unsplash' : page.includes('pexels.com') ? 'Pexels' : null;
+  if (site && by) return t('trips.photoBy', { name: by, site });
+  if (site) return t('trips.photoSite', { site });
+  return t('trips.photoCredit');
 }
