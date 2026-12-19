@@ -3,7 +3,7 @@ import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, MaxWidth } from '@/constants/theme';
@@ -71,16 +71,27 @@ export function Screen({ children, header, scroll = true }: { children: ReactNod
   );
 }
 
-/** The Sendera mark: butter sky, coral sun, two ridges and a dotted trail up to three pins. */
+/** The Sendera icon ("Crew first"): butter sky, forest ridges, a dotted trail up to three friends' pins. */
+const PIN = 'M0 -24C13 -24 22 -15 22 -3C22 11 0 28 0 28C0 28 -22 11 -22 -3C-22 -15 -13 -24 0 -24Z';
 export function Mark({ size = 32 }: { size?: number }) {
+  const pin = (fill: string, tf: string) => (
+    <G transform={tf}>
+      <Path d={PIN} fill={fill} stroke="#f5df8a" strokeWidth={5} />
+      <Circle cx={0} cy={-4} r={7} fill="#f5df8a" />
+    </G>
+  );
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64">
-      <Rect x={0} y={0} width={64} height={64} rx={16} fill="#f5df8a" />
-      <Circle cx={44} cy={22} r={10} fill="#e9825f" />
-      <Path d="M0 46 L20 28 L32 38 L46 24 L64 40 L64 64 L0 64 Z" fill="#2f5d4a" />
-      <Path d="M0 54 L16 44 L30 52 L46 42 L64 52 L64 64 L0 64 Z" fill="#1e2a26" />
-      <Circle cx={14} cy={58} r={1.6} fill="#f5df8a" /><Circle cx={22} cy={52} r={1.6} fill="#f5df8a" /><Circle cx={30} cy={46} r={1.6} fill="#f5df8a" />
-      <Circle cx={38} cy={40} r={2.6} fill="#e9825f" /><Circle cx={44} cy={34} r={2.6} fill="#86a77f" /><Circle cx={50} cy={29} r={2.6} fill="#16324a" />
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Defs><ClipPath id="sendera-tile"><Rect width={100} height={100} rx={22} /></ClipPath></Defs>
+      <G clipPath="url(#sendera-tile)">
+        <Rect width={100} height={100} fill="#f5df8a" />
+        <Path d="M0 82L28 66L50 78L76 60L100 76V100H0Z" fill="#2f5d4a" />
+        <Path d="M0 93L40 86L100 95V100H0Z" fill="#1e2a26" />
+        <Path d="M22 97C30 88 46 88 50 78C54 70 50 64 50 58" fill="none" stroke="#f5df8a" strokeWidth={5.5} strokeLinecap="round" strokeDasharray="0.5 9.5" />
+        {pin('#e9825f', 'translate(30 37) scale(.62)')}
+        {pin('#86a77f', 'translate(70 37) scale(.62)')}
+        {pin('#16324a', 'translate(50 31) scale(.8)')}
+      </G>
     </Svg>
   );
 }
