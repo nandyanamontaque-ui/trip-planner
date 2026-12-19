@@ -24,11 +24,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The site lives at the root of getsendera.com (custom domain set in the repo's Pages settings).
       - run: npx expo export --platform web
-        env:
-          EXPO_BASE_URL: /trip-planner
-      # Let links like /trip-planner/trip/123 open the app instead of a 404 page.
-      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      # Let links like /trip/123 open the app instead of a 404 page.
+      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll && echo getsendera.com > dist/CNAME
       # Real pages (status 200) for links Google and others check directly.
       - run: for p in privacy terms; do mkdir -p dist/$p && cp dist/index.html dist/$p/index.html; done
       - uses: actions/upload-pages-artifact@v3

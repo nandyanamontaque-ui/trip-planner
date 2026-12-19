@@ -90,7 +90,7 @@ const en = {
       '## Deleting your data',
       'You can delete any trip you created, and leave trips you joined. To delete your whole account, open an issue on our project page and we will remove it.',
       '## Questions',
-      'Reach us through our project page: github.com/nandyanamontaque-ui/trip-planner',
+      'Email us at getsendera@gmail.com',
     ],
     termsBody: [
       '## Early testing',

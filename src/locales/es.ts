@@ -93,7 +93,7 @@ const es: Dict = {
       '## Borrar tus datos',
       'Puedes borrar cualquier viaje que creaste y salir de los viajes a los que te uniste. Para borrar tu cuenta completa, abre un issue en la página del proyecto y la eliminamos.',
       '## Preguntas',
-      'Escríbenos en la página del proyecto: github.com/nandyanamontaque-ui/trip-planner',
+      'Escríbenos a getsendera@gmail.com',
     ],
     termsBody: [
       '## Pruebas',
