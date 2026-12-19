@@ -90,9 +90,9 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, backgroundColor: '#ffffff12', borderRadius: 12, padding: 10, gap: 2 }}>
-            <T variant="label" style={{ color: c.heroMute }}>{t('money.yourShare')}</T>
-            <T variant="bold" style={{ color: c.heroInk }}>{money(mine)}</T>
-            {mineAll > mine + 0.004 && <T variant="label" style={{ color: c.heroMute, fontSize: 11 }}>{t('money.projected', { amount: money(mineAll) })}</T>}
+            <T variant="label" style={{ color: c.heroMute }}>{mineAll > mine + 0.004 ? t('money.shareTrip') : t('money.yourShare')}</T>
+            <T variant="bold" style={{ color: c.heroInk }}>{money(mineAll)}</T>
+            {mineAll > mine + 0.004 && <T variant="label" style={{ color: c.heroMute, fontSize: 11 }}>{t('money.sharePaid', { amount: money(mine) })}</T>}
           </View>
           <View style={{ flex: 1, backgroundColor: myBal > 0.004 ? '#86a77f40' : myBal < -0.004 ? '#f1d77a33' : '#ffffff12', borderRadius: 12, padding: 10, gap: 2 }}>
             <T variant="label" style={{ color: c.heroMute }}>{myBal > 0.004 ? t('money.owedToYou') : myBal < -0.004 ? t('money.youOwe') : t('money.square')}</T>
@@ -202,7 +202,10 @@ function ExpenseRow({ d, e, cur, onEdit, onRemove }: { d: TripData; e: Expense; 
         <View style={{ flex: 1, gap: 1 }}>
           <T variant="bold">{e.title}</T>
           <T variant="small" style={{ color: c.mute }}>
-            {t('money.paidBy', { name: e.paid_by === d.me ? t('money.you') : nameOf(d, e.paid_by) })}
+            {e.status === 'paid'
+              ? t('money.paidBy', { name: e.paid_by === d.me ? t('money.you') : nameOf(d, e.paid_by) })
+              : e.paid_by === d.me ? t(e.status === 'booked' ? 'money.bookedByYou' : 'money.willPayYou')
+              : t(e.status === 'booked' ? 'money.bookedBy' : 'money.willPay', { name: nameOf(d, e.paid_by) })}
             {' · '}{splitText}
           </T>
           {e.status !== 'paid' && (

@@ -13,12 +13,14 @@ import { canFound, LegalLinks } from './legal-page';
 import { TabGlyph, type TabIcon } from './tab-icons';
 import { PRICES } from './premium';
 import { Btn, Hero, Mark, Screen, T } from './ui';
+import { useWebTitle } from '@/lib/web-title';
 
 const goHome = () => router.replace('/');
 
 /** Header and footer shared by the public Features and Pricing pages. */
 function Shell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   const { t } = useTranslation();
+  useWebTitle(title);
   const c = useColors();
   return (
     <Screen header={
@@ -127,7 +129,7 @@ export function PricingPage() {
   const plans = [
     { key: 'free', price: '$0', per: t('pages.forever'), alt: '', perks: ['free1', 'free2', 'free3', 'free4', 'free5'], hot: false },
     { key: 'premium', price: PRICES.month, per: t('premium.perMonth'), alt: t('pages.premiumAlt', { year: PRICES.year, pass: PRICES.pass }), perks: ['prem1', 'prem2', 'prem3', 'prem4', 'prem5'], hot: true },
-    { key: 'plus', price: PLUS.month, per: t('premium.perMonth'), alt: t('pages.plusAlt', { year: PLUS.year }), perks: ['plus1', 'plus5', 'plus2', 'plus6', 'plus7', 'plus3', 'plus4'], hot: false },
+    { key: 'plus', price: PLUS.month, per: t('premium.perMonth'), alt: t('pages.plusAlt', { year: PLUS.year }), perks: ['plus1', 'plus5', 'plus2', 'plus3', 'plus4', 'plus6', 'plus7'], hot: false },
   ];
   return (
     <Shell title={t('pages.pricingTitle')} sub={t('pages.pricingSub')}>

@@ -20,10 +20,12 @@ import { addDays, fmtDate, isValidDay, nightsBetween, parseDay, toDay, today } f
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { fonts } from '@/constants/theme';
+import { useWebTitle } from '@/lib/web-title';
 
 type Row = { id: string; name: string; start_date: string; end_date: string | null; dates_set?: boolean; rough_month?: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
 
 export default function Home() {
+  useWebTitle(null);
   const { session, ready } = useAuth();
   if (!ready) return <Loading />;
   if (!session) return <SignedOut />;

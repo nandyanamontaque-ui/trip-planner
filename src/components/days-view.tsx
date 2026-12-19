@@ -76,7 +76,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
                 {!!time && <T variant="label" style={{ color: c.mute }}>{fmtTime(time, i18n.language)}</T>}
               </View>
             ))}
-            {items.length === 0 && books.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T> : items.map((p, j) => (
+            {items.length === 0 && books.length === 0 ? (d.notes[k]?.trim() ? null : <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T>) : items.map((p, j) => (
               <Fragment key={p.id}>
                 {j > 0 && <Hop a={items[j - 1]} b={p} />}
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: tint(legColor(d.legs, p.leg_id) ?? '#888888'), borderRadius: 10, paddingLeft: 12 }}>

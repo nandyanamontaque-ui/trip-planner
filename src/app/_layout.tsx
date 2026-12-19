@@ -26,7 +26,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bg }, animation: Platform.OS === 'web' ? 'none' : 'default' }} />
       <UpdateBanner />
       <FoundingPopup />
     </AuthProvider>

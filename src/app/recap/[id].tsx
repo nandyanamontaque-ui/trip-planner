@@ -110,11 +110,11 @@ function Recap({ id }: { id: string }) {
       {line(s.over ? t('recap.coverOver') : t('recap.coverPreview'), c.heroInk)}
     </>,
   });
-  if (d.legs.length > 0) {
+  if (d.legs.length > 1 && s.dist >= 1) {
     slides.push({
       key: 'distance', bg: c.navy, fg: '#faf6ee', sub: '#b8c6d4',
       body: <>
-        {line(t('recap.covered'), '#b8c6d4')}
+        {line(s.over ? t('recap.covered') : t('recap.willCover'), '#b8c6d4')}
         {big(`${nf.format(Math.round(s.dist))} km`, '#f5df8a', 64)}
         {line(t('recap.across', { stops: d.legs.length, count: Math.max(1, s.countries.length), countries: Math.max(1, s.countries.length) }), '#faf6ee')}
         <T style={{ fontSize: 40, marginTop: 18, letterSpacing: 4 }}>{s.countries.map((l) => legFlag(l) || flagFor(l.country_code)).join(' ')}</T>
@@ -256,7 +256,19 @@ function Recap({ id }: { id: string }) {
         {/* Tap the left third to go back, anywhere else to go on. Buttons on the last slide still work. */}
         {cur.key !== 'end' && <Pressable onPress={() => go(i + 1)} accessibilityRole="button" accessibilityLabel={t('recap.nextSlide')} style={{ position: 'absolute', top: 70, bottom: 0, right: 0, width: '67%' }} />}
         {i > 0 && <Pressable onPress={() => go(i - 1)} accessibilityRole="button" accessibilityLabel={t('recap.prevSlide')} style={{ position: 'absolute', top: 70, bottom: cur.key === 'end' ? 200 : 0, left: 0, width: '33%' }} />}
-        <T style={{ position: 'absolute', bottom: 16, left: 0, right: 0, textAlign: 'center', color: cur.sub, fontSize: 12 }}>{i + 1} / {n}</T>
+        <View style={{ position: 'absolute', bottom: 12, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', zIndex: 2 }}>
+          {i > 0
+            ? <Pressable onPress={() => go(i - 1)} accessibilityRole="button" accessibilityLabel={t('recap.prevSlide')} style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: cur.sub, justifyContent: 'center' }}>
+                <T variant="label" style={{ color: cur.fg }}>← {t('recap.prevSlide')}</T>
+              </Pressable>
+            : <View style={{ width: 80 }} />}
+          <T style={{ color: cur.sub, fontSize: 12 }}>{i + 1} / {n}</T>
+          {cur.key !== 'end'
+            ? <Pressable onPress={() => go(i + 1)} accessibilityRole="button" accessibilityLabel={t('recap.nextSlide')} style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: cur.fg, justifyContent: 'center' }}>
+                <T variant="label" style={{ color: cur.bg }}>{t('recap.nextSlide')} →</T>
+              </Pressable>
+            : <View style={{ width: 80 }} />}
+        </View>
       </View>
     </View>
   );

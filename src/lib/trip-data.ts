@@ -98,6 +98,12 @@ export function useTrip(id: string) {
     AsyncStorage.setItem(cacheKey(id), JSON.stringify(next)).catch(() => {});
   }, [id]);
 
+  // Show the copy saved on this device right away, so opening a trip isn't a blank wait; the fresh load replaces it.
+  useEffect(() => {
+    AsyncStorage.getItem(cacheKey(id)).then((saved) => {
+      if (saved) setData((cur) => cur ?? { guests: [], todos: [], ...JSON.parse(saved) });
+    }).catch(() => {});
+  }, [id]);
   useEffect(() => { load(); }, [load]);
 
   // Live updates: when anyone on the trip changes something, reload (batched so a burst of changes reloads once).

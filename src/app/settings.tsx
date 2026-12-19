@@ -14,11 +14,13 @@ import { setLang } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { setThemePref, useColors, useThemePref } from '@/lib/theme';
 import { DocsManager } from '@/components/travel-docs';
+import { useWebTitle } from '@/lib/web-title';
 
 type Profile = { display_name: string | null; pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_applecash?: string | null; pay_cash: boolean | null };
 
 export default function Settings() {
   const { t, i18n } = useTranslation();
+  useWebTitle(t('settings.title'));
   const c = useColors();
   const themePref = useThemePref();
   const [uid, setUid] = useState<string | null>(null);

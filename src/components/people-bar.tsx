@@ -97,7 +97,7 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
         <T variant="small" style={{ color: c.heroMute }}>{t('party.joined', { a: d.members.length, b: size })}</T>
       )}
       {open && (
-        <View style={{ backgroundColor: '#ffffff14', borderRadius: 14, padding: 12, gap: 10 }}>
+        <View style={{ backgroundColor: 'rgba(18, 38, 31, 0.94)', borderRadius: 14, padding: 14, gap: 10, borderWidth: 1, borderColor: '#ffffff26' }}>
           {isOwner && requests.length > 0 && (
             <View style={{ gap: 6 }}>
               <T variant="label" style={{ color: c.heroInk }}>{t('people.requestsTitle')}</T>

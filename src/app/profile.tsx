@@ -11,10 +11,12 @@ import { countryName } from '@/lib/countries';
 import { flagFor } from '@/lib/flags';
 import { loadProfile, pastTripCountries, pickAvatar, saveProfile, setVisited, type TravelProfile } from '@/lib/profile';
 import { useColors } from '@/lib/theme';
+import { useWebTitle } from '@/lib/web-title';
 
 /** Your travel profile: photo, name, bio, home country and every country you've been to. */
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
+  useWebTitle(t('profile.title'));
   const c = useColors();
   const { session, ready } = useAuth();
   const uid = session?.user.id;

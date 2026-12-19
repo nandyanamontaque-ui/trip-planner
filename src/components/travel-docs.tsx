@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { addDays, fmtDate, isValidDay, parseDay, toDay, today } from '@/lib/dates';
+import { loadProfile } from '@/lib/profile';
 import { supabase } from '@/lib/supabase';
 import type { TripData } from '@/lib/trip-data';
 import { useColors } from '@/lib/theme';
@@ -102,14 +103,20 @@ function tripEnd(d: TripData) {
 }
 
 /** On a trip: warns you if your passport (or another document) runs out too close to the trip. Many countries want 6 months left. */
+const US_ZONE = new Set(['us', 'pr', 'vi', 'gu', 'as', 'mp']);
+
 export function DocsWarning({ d }: { d: TripData }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const { docs } = useDocs();
+  const [home, setHome] = useState<string | null | undefined>(undefined);
+  useEffect(() => { if (d.me) loadProfile(d.me).then((p) => setHome(p?.profile?.home_country ?? null)).catch(() => setHome(null)); }, [d.me]);
   if (!docs) return null;
   const end = tripEnd(d);
   const sixAfter = toDay(addDays(parseDay(end), 183));
-  const abroad = d.legs.length > 0;
+  // US travelers don't need a passport for Puerto Rico and the other US territories.
+  const zone = (code: string | null | undefined) => (code && US_ZONE.has(code.toLowerCase()) ? 'us' : code?.toLowerCase() ?? null);
+  const abroad = d.legs.length > 0 && (!home || d.legs.some((l) => !l.country_code || zone(l.country_code) !== zone(home)));
   const passports = docs.filter((x) => x.kind === 'passport');
   const fmt = (s: string) => fmtDate(parseDay(s), i18n.language, { year: 'numeric', month: 'short', day: 'numeric' });
 
@@ -117,7 +124,7 @@ export function DocsWarning({ d }: { d: TripData }) {
     const name = x.label || t(`docs.kind.${x.kind}`);
     if (x.expires_on! < d.trip.start_date) return t('docs.expiredBefore', { name, date: fmt(x.expires_on!) });
     if (x.expires_on! <= end) return t('docs.expiresDuring', { name, date: fmt(x.expires_on!) });
-    return x.kind === 'passport' ? t('docs.sixMonths', { name, date: fmt(x.expires_on!) }) : null;
+    return x.kind === 'passport' && abroad ? t('docs.sixMonths', { name, date: fmt(x.expires_on!) }) : null;
   }).filter(Boolean) as string[];
 
   if (problems.length) {

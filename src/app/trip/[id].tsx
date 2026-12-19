@@ -21,6 +21,7 @@ import { RouteView } from '@/components/route-view';
 import { Btn, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { useWebTitle } from '@/lib/web-title';
 import { useTripPhoto } from '@/lib/trip-photo';
 import { addDays, fmtDate, isValidDay, legRanges, nightsBetween, parseDay, toDay, today } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
@@ -29,6 +30,7 @@ import { useTrip } from '@/lib/trip-data';
 import { AskAI } from '@/components/ask-ai';
 
 type Tab = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map';
+const TABS = ['route', 'days', 'ideas', 'bookings', 'money', 'map'] as const;
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,7 +46,11 @@ function TripInner({ id }: { id: string }) {
   const trip = useTrip(id);
   const narrow = useWindowDimensions().width < 560;
   const { data: d, error } = trip;
-  const [tab, setTab] = useState<Tab>('route');
+  // The open tab lives in the address (?tab=money), so links, refresh and the back button keep it.
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const tab: Tab = (TABS as readonly string[]).includes(params.tab ?? '') ? (params.tab as Tab) : 'route';
+  const setTab = (k: Tab) => router.setParams({ tab: k === 'route' ? undefined : k });
+  useWebTitle(d?.trip.name);
   const [name, setName] = useState('');
   const [arm, setArm] = useState(false);
   const [editDates, setEditDates] = useState(false);
