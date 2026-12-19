@@ -7,7 +7,8 @@ import { PremiumCard, PremiumLink } from '@/components/premium';
 import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { getAllowance, type Allowance } from '@/lib/brainstorm';
-import { SUPPORT_EMAIL } from '@/lib/config';
+import { FOUNDING, SUPPORT_EMAIL, TIP_URL } from '@/lib/config';
+import { canFound, canSupport } from '@/components/legal-page';
 import { setLang } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { setThemePref, useColors, useThemePref } from '@/lib/theme';
@@ -160,6 +161,13 @@ export default function Settings() {
               <T variant="small" style={{ color: c.mute }}>{t('settings.emailUs')} <T variant="small" style={{ color: c.ink, textDecorationLine: 'underline' }}>{SUPPORT_EMAIL}</T></T>
             </Pressable>
           </>, t('settings.helpSub'))}
+
+          {(canSupport() || canFound()) && section(t('support.tipT'), <>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {canSupport() && <Btn kind="ghost" title={'☕ ' + t('support.tipGo')} onPress={() => Linking.openURL(TIP_URL)} />}
+              {canFound() && <Btn kind="ghost" title={t('support.foundGo', { price: FOUNDING.price })} onPress={() => router.push('/founding')} />}
+            </View>
+          </>, t('support.tipB'))}
 
           {section(t('settings.account'), <>
             <Btn kind="ghost" title={t('trips.signOut')} style={{ alignSelf: 'flex-start' }} onPress={async () => { await supabase.auth.signOut(); router.replace('/'); }} />

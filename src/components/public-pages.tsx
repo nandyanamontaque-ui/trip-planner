@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
-import { APP_NAME } from '@/lib/config';
+import { APP_NAME, FOUNDING, FOUNDING_URL } from '@/lib/config';
 import { useColors } from '@/lib/theme';
 
 import { LangSwitch } from './lang-switch';
-import { LegalLinks } from './legal-page';
+import { canFound, LegalLinks } from './legal-page';
 import { TabGlyph, type TabIcon } from './tab-icons';
 import { PRICES } from './premium';
 import { Btn, Hero, Mark, Screen, T } from './ui';
@@ -124,6 +124,13 @@ export function PricingPage() {
   ];
   return (
     <Shell title={t('pages.pricingTitle')} sub={t('pages.pricingSub')}>
+      {canFound() && (
+        <Pressable onPress={() => router.push('/founding')} accessibilityRole="link"
+          style={({ pressed }) => ({ backgroundColor: c.accent, borderRadius: 16, padding: 16, gap: 4, opacity: pressed ? 0.85 : 1 })}>
+          <T variant="bold" style={{ color: c.accentInk }}>🌱 {t('support.bannerT', { price: FOUNDING.price })}</T>
+          <T variant="small" style={{ color: c.accentInk }}>{t('support.bannerB', { spots: FOUNDING.spots })}</T>
+        </Pressable>
+      )}
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14, alignItems: 'stretch' }}>
         {plans.map((p) => {
           const dark = p.hot;
@@ -160,6 +167,28 @@ export function PricingPage() {
         <T variant="small" style={{ color: c.mute }}>{t('pages.passB', { pass: PRICES.pass })}</T>
       </View>
       <Btn kind="ghost" title={t('pages.seeFeatures')} onPress={() => router.push('/features')} style={{ alignSelf: 'flex-start' }} />
+    </Shell>
+  );
+}
+
+/** Founding member pre-sale: a year of Premium at a launch price, paid through a Stripe Payment Link. */
+export function FoundingPage() {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <Shell title={t('support.foundT')} sub={t('support.foundSub', { price: FOUNDING.price, normal: FOUNDING.normal, spots: FOUNDING.spots })}>
+      <View style={{ backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.line, padding: 20, gap: 12, maxWidth: 560 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+          <Text style={{ fontFamily: fonts.display, fontSize: 40, color: c.ink }}>{FOUNDING.price}</Text>
+          <T style={{ color: c.mute, textDecorationLine: 'line-through' }}>{FOUNDING.normal}</T>
+          <T style={{ color: c.mute }}>{t('support.firstYear')}</T>
+        </View>
+        {(['f1', 'f2', 'f3', 'f4'] as const).map((k) => <T key={k}>✓ {t(`support.${k}`)}</T>)}
+        <T variant="small" style={{ color: c.mute, lineHeight: 20 }}>{t('support.howWorks')}</T>
+        {canFound()
+          ? <Btn title={t('support.foundGo', { price: FOUNDING.price })} onPress={() => Linking.openURL(FOUNDING_URL)} style={{ alignSelf: 'flex-start' }} />
+          : <T variant="bold">{t('support.foundSoon')}</T>}
+      </View>
     </Shell>
   );
 }

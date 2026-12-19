@@ -350,6 +350,14 @@ const es: Dict = {
     shared: 'Para el grupo', mine: 'Solo yo', emptyShared: 'Nada compartido todavía.', emptyMine: 'Tu lista está vacía.',
     ph: 'ej. Pasaporte, cargador, protector solar', add: 'Agregar a la lista', remove: 'Quitar {{item}}', toShared: 'Compartido', toMine: 'Solo yo',
   },
+  support: {
+    tip: 'Apoya a Sendera', tipT: 'Apoya a Sendera', tipB: 'Sendera lo construye una sola persona. Si te ayudó en tu viaje, una pequeña propina mantiene todo funcionando, incluida la IA.', tipGo: 'Dejar una propina',
+    bannerT: 'Hazte miembro fundador: un año de Premium por {{price}}', bannerB: 'Precio de lanzamiento para las primeras {{spots}} personas. Ayuda a construir Sendera desde el inicio.',
+    foundT: 'Miembros fundadores', foundSub: 'Sé una de las primeras {{spots}} personas en apoyar a Sendera. Recibes un año completo de Premium por {{price}} (normalmente {{normal}}) y ayudas a pagar los servidores y la IA mientras la app es nueva.',
+    firstYear: 'primer año', f1: 'Un año completo de Premium cuando abran los pagos', f2: 'Precio de lanzamiento fijo en tu primer año', f3: 'Insignia de miembro fundador en la app', f4: 'Acceso anticipado a funciones nuevas',
+    howWorks: 'Pagas ahora con Stripe. Usa el mismo correo de tu cuenta de Sendera y activamos Premium en esa cuenta en cuanto Premium esté disponible. ¿Cambiaste de opinión antes del lanzamiento? Escríbenos y te devolvemos todo.',
+    foundGo: 'Hazte miembro fundador, {{price}}', foundSoon: 'Muy pronto.',
+  },
   common: { cancel: 'Cancelar', save: 'Guardar', back: 'Atrás', error: 'Algo salió mal. Intenta de nuevo.', loading: 'Cargando…', delete: 'Borrar' },
 };
 export default es;

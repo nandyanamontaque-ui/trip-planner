@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 
 import { LangSwitch } from '@/components/lang-switch';
 import { Card, Hero, Screen, T } from '@/components/ui';
-import { APP_NAME } from '@/lib/config';
+import { APP_NAME, FOUNDING_URL, TIP_URL } from '@/lib/config';
 import { useColors } from '@/lib/theme';
 
 export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
@@ -40,6 +40,11 @@ export function LegalLinks() {
     <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 18 }}>
       <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link"><T variant="small" style={{ color: c.mute, textDecorationLine: 'underline' }}>{t('legal.privacy')}</T></Pressable>
       <Pressable onPress={() => router.push('/terms')} accessibilityRole="link"><T variant="small" style={{ color: c.mute, textDecorationLine: 'underline' }}>{t('legal.terms')}</T></Pressable>
+      {canSupport() && <Pressable onPress={() => Linking.openURL(TIP_URL)} accessibilityRole="link"><T variant="small" style={{ color: c.mute, textDecorationLine: 'underline' }}>☕ {t('support.tip')}</T></Pressable>}
     </View>
   );
 }
+
+/** Tips and the Founding member pre-sale show on the web and Android. Apple requires its own payments for these on iPhone. */
+export const canSupport = () => !!TIP_URL && Platform.OS !== 'ios';
+export const canFound = () => !!FOUNDING_URL && Platform.OS !== 'ios';

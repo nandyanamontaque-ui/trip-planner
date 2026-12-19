@@ -347,6 +347,14 @@ const en = {
     shared: 'For the group', mine: 'Just me', emptyShared: 'Nothing shared yet.', emptyMine: 'Nothing on your list yet.',
     ph: 'e.g. Passport, charger, sunscreen', add: 'Add to packing list', remove: 'Remove {{item}}', toShared: 'Shared', toMine: 'Just me',
   },
+  support: {
+    tip: 'Support Sendera', tipT: 'Support Sendera', tipB: 'Sendera is built by one person. If it helped your trip, a small tip keeps the lights on and the AI running.', tipGo: 'Leave a tip',
+    bannerT: 'Become a Founding member: a year of Premium for {{price}}', bannerB: 'Launch price for the first {{spots}} people. Help build Sendera from day one.',
+    foundT: 'Founding members', foundSub: 'Be one of the first {{spots}} people to back Sendera. You get a full year of Premium for {{price}} (normally {{normal}}), and you help pay for the servers and AI while the app is new.',
+    firstYear: 'first year', f1: 'A full year of Premium once payments go live', f2: 'Locked-in launch price for your first year', f3: 'A Founding member badge in the app', f4: 'Early access to new features',
+    howWorks: 'You pay now through Stripe. Use the same email as your Sendera account, and we turn on Premium for that account as soon as Premium launches. Changed your mind before it launches? Email us for a full refund.',
+    foundGo: 'Become a Founding member, {{price}}', foundSoon: 'Opening soon.',
+  },
   common: { cancel: 'Cancel', save: 'Save', back: 'Back', error: 'Something went wrong. Try again.', loading: 'Loading…', delete: 'Delete' },
 };
 export default en;
