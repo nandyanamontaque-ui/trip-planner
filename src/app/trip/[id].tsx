@@ -11,6 +11,7 @@ import { DaysView } from '@/components/days-view';
 import { LangSwitch } from '@/components/lang-switch';
 import { BookingsView } from '@/components/bookings-view';
 import { MoneyView } from '@/components/money-view';
+import { TabGlyph, type TabIcon } from '@/components/tab-icons';
 import { IdeasView } from '@/components/ideas-view';
 import { MapView } from '@/components/map-view';
 import { PeopleBar } from '@/components/people-bar';
@@ -55,6 +56,7 @@ function TripInner({ id }: { id: string }) {
   const start = parseDay(d.trip.start_date);
   const r = legRanges(d.trip.start_date, d.legs.map((l) => l.nights));
   const away = nightsBetween(today(), d.trip.start_date);
+  const ic = (n: TabIcon) => (on: boolean) => <TabGlyph name={n} color={on ? c.heroInk : c.mute} accent={on ? c.accent : 'transparent'} />;
   const saveName = () => { const v = name.trim(); if (v && v !== d.trip.name) trip.renameTrip(v); else setName(d.trip.name); };
   const del = async () => {
     if (!arm) return setArm(true);
@@ -122,9 +124,9 @@ function TripInner({ id }: { id: string }) {
     }>
       <View style={{ marginTop: 18, marginBottom: 16 }}>
         <Segmented value={tab} onChange={setTab} options={[
-          { key: 'route', icon: '🧭', label: t('tabs.route') }, { key: 'days', icon: '📅', label: t('tabs.days') },
-          { key: 'ideas', icon: '💡', label: partyMode(partySize(d)) === 'solo' ? t('tabs.wishlist') : t('tabs.ideas') },
-          { key: 'bookings', icon: '🎫', label: t('tabs.bookings') }, { key: 'money', icon: '💸', label: t('tabs.money') }, { key: 'map', icon: '🗺️', label: t('tabs.map') },
+          { key: 'route', icon: ic('route'), label: t('tabs.route') }, { key: 'days', icon: ic('days'), label: t('tabs.days') },
+          { key: 'ideas', icon: ic('ideas'), label: partyMode(partySize(d)) === 'solo' ? t('tabs.wishlist') : t('tabs.ideas') },
+          { key: 'bookings', icon: ic('bookings'), label: t('tabs.bookings') }, { key: 'money', icon: ic('money'), label: t('tabs.money') }, { key: 'map', icon: ic('map'), label: t('tabs.map') },
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}

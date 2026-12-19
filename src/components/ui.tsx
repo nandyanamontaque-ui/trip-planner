@@ -133,7 +133,7 @@ export function Loading() {
   return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator color={c.ink} /></View>;
 }
 
-export function Segmented<K extends string>({ value, options, onChange }: { value: K; options: { key: K; label: string; icon?: string }[]; onChange: (k: K) => void }) {
+export function Segmented<K extends string>({ value, options, onChange }: { value: K; options: { key: K; label: string; icon?: string | ((on: boolean) => ReactNode) }[]; onChange: (k: K) => void }) {
   const c = useColors();
   return (
     <View style={[s.seg, { backgroundColor: c.soft }, options.length > 5 && { gap: 2, padding: 3 }]} accessibilityRole="tablist">
@@ -142,7 +142,7 @@ export function Segmented<K extends string>({ value, options, onChange }: { valu
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
             style={[s.segBtn, o.icon ? { paddingHorizontal: 2, paddingVertical: 6, gap: 2 } : null, on && { backgroundColor: c.hero, borderColor: c.hero }]}>
-            {!!o.icon && <Text style={{ fontSize: 17, lineHeight: 21 }}>{o.icon}</Text>}
+            {typeof o.icon === 'function' ? o.icon(on) : !!o.icon && <Text style={{ fontSize: 17, lineHeight: 21 }}>{o.icon}</Text>}
             <Text numberOfLines={1} style={{ fontFamily: on ? fonts.bodyBold : fonts.bodyMed, color: on ? c.heroInk : c.mute, fontSize: o.icon ? (options.length > 5 ? 11 : 12) : options.length > 4 ? 14 : 15 }}>{o.label}</Text>
           </Pressable>
         );
