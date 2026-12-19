@@ -125,14 +125,14 @@ export async function createTripFromIdea(idea: TripIdea, start: string, people: 
 }
 
 // Keep in step with LIMITS in supabase/functions/brainstorm/index.ts (the server is what enforces them).
-const LIMITS = { free: { n: 3, days: 7 }, premium: { n: 30, days: 1 } } as const;
-export type Allowance = { plan: 'free' | 'premium'; left: number; limit: number };
+const LIMITS = { free: { n: 3, days: 36500 }, premium: { n: 30, days: 1 }, plus: { n: 90, days: 1 } } as const;
+export type Allowance = { plan: 'free' | 'premium' | 'plus'; left: number; limit: number };
 
 /** How many brainstorms this person has left in the current window. */
 export async function getAllowance(): Promise<Allowance | null> {
   const { data: ent, error: e1 } = await supabase.from('entitlements').select('plan').maybeSingle();
   if (e1) return null;
-  const plan = ent?.plan === 'premium' ? 'premium' : 'free';
+  const plan = ent?.plan === 'plus' ? 'plus' : ent?.plan === 'premium' ? 'premium' : 'free';
   const lim = LIMITS[plan];
   const since = new Date(Date.now() - lim.days * 86400000).toISOString();
   const { count, error: e2 } = await supabase.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
@@ -147,8 +147,8 @@ export type AiSuggestion = {
 export type AiAnswer = { answer: string; suggestions: AiSuggestion[]; order: string[] };
 
 /** Asks the AI a question about one trip. */
-export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas' | 'money', lang: string, onProgress?: (p: Progress) => void): Promise<AiAnswer> {
-  const data = await streamAI<AiAnswer>('trip-ai', { trip_id, question, where, lang }, onProgress);
+export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas' | 'money', lang: string, onProgress?: (p: Progress) => void, caption?: string): Promise<AiAnswer> {
+  const data = await streamAI<AiAnswer>('trip-ai', { trip_id, question, where, lang, ...(caption ? { caption } : {}) }, onProgress);
   return { answer: data?.answer ?? '', suggestions: data?.suggestions ?? [], order: data?.order ?? [] };
 }
 

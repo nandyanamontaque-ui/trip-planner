@@ -264,7 +264,7 @@ function Brainstorm() {
           <Btn title={busy ? t('brain.thinking') : rows.length ? t('brain.again') : t('brain.go')} onPress={go} disabled={busy || (allow?.plan === 'free' && allow.left === 0)} />
           {allow && !busy && (
             <T variant="small" style={{ color: c.mute, textAlign: 'center' }}>
-              {allow.plan === 'premium' ? t('brain.premium') : t('brain.left', { n: allow.left, of: allow.limit })}
+              {allow.plan !== 'free' ? t('brain.premium') : t('brain.left', { n: allow.left, of: allow.limit })}
             </T>
           )}
           {allow && !busy && allow.plan === 'free' && <View style={{ alignSelf: 'center' }}><PremiumLink /></View>}

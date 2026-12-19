@@ -5,15 +5,18 @@ import { Linking, Platform, Pressable, Share as RNShare, View } from 'react-nati
 import { fonts } from '@/constants/theme';
 import { fmtDate, parseDay, today } from '@/lib/dates';
 import {
-  balances, CATEGORIES, CATEGORY_ICON, CURRENCIES, decimals, fetchRates, fmtMoney, payLink, round, settlePlan, splitEven,
-  currencyFor, type Category, type Expense, type PayMethod,
+  balances, CATEGORIES, CATEGORY_ICON, CURRENCIES, decimals, fetchRates, fmtMoney, payLink, round, settlePlan, splitEven, splitItems,
+  currencyFor, type Category, type Expense, type PayMethod, type ReceiptItem,
 } from '@/lib/money';
+import { partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Avatar } from './avatar';
 import { legForDate } from './bookings-view';
 import { DateField } from './date-field';
+import { BudgetComfort } from './budget-comfort';
+import { TipSheet } from './tip-sheet';
 import { Btn, Card, Field, IconBtn, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
@@ -92,7 +95,9 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
         )}
       </View>
 
+      <BudgetComfort d={d} spentEach={partySize(d) <= 1 ? mine || total : round(total / partySize(d), cur)} />
       <Converter d={d} />
+      <TipSheet legs={d.legs} />
 
       {/* Settle up */}
       {d.expenses.length > 0 && (
@@ -212,7 +217,9 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
   const [rateAuto, setRateAuto] = useState(!init);
   const [category, setCategory] = useState<Category>(init?.category ?? 'food');
   const [paidBy, setPaidBy] = useState(init?.paid_by ?? d.me);
-  const [split, setSplit] = useState<'equal' | 'amounts'>(init?.split ?? 'equal');
+  const [split, setSplit] = useState<'equal' | 'amounts' | 'items'>(init?.split ?? 'equal');
+  const [items, setItems] = useState<ReceiptItem[]>([{ name: '', amount: '', who: people }]);
+  const [extra, setExtra] = useState('');
   const [among, setAmong] = useState<string[]>(init ? Object.keys(initParts) : people);
   const [exact, setExact] = useState<Record<string, string>>(Object.fromEntries(Object.entries(initParts).map(([u, a]) => [u, String(a)])));
   const [day, setDay] = useState(init?.spent_on ?? today());
@@ -225,7 +232,9 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
     fetchRates(tripCur).then((r) => { if (r?.[currency]) setRate(String(Number(r[currency].toPrecision(6)))); });
   }, [currency, tripCur, rateAuto]);
 
-  const total = parseAmount(amount);
+  const itemsSub = round(items.reduce((a, it) => a + parseAmount(it.amount), 0), currency);
+  const total = split === 'items' ? round(itemsSub + parseAmount(extra), currency) : parseAmount(amount);
+  const setItem = (i: number, patch: Partial<ReceiptItem>) => setItems(items.map((it, k) => (k === i ? { ...it, ...patch } : it)));
   const exactSum = round(Object.values(exact).reduce((s, v) => s + parseAmount(v), 0), currency);
   const left = round(total - exactSum, currency);
   const money = (n: number, k = currency) => fmtMoney(n, k, i18n.language);
@@ -247,13 +256,18 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
     if (split === 'equal') {
       if (!among.length) return setErr(t('money.needPeople'));
       parts = splitEven(total, among, currency);
+    } else if (split === 'items') {
+      const used = items.filter((it) => parseAmount(it.amount) > 0);
+      if (!used.length) return setErr(t('money.needAmount'));
+      if (used.some((it) => !it.who.length)) return setErr(t('money.itemNeedsPeople'));
+      parts = splitItems(used.map((it) => ({ amount: parseAmount(it.amount), who: it.who })), parseAmount(extra), currency);
     } else {
       if (Math.abs(left) >= 1 / 10 ** decimals(currency)) return setErr(t('money.mustAddUp', { left: money(left) }));
       parts = Object.fromEntries(Object.entries(exact).map(([u, v]) => [u, round(parseAmount(v), currency)]));
     }
     api.saveExpense({
       title, category, amount: round(total, currency), currency, rate: currency === tripCur ? 1 : r, paid_by: paidBy,
-      spent_on: day || null, split, notes: null, leg_id: null,
+      spent_on: day || null, split: split === 'items' ? 'amounts' : split, notes: split === 'items' ? items.filter((it) => parseAmount(it.amount) > 0).map((it) => `${it.name.trim() || '?'} ${it.amount}`).join(', ').slice(0, 500) : null, leg_id: null,
     }, parts, init?.id);
     onDone();
   };
@@ -264,8 +278,12 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
     <Card style={{ gap: 8, borderColor: c.hero }}>
       <Field value={title} onChangeText={(v) => { setTitle(v); setErr(null); }} placeholder={t('money.titlePh')} accessibilityLabel={t('money.what')} />
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <Field value={amount} onChangeText={(v) => { setAmount(v); setErr(null); }} placeholder="0.00" keyboardType="decimal-pad"
-          accessibilityLabel={t('money.amount')} style={{ flex: 1, minWidth: 0, fontSize: 22, fontFamily: fonts.bodyBold }} />
+        {split === 'items' ? (
+          <T style={{ flex: 1, fontSize: 22, fontFamily: fonts.bodyBold, paddingVertical: 8 }}>{money(total)}</T>
+        ) : (
+          <Field value={amount} onChangeText={(v) => { setAmount(v); setErr(null); }} placeholder="0.00" keyboardType="decimal-pad"
+            accessibilityLabel={t('money.amount')} style={{ flex: 1, minWidth: 0, fontSize: 22, fontFamily: fonts.bodyBold }} />
+        )}
         <T variant="bold">{currency}</T>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -295,8 +313,49 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {pill(split === 'equal', t('money.equal'), () => setSplit('equal'), 'eq')}
         {pill(split === 'amounts', t('money.exact'), () => setSplit('amounts'), 'ex')}
+        {!init && pill(split === 'items', `🧾 ${t('money.byItem')}`, () => setSplit('items'), 'it')}
       </View>
-      {split === 'equal' ? (
+      {split === 'items' ? (
+        <View style={{ gap: 10 }}>
+          <T variant="small" style={{ color: c.mute }}>{t('money.byItemHelp')}</T>
+          {items.map((it, i) => (
+            <View key={i} style={{ gap: 6, backgroundColor: c.soft, borderRadius: 12, padding: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                <Field value={it.name} onChangeText={(v) => setItem(i, { name: v })} placeholder={t('money.itemPh')} accessibilityLabel={t('money.itemName')} style={{ flex: 1, minWidth: 0, minHeight: 38 }} />
+                <Field value={it.amount} onChangeText={(v) => { setItem(i, { amount: v }); setErr(null); }} placeholder="0" keyboardType="decimal-pad" accessibilityLabel={t('money.amount')} style={{ width: 90, minHeight: 38 }} />
+                {items.length > 1 && (
+                  <Pressable onPress={() => setItems(items.filter((_, k) => k !== i))} accessibilityRole="button" accessibilityLabel={t('money.removeItem')} hitSlop={8}>
+                    <T variant="bold" style={{ color: c.mute }}>✕</T>
+                  </Pressable>
+                )}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {d.members.map((m) => pill(it.who.includes(m.user_id), `${it.who.includes(m.user_id) ? '✓ ' : ''}${m.user_id === d.me ? t('money.you') : m.profiles?.display_name || '?'}`,
+                  () => setItem(i, { who: it.who.includes(m.user_id) ? it.who.filter((x) => x !== m.user_id) : [...it.who, m.user_id] }), m.user_id))}
+              </View>
+            </View>
+          ))}
+          <Btn kind="ghost" small title={`+ ${t('money.addItem')}`} onPress={() => setItems([...items, { name: '', amount: '', who: people }])} style={{ alignSelf: 'flex-start' }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T style={{ flex: 1 }}>{t('money.taxTip')}</T>
+            <Field value={extra} onChangeText={setExtra} placeholder="0" keyboardType="decimal-pad" accessibilityLabel={t('money.taxTip')} style={{ width: 90, minHeight: 38 }} />
+          </View>
+          {total > 0 && (() => {
+            const used = items.filter((x) => parseAmount(x.amount) > 0 && x.who.length);
+            const parts = splitItems(used.map((x) => ({ amount: parseAmount(x.amount), who: x.who })), parseAmount(extra), currency);
+            return (
+              <View style={{ gap: 4 }}>
+                {d.members.filter((m) => parts[m.user_id]).map((m) => (
+                  <View key={m.user_id} style={{ flexDirection: 'row' }}>
+                    <T style={{ flex: 1 }}>{m.user_id === d.me ? t('money.you') : m.profiles?.display_name || '?'}</T>
+                    <T variant="bold">{money(parts[m.user_id])}</T>
+                  </View>
+                ))}
+              </View>
+            );
+          })()}
+        </View>
+      ) : split === 'equal' ? (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {d.members.map((m) => pill(among.includes(m.user_id), `${among.includes(m.user_id) ? '✓ ' : ''}${m.user_id === d.me ? t('money.you') : m.profiles?.display_name || '?'}`,

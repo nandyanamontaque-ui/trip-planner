@@ -30,18 +30,20 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<number>>(new Set());
   const [ordered, setOrdered] = useState(false);
+  const [paste, setPaste] = useState(false);
+  const [cap, setCap] = useState('');
   // Budget help (Money tab) is Premium only.
   const [premium, setPremium] = useState<boolean | null>(where === 'money' ? null : true);
-  useEffect(() => { if (open && premium === null) getAllowance().then((a) => setPremium(a?.plan === 'premium')); }, [open, premium]);
+  useEffect(() => { if (open && premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [open, premium]);
 
   const prompts: string[] = t(`ai.prompts.${where}`, { returnObjects: true }) as string[];
   const legByName = (name: string) => d.legs.find((l) => norm(l.name) === norm(name)) ?? null;
 
-  const ask = async (question: string) => {
+  const ask = async (question: string, caption?: string) => {
     if (!question.trim() || busy) return;
-    setQ(question); setBusy(true); setErr(null); setRes(null); setAdded(new Set()); setOrdered(false); setProg(null);
+    if (!caption) setQ(question); setBusy(true); setErr(null); setRes(null); setAdded(new Set()); setOrdered(false); setProg(null);
     try {
-      setRes(await askTrip(d.trip.id, question.trim(), where, i18n.language, setProg));
+      setRes(await askTrip(d.trip.id, question.trim(), where, i18n.language, setProg, caption));
     } catch (e) {
       const m = (e as Error).message;
       if (m === 'premium_only') setPremium(false);
@@ -115,6 +117,21 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
           </Pressable>
         ))}
       </View>
+      {where === 'ideas' && (
+        <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: c.soft }}>
+          <Pressable onPress={() => setPaste(!paste)} accessibilityRole="button" accessibilityState={{ expanded: paste }}>
+            <T variant="bold">📋 {t('ai.pasteChip')} {paste ? '▾' : '▸'}</T>
+            {!paste && <T variant="small" style={{ color: c.mute }}>{t('ai.pasteSub')}</T>}
+          </Pressable>
+          {paste && (
+            <>
+              <Field multiline numberOfLines={4} value={cap} onChangeText={setCap} placeholder={t('ai.pastePh')} accessibilityLabel={t('ai.pasteChip')}
+                maxLength={3000} style={{ minHeight: 96, textAlignVertical: 'top', backgroundColor: c.card }} />
+              <Btn small title={t('ai.pasteGo')} disabled={busy || cap.trim().length < 10} onPress={() => ask(t('ai.pasteQ'), cap.trim())} style={{ alignSelf: 'flex-start' }} />
+            </>
+          )}
+        </View>
+      )}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Field style={{ flex: 1 }} placeholder={t('ai.placeholder')} accessibilityLabel={t('ai.title')} value={q} onChangeText={setQ} onSubmitEditing={() => ask(q)} />
         <Btn title={t('ai.ask')} onPress={() => ask(q)} disabled={busy || !q.trim()} />

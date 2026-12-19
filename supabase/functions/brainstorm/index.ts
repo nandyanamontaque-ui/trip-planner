@@ -4,7 +4,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Free: a few per week to try it. Premium: a fair-use cap so one account can't run up the bill.
-const LIMITS = { free: { n: 3, days: 7 }, premium: { n: 30, days: 1 } } as const;
+const LIMITS = { free: { n: 3, days: 36500 }, premium: { n: 30, days: 1 }, plus: { n: 90, days: 1 } } as const;
 const MODES = ['flight', 'bus', 'car', 'train', 'ferry'];
 
 const cors = {
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
   if (!u?.user) return reply({ error: 'auth' }, 401);
 
   const { data: ent } = await sb.from('entitlements').select('plan').maybeSingle();
-  const plan = ent?.plan === 'premium' ? 'premium' : 'free';
+  const plan = ent?.plan === 'plus' ? 'plus' : ent?.plan === 'premium' ? 'premium' : 'free';
   const lim = LIMITS[plan];
   const since = new Date(Date.now() - lim.days * 24 * 3600 * 1000).toISOString();
   const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);

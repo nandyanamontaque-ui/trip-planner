@@ -5,6 +5,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { addDays, fmtDate, legRanges, nightsBetween, parseDay, toDay } from '@/lib/dates';
 import { km } from '@/lib/geo';
+import { dayPace, hopHours } from '@/lib/pace';
 import { fmtDuration, gRoute, stars, type GRoute } from '@/lib/gmaps';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
@@ -15,6 +16,8 @@ import { PlaceSearch } from './place-search';
 import { Card, Chip, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
+
+const fmtHours = (h: number) => (h % 1 ? h.toFixed(1) : String(h));
 
 export function DaysView({ d, api }: { d: TripData; api: Api }) {
   const { t, i18n } = useTranslation();
@@ -54,6 +57,14 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
               <View style={{ marginLeft: 'auto' }}><Chip color={leg ? legColor(d.legs, leg.id) : null} text={leg?.name ?? t('days.noStop')} /></View>
             </View>
             {travel && <T variant="small" style={{ color: c.mute }}>{t('days.travel', { from: travel.name, to: leg.name })}</T>}
+            {(() => {
+              const pace = dayPace(items.length, travel ? hopHours(d, li) : null);
+              return pace && (
+                <View style={{ backgroundColor: tint(c.sun, '22'), borderRadius: 10, padding: 10 }}>
+                  <T variant="small">🐢 {pace === 'packed' ? t('pace.packed', { n: items.length }) : t('pace.travelDay', { h: fmtHours(hopHours(d, li) ?? 0) })}</T>
+                </View>
+              );
+            })()}
             {books.map(({ b, time, text }, j) => (
               <View key={`${b.id}-${j}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', borderLeftWidth: 3, borderLeftColor: c.accent, paddingLeft: 10, paddingVertical: 4 }}>
                 <T>{KIND_ICON[b.kind]}</T>

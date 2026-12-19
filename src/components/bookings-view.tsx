@@ -16,6 +16,7 @@ import { FindBookings } from './find-bookings';
 import { memberName } from './ideas-view';
 import { TimeField } from './time-field';
 import { Btn, Card, Field, IconBtn, T } from './ui';
+import { DocsWarning } from './travel-docs';
 
 type Api = ReturnType<typeof useTrip>;
 
@@ -28,6 +29,13 @@ export function fmtTime(hhmm: string | null, lang: string) {
 }
 
 /** Which stop a date falls in, by the route's dates. */
+/** "Avianca AV 31" -> "AV31": the airline code and flight number, if the title has one. */
+export function flightCode(title: string): string | null {
+  const m = title.toUpperCase().match(/\b([A-Z][A-Z0-9]|[A-Z0-9][A-Z])\s?(\d{1,4})\b/);
+  return m ? `${m[1]}${m[2]}` : null;
+}
+const addDaysStr = (n: number) => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+
 export function legForDate(d: TripData, day: string | null): string | null {
   if (!day) return null;
   const r = legRanges(d.trip.start_date, d.legs.map((l) => l.nights));
@@ -66,6 +74,7 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
   return (
     <View style={{ gap: 12 }}>
       <T variant="small" style={{ color: c.mute }}>{t('bookings.help')}</T>
+      <DocsWarning d={d} />
       {toCheck > 0 && (
         <View style={{ backgroundColor: tint(c.accent, '22'), borderLeftWidth: 4, borderLeftColor: c.accent, borderRadius: 12, padding: 12 }}>
           <T variant="label">📬 {t('bookings.inbox.toCheck', { count: toCheck })}</T>
@@ -182,6 +191,9 @@ function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: Tri
             style={{ backgroundColor: c.soft, borderRadius: 8, paddingHorizontal: 10, minHeight: 32, justifyContent: 'center' }}>
             <T variant="label" style={{ fontFamily: fonts.bodyBold, letterSpacing: 1 }}>{copied ? t('bookings.copied') : b.confirmation}</T>
           </Pressable>
+        )}
+        {b.kind === 'flight' && flightCode(b.title) && b.start_date && b.start_date >= addDaysStr(-1) && b.start_date <= addDaysStr(3) && (
+          <Btn small kind="ghost" title={`🛫 ${t('bookings.liveStatus')}`} onPress={() => Linking.openURL(`https://www.google.com/search?q=${encodeURIComponent(`${flightCode(b.title)} flight status`)}`)} />
         )}
         {!!b.link && <Btn small kind="ghost" title={t('bookings.open')} onPress={() => Linking.openURL(/^https?:\/\//i.test(b.link!) ? b.link! : `https://${b.link}`)} />}
       </View>

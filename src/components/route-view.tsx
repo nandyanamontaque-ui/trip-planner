@@ -7,6 +7,7 @@ import { PanResponder, Platform, Pressable, View, type GestureResponderHandlers 
 import { fonts } from '@/constants/theme';
 import { fmtDate, legRanges } from '@/lib/dates';
 import { defaultMode, estimateHours } from '@/lib/geo';
+import { routePace } from '@/lib/pace';
 import { fmtDuration, gRoute, type GRoute } from '@/lib/gmaps';
 import { useColors } from '@/lib/theme';
 import type { useTrip, TripData } from '@/lib/trip-data';
@@ -63,6 +64,11 @@ export function RouteView({ d, api }: { d: TripData; api: Api }) {
   return (
     <View style={{ gap: 0 }}>
       <T variant="small" style={{ color: c.mute, marginBottom: 14 }}>{t('route.help')}</T>
+      {routePace(d).map((p, i) => (
+        <View key={i} style={{ backgroundColor: c.soft, borderLeftWidth: 4, borderLeftColor: c.sun, borderRadius: 12, padding: 12, marginBottom: 10 }}>
+          <T variant="small">🐢 {p.kind === 'fast' ? t('pace.fast', { stops: p.stops, nights: p.nights }) : t('pace.short', { name: p.name, h: p.hours % 1 ? p.hours.toFixed(1) : p.hours })}</T>
+        </View>
+      ))}
       {d.legs.length === 0 && <Card style={{ borderStyle: 'dashed', marginBottom: 14 }}><T style={{ color: c.mute }}>{t('route.empty')}</T></Card>}
       {d.legs.map((l, i) => (
         <View key={l.id}

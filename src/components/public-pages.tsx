@@ -60,10 +60,10 @@ function NavLink({ to, label }: { to: '/features' | '/pricing'; label: string })
 
 /** Every feature, grouped. Add new ones here as they ship. */
 const GROUPS: { key: string; icon: string; items: { key: string; premium?: boolean }[] }[] = [
-  { key: 'plan', icon: '🗺️', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }] },
-  { key: 'together', icon: '👯', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'live' }] },
-  { key: 'money', icon: '💸', items: [{ key: 'split' }, { key: 'currency' }, { key: 'settle' }, { key: 'cash' }, { key: 'converter' }] },
-  { key: 'bookings', icon: '📬', items: [{ key: 'bookings' }, { key: 'email' }] },
+  { key: 'plan', icon: '🗺️', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }, { key: 'pace' }] },
+  { key: 'together', icon: '👯', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'live' }, { key: 'caption' }, { key: 'comfort' }] },
+  { key: 'money', icon: '💸', items: [{ key: 'split' }, { key: 'currency' }, { key: 'settle' }, { key: 'cash' }, { key: 'converter' }, { key: 'receipt' }, { key: 'tips' }] },
+  { key: 'bookings', icon: '📬', items: [{ key: 'bookings' }, { key: 'email' }, { key: 'docs' }, { key: 'status' }] },
   { key: 'ai', icon: '✨', items: [{ key: 'brainstorm' }, { key: 'ask' }, { key: 'budget', premium: true }, { key: 'find', premium: true }] },
   { key: 'after', icon: '🎞️', items: [{ key: 'recap' }] },
 ];
@@ -105,7 +105,7 @@ function Pill({ text }: { text: string }) {
 }
 
 // Premium Plus prices are Claude's proposal (2026-12-19), not final until Dyana confirms.
-const PLUS = { month: '$9.99', year: '$69.99' };
+const PLUS = { month: '$9.99', year: '$59.99' };
 
 export function PricingPage() {
   const { t } = useTranslation();

@@ -9,7 +9,7 @@ import { useColors } from '@/lib/theme';
 import { Btn, T } from './ui';
 
 // Prices Dyana set on 2026-12-19. Payments aren't wired yet, so "Upgrade" says it's coming.
-export const PRICES = { month: '$4.99', year: '$34.99', pass: '$9.99' };
+export const PRICES = { month: '$4.99', year: '$29.99', pass: '$9.99' };
 type PlanKey = 'year' | 'month' | 'pass';
 
 /** What Premium gets you, with the three ways to pay. Used on Settings and wherever a lock shows. */

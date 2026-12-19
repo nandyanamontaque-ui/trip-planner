@@ -34,7 +34,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<number[]>([]);
 
-  useEffect(() => { if (open && premium === null) getAllowance().then((a) => setPremium(a?.plan === 'premium')); }, [open, premium]);
+  useEffect(() => { if (open && premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [open, premium]);
 
   if (!d.legs.length) return null;
   const i = Math.min(leg, d.legs.length - 1);

@@ -41,6 +41,27 @@ export function splitEven(amount: number, people: string[], cur: string): Record
   return out;
 }
 
+export type ReceiptItem = { name: string; amount: string; who: string[] };
+
+/** Splits a receipt line by line: each item is shared by the people on it, and tax and tip are shared in proportion to what each person ordered. */
+export function splitItems(items: { amount: number; who: string[] }[], extra: number, cur: string): Record<string, number> {
+  const f = 10 ** decimals(cur);
+  const minor: Record<string, number> = {};
+  for (const it of items) {
+    if (!it.who.length || !(it.amount > 0)) continue;
+    for (const [p, v] of Object.entries(splitEven(it.amount, it.who, cur))) minor[p] = (minor[p] ?? 0) + Math.round(v * f);
+  }
+  const sub = Object.values(minor).reduce((a, b) => a + b, 0);
+  const extraMinor = Math.round(extra * f);
+  if (sub > 0 && extraMinor) {
+    const raw = Object.entries(minor).map(([p, v]) => ({ p, exact: (extraMinor * v) / sub }));
+    let left = extraMinor - raw.reduce((a, r) => a + Math.floor(r.exact), 0);
+    raw.sort((a, b) => (b.exact % 1) - (a.exact % 1));
+    for (const r of raw) { minor[r.p] += Math.floor(r.exact) + (left > 0 ? 1 : 0); if (left > 0) left--; }
+  }
+  return Object.fromEntries(Object.entries(minor).map(([p, v]) => [p, v / f]));
+}
+
 /** Net balance per person in the trip currency: positive = is owed money, negative = owes. */
 export function balances(expenses: Expense[], shares: Share[], settlements: Settlement[], tripCur: string, rates: Record<string, number> = {}) {
   const bal: Record<string, number> = {};

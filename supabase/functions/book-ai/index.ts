@@ -3,7 +3,8 @@
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const PREMIUM = { n: 30, days: 1 } as const;
+const PREM = { n: 30, days: 1 } as const;
+const PLUS = { n: 90, days: 1 } as const;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -66,10 +67,11 @@ Deno.serve(async (req) => {
 
   // Finding bookings with AI is a premium feature.
   const { data: ent } = await sb.from('entitlements').select('plan').maybeSingle();
-  if (ent?.plan !== 'premium') return reply({ error: 'premium_only' }, 403);
+  if (ent?.plan !== 'premium' && ent?.plan !== 'plus') return reply({ error: 'premium_only' }, 403);
+  const PREMIUM = ent.plan === 'plus' ? PLUS : PREM;
   const since = new Date(Date.now() - PREMIUM.days * 86400000).toISOString();
   const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
-  if ((count ?? 0) >= PREMIUM.n) return reply({ error: 'limit', plan: 'premium', limit: PREMIUM.n }, 429);
+  if ((count ?? 0) >= PREMIUM.n) return reply({ error: 'limit', plan: ent.plan, limit: PREMIUM.n }, 429);
 
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return reply({ error: 'setup' }, 503);

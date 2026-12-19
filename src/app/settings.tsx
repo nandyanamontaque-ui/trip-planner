@@ -11,6 +11,7 @@ import { SUPPORT_EMAIL } from '@/lib/config';
 import { setLang } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
+import { DocsManager } from '@/components/travel-docs';
 
 type Profile = { display_name: string | null; pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_cash: boolean | null };
 
@@ -98,20 +99,22 @@ export default function Settings() {
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
               <T variant="h3" style={{ marginRight: 'auto' }}>{t('settings.plan')}</T>
-              <View style={{ borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: allow?.plan === 'premium' ? c.accent : c.soft }}>
-                <T variant="small" style={{ fontFamily: fonts.bodyBold, color: allow?.plan === 'premium' ? c.accentInk : c.ink }}>
-                  {allow?.plan === 'premium' ? 'Premium' : t('settings.freePlan')}
+              <View style={{ borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: allow && allow.plan !== 'free' ? c.accent : c.soft }}>
+                <T variant="small" style={{ fontFamily: fonts.bodyBold, color: allow && allow.plan !== 'free' ? c.accentInk : c.ink }}>
+                  {allow?.plan === 'plus' ? 'Premium Plus' : allow?.plan === 'premium' ? 'Premium' : t('settings.freePlan')}
                 </T>
               </View>
             </View>
             {allow && (
               <T variant="small" style={{ color: c.mute, paddingHorizontal: 4 }}>
-                {allow.plan === 'premium' ? t('settings.aiPremium', { n: allow.left, of: allow.limit }) : t('settings.aiFree', { n: allow.left, of: allow.limit })}
+                {allow.plan !== 'free' ? t('settings.aiPremium', { n: allow.left, of: allow.limit }) : t('settings.aiFree', { n: allow.left, of: allow.limit })}
               </T>
             )}
-            <PremiumCard isPremium={allow?.plan === 'premium'} />
+            <PremiumCard isPremium={!!allow && allow.plan !== 'free'} />
             <PremiumLink />
           </View>
+
+          {section(t('docs.title'), <DocsManager />, t('docs.sub'))}
 
           {section(t('money.handlesTitle'), <>
             {([['pay_venmo', 'Venmo', '@your-name'], ['pay_cashapp', 'Cash App', '$yourtag'], ['pay_zelle', 'Zelle', t('money.zellePh')], ['pay_paypal', 'PayPal', 'paypal.me/yourname']] as const).map(([k, name, ph]) => (
