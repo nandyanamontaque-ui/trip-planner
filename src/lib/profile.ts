@@ -4,19 +4,24 @@ import { supabase } from './supabase';
 import { today } from './dates';
 
 export type TravelProfile = {
-  id: string; display_name: string | null; username: string | null; avatar_url: string | null; bio: string | null; home_country: string | null; onboarded: boolean;
+  id: string; display_name: string | null; username: string | null; avatar_url: string | null; bio: string | null; home_country: string | null; onboarded: boolean; map_color?: string | null;
 };
 
-const COLS = 'id,display_name,username,avatar_url,bio,home_country,onboarded';
+const COLS = 'id,display_name,username,avatar_url,bio,home_country,onboarded,map_color';
 
 /** A profile and its countries. Works for me and for anyone I share a trip with (Row Level Security decides). */
 export async function loadProfile(id: string) {
-  const [p, v] = await Promise.all([
+  const [p, v, w] = await Promise.all([
     supabase.from('profiles').select(COLS).eq('id', id).maybeSingle(),
     supabase.from('visited_countries').select('country_code').eq('user_id', id),
+    supabase.from('wish_countries').select('country_code').eq('user_id', id),
   ]);
   if (p.error || !p.data) return null;
-  return { profile: p.data as TravelProfile, countries: (v.data ?? []).map((r) => r.country_code as string).sort() };
+  return {
+    profile: p.data as TravelProfile,
+    countries: (v.data ?? []).map((r) => r.country_code as string).sort(),
+    wishes: (w.data ?? []).map((r) => r.country_code as string).sort(),
+  };
 }
 
 export async function saveProfile(id: string, patch: Partial<Omit<TravelProfile, 'id'>>) {
@@ -28,6 +33,18 @@ export async function setVisited(code: string, on: boolean) {
     ? supabase.from('visited_countries').upsert({ country_code: code }, { onConflict: 'user_id,country_code', ignoreDuplicates: true })
     : supabase.from('visited_countries').delete().eq('country_code', code);
 }
+
+/** Bucket list: countries you want to go to. */
+export async function setWish(code: string, on: boolean) {
+  return on
+    ? supabase.from('wish_countries').upsert({ country_code: code }, { onConflict: 'user_id,country_code', ignoreDuplicates: true })
+    : supabase.from('wish_countries').delete().eq('country_code', code);
+}
+
+/** Colors people can pick for their map. The first is the default. */
+export const MAP_COLORS = ['#2f5d4a', '#e0679a', '#e9825f', '#16324a', '#8a63c9', '#2a9d8f', '#c9971c'] as const;
+/** The bucket-list color that stands out next to a map color. */
+export const wishColorFor = (color: string) => (['#e9825f', '#e0679a', '#c9971c'].includes(color) ? '#4f86c6' : '#e9825f');
 
 /** Countries from trips that already happened, to suggest when picking places you've been. */
 export async function pastTripCountries(): Promise<string[]> {

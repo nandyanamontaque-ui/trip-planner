@@ -9,7 +9,7 @@ import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { countryName } from '@/lib/countries';
 import { flagFor } from '@/lib/flags';
-import { loadProfile, pastTripCountries, pickAvatar, saveProfile, setVisited, type TravelProfile } from '@/lib/profile';
+import { loadProfile, MAP_COLORS, pastTripCountries, pickAvatar, saveProfile, setVisited, setWish, type TravelProfile } from '@/lib/profile';
 import { useColors } from '@/lib/theme';
 import { useWebTitle } from '@/lib/web-title';
 
@@ -22,6 +22,7 @@ export default function ProfileScreen() {
   const uid = session?.user.id;
   const [p, setP] = useState<TravelProfile | null>(null);
   const [countries, setCountries] = useState<string[]>([]);
+  const [wishes, setWishes] = useState<string[]>([]);
   const [suggest, setSuggest] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export default function ProfileScreen() {
   useEffect(() => {
     if (ready && !session) { router.replace('/'); return; }
     if (!uid) return;
-    loadProfile(uid).then((r) => { if (r) { setP(r.profile); setCountries(r.countries); } });
+    loadProfile(uid).then((r) => { if (r) { setP(r.profile); setCountries(r.countries); setWishes(r.wishes); } });
     pastTripCountries().then(setSuggest).catch(() => {});
   }, [uid, ready, session]);
 
@@ -46,6 +47,12 @@ export default function ProfileScreen() {
     setCountries(on ? [...countries, code] : countries.filter((k) => k !== code));
     const { error } = await setVisited(code, on);
     if (error) { setCountries(countries); setMsg(t('common.error')); }
+  };
+  const toggleWish = async (code: string) => {
+    const on = !wishes.includes(code);
+    setWishes(on ? [...wishes, code] : wishes.filter((k) => k !== code));
+    const { error } = await setWish(code, on);
+    if (error) { setWishes(wishes); setMsg(t('common.error')); }
   };
   const photo = async () => {
     const r = await pickAvatar(uid);
@@ -89,8 +96,27 @@ export default function ProfileScreen() {
         )}
         <Card style={{ gap: 12 }}>
           <T variant="h3">{t('profile.whereBeen')}</T>
-          <TravelStats countries={countries} />
+          <TravelStats countries={countries} wish={wishes} color={p.map_color} />
           {countries.length > 0 && <FlagList codes={countries} />}
+          <View style={{ gap: 6, marginTop: 4 }}>
+            <T variant="label" style={{ color: c.mute }}>{t('profile.mapColor')}</T>
+            <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+              {MAP_COLORS.map((col, i) => {
+                const picked = (p.map_color ?? MAP_COLORS[0]) === col;
+                return (
+                  <Pressable key={col} onPress={() => patch({ map_color: i === 0 ? null : col })} accessibilityRole="radio" accessibilityState={{ checked: picked }} aria-checked={picked}
+                    accessibilityLabel={t('profile.colorName', { n: i + 1 })}
+                    style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: col, borderWidth: 3, borderColor: picked ? c.ink : 'transparent' }} />
+                );
+              })}
+            </View>
+          </View>
+        </Card>
+        <Card style={{ gap: 10 }}>
+          <T variant="h3">{t('profile.wishTitle')}</T>
+          <T variant="small" style={{ color: c.mute }}>{t('profile.wishSub')}</T>
+          {wishes.length > 0 ? <FlagList codes={wishes} /> : <T variant="small" style={{ color: c.mute }}>{t('profile.wishNone')}</T>}
+          <CountryPicker value={wishes} onToggle={toggleWish} />
         </Card>
         <Card style={{ gap: 10 }}>
           <T variant="h3">{t('profile.addCountries')}</T>

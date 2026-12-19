@@ -22,6 +22,18 @@ export default function RootLayout() {
   // Keep the page behind the app in step with light or dark mode (seen when scrolling past the ends on the web).
   const bg = useColors().bg;
   useEffect(() => { if (Platform.OS === 'web') document.body.style.background = bg; }, [bg]);
+  // On the web, icon-only buttons show their name on hover (from their accessibility label): "Settings", "Friends"...
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onOver = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('[aria-label]') as HTMLElement | null;
+      if (!el || el.hasAttribute('title')) return;
+      const text = (el.textContent ?? '').trim();
+      if (text.length <= 2) el.setAttribute('title', el.getAttribute('aria-label') ?? '');
+    };
+    document.addEventListener('mouseover', onOver);
+    return () => document.removeEventListener('mouseover', onOver);
+  }, []);
   if (!loaded && !err) return null;
   return (
     <AuthProvider>

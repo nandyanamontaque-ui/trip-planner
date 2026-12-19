@@ -23,20 +23,24 @@ export default function PersonProfile() {
   const [p, setP] = useState<TravelProfile | null | undefined>(undefined);
   const [countries, setCountries] = useState<string[]>([]);
   const [mine, setMine] = useState<string[]>([]);
+  const [wishes, setWishes] = useState<string[]>([]);
+  const [myWishes, setMyWishes] = useState<string[]>([]);
   const [trips, setTrips] = useState<{ id: string; name: string }[]>([]);
   const [rel, setRel] = useState<Person | null>(null);
 
   useEffect(() => {
     if (!id) return;
     if (me && id === me) { router.replace('/profile'); return; }
-    loadProfile(id).then((r) => { setP(r?.profile ?? null); setCountries(r?.countries ?? []); });
-    if (me) loadProfile(me).then((r) => setMine(r?.countries ?? []));
+    loadProfile(id).then((r) => { setP(r?.profile ?? null); setCountries(r?.countries ?? []); setWishes(r?.wishes ?? []); });
+    if (me) loadProfile(me).then((r) => { setMine(r?.countries ?? []); setMyWishes(r?.wishes ?? []); });
     tripsTogether(id).then(setTrips).catch(() => {});
     myPeople().then((ps) => setRel(ps.find((x) => x.id === id) ?? null)).catch(() => {});
   }, [id, me]);
 
   if (p === undefined) return <Loading />;
   const both = countries.filter((k) => mine.includes(k));
+  const bothWant = wishes.filter((k) => myWishes.includes(k));
+  const iveBeen = wishes.filter((k) => mine.includes(k));
   return (
     <Screen header={
       <Hero>
@@ -70,10 +74,18 @@ export default function PersonProfile() {
         <View style={{ gap: 14, marginTop: 20 }}>
           <Card style={{ gap: 12 }}>
             <T variant="h3">{t('profile.whereBeen')}</T>
-            {countries.length ? <TravelStats countries={countries} shared={both} /> : <T style={{ color: c.mute }}>{t('profile.noneYet')}</T>}
+            {countries.length || wishes.length ? <TravelStats countries={countries} shared={both} wish={wishes} color={p.map_color} /> : <T style={{ color: c.mute }}>{t('profile.noneYet')}</T>}
             {both.length > 0 && <T variant="bold">🤝 {t('profile.bothBeen', { count: both.length })}</T>}
             {countries.length > 0 && <FlagList codes={countries} highlight={both} />}
           </Card>
+          {wishes.length > 0 && (
+            <Card style={{ gap: 10 }}>
+              <T variant="h3">{t('profile.wishTitle')}</T>
+              {bothWant.length > 0 && <T variant="bold">✨ {t('profile.bothWant', { count: bothWant.length })}</T>}
+              {iveBeen.length > 0 && <T variant="small" style={{ color: c.mute }}>{t('profile.youCouldShow', { count: iveBeen.length })}</T>}
+              <FlagList codes={wishes} highlight={bothWant} />
+            </Card>
+          )}
           {trips.length > 0 && (
             <Card style={{ gap: 8 }}>
               <T variant="h3">{t('profile.together')}</T>

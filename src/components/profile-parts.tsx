@@ -3,25 +3,72 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
-import { COUNTRIES, CONTINENTS, continentStats, countryName, WORLD_COUNT, worldPct } from '@/lib/countries';
+import { COUNTRIES, CONTINENTS, continentStats, countryName, countryOf, WORLD_COUNT, worldPct } from '@/lib/countries';
 import { flagFor } from '@/lib/flags';
-import { cleanUsername, okUsername, usernameFree } from '@/lib/profile';
-import { useColors } from '@/lib/theme';
+import { cleanUsername, okUsername, usernameFree, wishColorFor } from '@/lib/profile';
+import { useColors, useScheme } from '@/lib/theme';
 
 import { Field, T } from './ui';
+import { Globe } from './globe';
 import { WorldMap } from './world-map';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** The map, the big numbers and the continent bars for a list of countries. */
-export function TravelStats({ countries, shared }: { countries: string[]; shared?: string[] }) {
+export function TravelStats({ countries, shared, wish, color }: { countries: string[]; shared?: string[]; wish?: string[]; color?: string | null }) {
   const { t } = useTranslation();
   const c = useColors();
+  const dark = useScheme() === 'dark';
   const conts = continentStats(countries);
   const reached = conts.filter((x) => x.n > 0).length;
+  const [view, setView] = useState<'map' | 'globe'>('map');
+  const [zoom, setZoom] = useState(1);
+  const been = color ?? (dark ? c.sage : c.hero);
+  const colors = { been, wish: wishColorFor(been), both: c.sun };
+  const wishes = (wish ?? []).filter((k) => !countries.includes(k));
+  // Start the globe facing the middle of where you've been (or want to go).
+  const center = useMemo(() => {
+    const pts = (countries.length ? countries : wishes).map((k) => countryOf(k)).filter((x): x is NonNullable<typeof x> => !!x);
+    if (!pts.length) return undefined;
+    const lon = Math.atan2(pts.reduce((s, p) => s + Math.sin((p.lon * Math.PI) / 180), 0), pts.reduce((s, p) => s + Math.cos((p.lon * Math.PI) / 180), 0)) * 180 / Math.PI;
+    return [lon, pts.reduce((s, p) => s + p.lat, 0) / pts.length] as [number, number];
+  }, [countries, wishes]);
+  const label = t('profile.mapLabel', { count: countries.length });
+  const max = view === 'map' ? 6 : 3;
+  const ctl = (text: string, onPress: () => void, a11y: string, disabled?: boolean) => (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y}
+      style={{ minWidth: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, opacity: disabled ? 0.4 : 1 }}>
+      <T variant="bold">{text}</T>
+    </Pressable>
+  );
+  const dot = (col: string, text: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: col }} />
+      <T variant="small" style={{ color: c.mute }}>{text}</T>
+    </View>
+  );
   return (
     <View style={{ gap: 14 }}>
-      <WorldMap visited={countries} both={shared} label={t('profile.mapLabel', { count: countries.length })} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {(['map', 'globe'] as const).map((k) => (
+          <Pressable key={k} onPress={() => { setView(k); setZoom(1); }} accessibilityRole="radio" accessibilityState={{ checked: view === k }} aria-checked={view === k}
+            style={{ borderRadius: 999, borderWidth: 1, borderColor: view === k ? c.hero : c.line, backgroundColor: view === k ? c.soft : 'transparent', paddingHorizontal: 14, paddingVertical: 6 }}>
+            <T variant="label" style={{ color: view === k ? c.hero : c.mute }}>{t(`profile.view.${k}`)}</T>
+          </Pressable>
+        ))}
+        <View style={{ flex: 1 }} />
+        {ctl('−', () => setZoom((z) => Math.max(1, z / 1.5)), t('profile.zoomOut'), zoom <= 1)}
+        {ctl('+', () => setZoom((z) => Math.min(max, z * 1.5)), t('profile.zoomIn'), zoom >= max)}
+      </View>
+      {view === 'map'
+        ? <WorldMap visited={countries} wish={wishes} both={shared} colors={colors} zoom={zoom} label={label} />
+        : <Globe visited={countries} wish={wishes} both={shared} colors={colors} zoom={zoom} center={center} label={label} />}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        {dot(colors.been, t('profile.legendBeen'))}
+        {wishes.length > 0 && dot(colors.wish, t('profile.legendWish'))}
+        {(shared?.length ?? 0) > 0 && dot(colors.both, t('profile.legendBoth'))}
+        <T variant="small" style={{ color: c.mute }}>{view === 'globe' ? t('profile.dragGlobe') : zoom > 1 ? t('profile.dragMap') : ''}</T>
+      </View>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[[String(countries.length), t('profile.countries', { count: countries.length })], [`${worldPct(countries.length)}%`, t('profile.ofWorld', { n: WORLD_COUNT })], [`${reached}/7`, t('profile.continents')]].map(([big, small]) => (
           <View key={small} style={{ flex: 1, backgroundColor: c.soft, borderRadius: 14, padding: 12, gap: 2 }}>
