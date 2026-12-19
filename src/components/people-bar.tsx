@@ -7,6 +7,7 @@ import { APP_NAME, WEB_URL } from '@/lib/config';
 import { partyMode, partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
 import { guestInUse } from '@/lib/people';
+import { addFriendToTrip, myPeople, type Person } from '@/lib/friends';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Avatar } from './avatar';
@@ -28,6 +29,11 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
   const joinMode = d.trip.join_mode ?? 'open';
   // Owners see who is asking to join (refreshes whenever the trip updates live).
   useEffect(() => { if (isOwner) api.joinRequests().then(setRequests); }, [isOwner, d]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Friends you can drop straight onto this trip.
+  const [friends, setFriends] = useState<Person[] | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  useEffect(() => { if (open) myPeople().then((ps) => setFriends(ps.filter((p) => p.status === 'accepted'))); }, [open]);
+  const addable = (friends ?? []).filter((f) => !d.members.some((m) => m.user_id === f.id));
   const twice = (key: string, act: () => void) => { if (arm === key) { setArm(null); act(); } else setArm(key); };
 
   const copy = async () => {
@@ -109,6 +115,22 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
                   <Btn small kind="quiet" color={c.heroInk} title={t('people.decline')} onPress={() => api.declineJoin(r.user_id)} />
                 </View>
               ))}
+            </View>
+          )}
+          {(isOwner || joinMode === 'open') && (
+            <View style={{ gap: 6 }}>
+              <T variant="label" style={{ color: c.heroMute }}>{t('friends.addToTrip')}</T>
+              {friends === null ? null : addable.length === 0
+                ? <T variant="small" style={{ color: c.heroMute }}>{friends.length ? t('friends.allOn') : t('friends.noneTrip')}</T>
+                : addable.map((f) => (
+                  <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Avatar id={f.id} name={f.display_name || f.username || '?'} size={30} url={f.avatar_url} />
+                    <T variant="small" style={{ color: c.heroInk, flex: 1 }} numberOfLines={1}>{f.display_name || `@${f.username}`}</T>
+                    <Btn small title={adding === f.id ? '…' : `+ ${t('friends.add')}`} disabled={adding === f.id}
+                      onPress={async () => { setAdding(f.id); const { error } = await addFriendToTrip(d.trip.id, f.id); setAdding(null); if (!error) api.reload(); }} />
+                  </View>
+                ))}
+              <Btn small kind="quiet" color={c.heroInk} style={{ alignSelf: 'flex-start' }} title={t('friends.findMore')} onPress={() => router.push('/friends')} />
             </View>
           )}
           {joinMode === 'off'

@@ -82,7 +82,10 @@ export default function ProfileScreen() {
         {editing ? (
           <AboutForm p={p} onSave={(x) => { patch(x); setEditing(false); }} onCancel={() => setEditing(false)} />
         ) : (
-          <Btn kind="ghost" small title={t('profile.editAbout')} onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start' }} />
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Btn kind="ghost" small title={t('profile.editAbout')} onPress={() => setEditing(true)} />
+            <Btn kind="ghost" small title={t('friends.title')} onPress={() => router.push('/friends')} />
+          </View>
         )}
         <Card style={{ gap: 12 }}>
           <T variant="h3">{t('profile.whereBeen')}</T>

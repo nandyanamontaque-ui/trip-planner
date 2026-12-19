@@ -5,10 +5,11 @@ import { Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { FlagList, TravelStats } from '@/components/profile-parts';
-import { Card, Hero, Loading, Screen, T } from '@/components/ui';
+import { Btn, Card, Hero, Loading, Screen, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { countryName } from '@/lib/countries';
 import { flagFor } from '@/lib/flags';
+import { addFriend, myPeople, removeFriend, type Person } from '@/lib/friends';
 import { loadProfile, tripsTogether, type TravelProfile } from '@/lib/profile';
 import { useColors } from '@/lib/theme';
 
@@ -23,6 +24,7 @@ export default function PersonProfile() {
   const [countries, setCountries] = useState<string[]>([]);
   const [mine, setMine] = useState<string[]>([]);
   const [trips, setTrips] = useState<{ id: string; name: string }[]>([]);
+  const [rel, setRel] = useState<Person | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -30,6 +32,7 @@ export default function PersonProfile() {
     loadProfile(id).then((r) => { setP(r?.profile ?? null); setCountries(r?.countries ?? []); });
     if (me) loadProfile(me).then((r) => setMine(r?.countries ?? []));
     tripsTogether(id).then(setTrips).catch(() => {});
+    myPeople().then((ps) => setRel(ps.find((x) => x.id === id) ?? null)).catch(() => {});
   }, [id, me]);
 
   if (p === undefined) return <Loading />;
@@ -51,6 +54,16 @@ export default function PersonProfile() {
           </View>
         )}
         {p?.bio ? <T style={{ color: c.heroInk, marginTop: 12 }}>{p.bio}</T> : null}
+        {p && me && (
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+            {rel?.status === 'accepted'
+              ? <Btn small kind="ghost" color={c.heroInk} title={`✓ ${t('friends.title')}`} onPress={() => router.push('/friends')} />
+              : rel?.status === 'pending' && rel.requested_by === me
+                ? <Btn small kind="ghost" color={c.heroInk} title={t('friends.sent')} onPress={() => removeFriend(id!).then(() => setRel({ ...rel, status: null, requested_by: null }))} />
+                : <Btn small title={rel?.status === 'pending' ? t('friends.accept') : `+ ${t('friends.add')}`}
+                    onPress={async () => { const s = await addFriend(id!); if (s) setRel({ ...(rel ?? { id: id!, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, status: null, requested_by: null }), status: s, requested_by: s === 'pending' ? me : rel?.requested_by ?? null }); }} />}
+          </View>
+        )}
       </Hero>
     }>
       {!p ? <Card style={{ marginTop: 20 }}><T>{t('profile.notVisible')}</T></Card> : (

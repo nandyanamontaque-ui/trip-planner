@@ -727,8 +727,14 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
   }
   if (!goal) {
     return (
-      <Pressable onPress={startEdit} accessibilityRole="button" style={{ padding: 4 }}>
-        <T variant="label">🎯 {t('money.budgetSet')}</T>
+      <Pressable onPress={startEdit} accessibilityRole="button"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.accent, borderRadius: 16, padding: 14, opacity: pressed ? 0.85 : 1 })}>
+        <T style={{ fontSize: 26 }}>🎯</T>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T variant="bold" style={{ color: c.accentInk }}>{t('money.budgetSet')}</T>
+          <T variant="small" style={{ color: c.accentInk }}>{t('money.budgetSetSub')}</T>
+        </View>
+        <T variant="bold" style={{ color: c.accentInk, fontSize: 20 }}>+</T>
       </Pressable>
     );
   }

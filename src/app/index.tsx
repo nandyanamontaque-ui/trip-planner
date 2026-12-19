@@ -21,6 +21,8 @@ import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { fonts } from '@/constants/theme';
 import { useWebTitle } from '@/lib/web-title';
+import { myPeople } from '@/lib/friends';
+import { TabGlyph } from '@/components/tab-icons';
 
 type Row = { id: string; name: string; start_date: string; end_date: string | null; dates_set?: boolean; rough_month?: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
 
@@ -52,6 +54,7 @@ function Trips() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
   // My profile for the header photo. People who haven't set it up yet get the short setup once (they can skip it).
   const [me, setMe] = useState<{ id: string; display_name: string | null; avatar_url: string | null } | null>(null);
+  const [reqs, setReqs] = useState(0);
   useFocusEffect(useCallback(() => {
     (async () => {
       const { data } = await supabase.auth.getUser();
@@ -60,6 +63,9 @@ function Trips() {
       if (!r.data) return;
       if (r.data.onboarded === false) { router.push('/setup'); return; }
       setMe(r.data);
+      // Friend requests waiting for me, shown as a badge on the Friends button.
+      const ps = await myPeople();
+      setReqs(ps.filter((p) => p.status === 'pending' && p.requested_by !== data.user!.id).length);
     })();
   }, []));
 
@@ -82,6 +88,11 @@ function Trips() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ marginRight: 'auto' }}><Wordmark size={22} color={c.heroInk} /></View>
           <LangSwitch />
+          <Pressable onPress={() => router.push('/friends')} accessibilityRole="link" accessibilityLabel={reqs ? `${t('friends.open')}: ${t('friends.requests', { count: reqs })}` : t('friends.open')}
+            style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#ffffff40', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <TabGlyph name="crew" color={c.heroInk} accent={c.accent} size={20} />
+            {reqs > 0 && <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><T variant="label" style={{ color: c.accentInk, fontSize: 11, lineHeight: 14 }}>{reqs}</T></View>}
+          </Pressable>
           <Pressable onPress={() => router.push('/profile')} accessibilityRole="link" accessibilityLabel={t('profile.title')}
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
             {me && <Avatar id={me.id} name={me.display_name || '?'} size={40} ring="#ffffff60" url={me.avatar_url} />}
