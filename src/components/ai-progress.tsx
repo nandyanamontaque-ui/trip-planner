@@ -20,13 +20,19 @@ export function AiProgress({ p, fallback }: { p: Progress | null; fallback: stri
   const thought = p ? latestThought(p.thinking) : '';
   const names = p ? namesSoFar(p.text) : [];
   const writing = names.length > 0;
+  const searches = p?.searches ?? [];
+  const sites = p?.sites ?? [];
   return (
     <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: c.soft }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <ActivityIndicator color={c.mute} />
-        <T variant="bold" style={{ flex: 1 }}>{writing ? t('ai.writing') : thought ? t('ai.thinkingNow') : fallback}</T>
+        <T variant="bold" style={{ flex: 1 }}>{writing ? t('ai.writing') : searches.length ? t('ai.searching') : thought ? t('ai.thinkingNow') : fallback}</T>
         <T variant="small" style={{ color: c.mute }}>{secs}s</T>
       </View>
+      {searches.map((q, i) => (
+        <T key={i} variant="small" style={{ opacity: i === searches.length - 1 ? 1 : 0.7 }}>{i === searches.length - 1 ? '🔎' : '✓'} {q}</T>
+      ))}
+      {sites.length > 0 && <T variant="small" style={{ color: c.mute }}>{t('ai.lookedAt', { list: sites.slice(-8).join(', ') })}</T>}
       {!!thought && !writing && <T variant="small" style={{ color: c.mute, fontStyle: 'italic' }}>{thought}</T>}
       {writing && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

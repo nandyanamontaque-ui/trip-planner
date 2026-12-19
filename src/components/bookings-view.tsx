@@ -11,6 +11,7 @@ import { BOOKING_KINDS, type Booking, type BookingInput, type BookingKind } from
 
 import { Avatar } from './avatar';
 import { DateField } from './date-field';
+import { FindBookings } from './find-bookings';
 import { memberName } from './ideas-view';
 import { TimeField } from './time-field';
 import { Btn, Card, Field, IconBtn, T } from './ui';
@@ -68,6 +69,8 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
           <T variant="label">{noStay.length ? `🛏️ ${t('bookings.staysMissing', { list: noStay.map((l) => l.name).join(', ') })}` : `✓ ${t('bookings.staysOk')}`}</T>
         </View>
       )}
+
+      <FindBookings d={d} api={api} />
 
       {editing && !editing.id
         ? <BookingForm d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(b) => { api.saveBooking(b); setEditing(null); }} />

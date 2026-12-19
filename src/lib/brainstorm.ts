@@ -13,7 +13,7 @@ export type BrainstormInput = {
   from: string; where: string; notes: string; lang: string;
 };
 
-export type Progress = { thinking: string; text: string };
+export type Progress = { thinking: string; text: string; searches?: string[]; sites?: string[] };
 
 /** Calls one of our AI functions and reads its live progress stream. Throws an Error whose message is a short code (limit_free, limit, setup, busy, refused, failed). */
 async function streamAI<T>(fn: string, body: unknown, onProgress?: (p: Progress) => void): Promise<T> {
@@ -40,9 +40,11 @@ async function streamAI<T>(fn: string, body: unknown, onProgress?: (p: Progress)
     try { ev = JSON.parse(line); } catch { return; }
     if (ev.type === 'think') prog.thinking += ev.text;
     else if (ev.type === 'text') prog.text += ev.text;
+    else if (ev.type === 'search') prog.searches = [...(prog.searches ?? []), String(ev.q)];
+    else if (ev.type === 'sites') prog.sites = [...new Set([...(prog.sites ?? []), ...(ev.sites as string[])])];
     else if (ev.type === 'done') result = ev.data as T;
     else if (ev.type === 'error') error = ev.error;
-    if (ev.type === 'think' || ev.type === 'text') onProgress?.({ ...prog });
+    if (ev.type === 'think' || ev.type === 'text' || ev.type === 'search' || ev.type === 'sites') onProgress?.({ ...prog });
   };
   const reader = res.body?.getReader?.();
   if (reader) {
@@ -171,4 +173,31 @@ export async function saveBatch(ideas: TripIdea[]): Promise<SavedIdea[]> {
 
 export async function setStarred(id: string, starred: boolean) {
   await supabase.from('brainstorm_ideas').update({ starred }).eq('id', id);
+}
+
+export type BookOption = { title: string; provider: string; price_text: string; price_usd: number; details: string; why: string; url: string };
+export type BookResult = { summary: string; options: BookOption[] };
+export type BookInput = {
+  trip_id: string; kind: 'flight' | 'stay'; from: string; to: string; start: string; end: string;
+  round_trip: boolean; budget: string; notes: string; people: number; lang: string;
+};
+
+/** Premium: asks the AI to search the web for flights or stays. */
+export async function findBookings(input: BookInput, onProgress?: (p: Progress) => void): Promise<BookResult> {
+  const data = await streamAI<BookResult>('book-ai', input, onProgress);
+  return { summary: data?.summary ?? '', options: data?.options ?? [] };
+}
+
+/** Plain search links anyone can use, filled in with the trip's places and dates. */
+export function searchLinks(kind: 'flight' | 'stay', from: string, to: string, start: string, end: string, roundTrip: boolean, people: number) {
+  const e = encodeURIComponent;
+  if (kind === 'flight') {
+    const q = `Flights from ${from || 'my city'} to ${to}${start ? ` on ${start}` : ''}${roundTrip && end ? ` through ${end}` : ''}${people > 1 ? ` for ${people} adults` : ''}`;
+    return [{ name: 'Google Flights', url: `https://www.google.com/travel/flights?q=${e(q)}` }];
+  }
+  const dates = (a: string, b: string) => (start && end ? `${a}=${start}&${b}=${end}` : '');
+  return [
+    { name: 'Booking.com', url: `https://www.booking.com/searchresults.html?ss=${e(to)}&${dates('checkin', 'checkout')}&group_adults=${people}&no_rooms=1` },
+    { name: 'Airbnb', url: `https://www.airbnb.com/s/${e(to)}/homes?${dates('checkin', 'checkout')}&adults=${people}` },
+  ];
 }
