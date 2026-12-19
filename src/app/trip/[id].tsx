@@ -85,7 +85,7 @@ function TripInner({ id }: { id: string }) {
     <Screen header={
       <Hero photo={cover?.uri} credit={cover?.page ? (
         <Pressable onPress={() => Linking.openURL(cover.page!)} accessibilityRole="link">
-          <T variant="label" style={{ color: c.mute, fontSize: 10 }}>{t('trips.photoCredit')}</T>
+          <T variant="label" style={{ color: c.mute, fontSize: 10 }}>{cover.page.includes('pexels.com') ? t('trips.photoPexels') : t('trips.photoCredit')}</T>
         </Pressable>
       ) : undefined}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

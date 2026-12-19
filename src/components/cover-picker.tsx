@@ -48,6 +48,13 @@ async function searchCommons(q: string): Promise<Hit[]> {
     .map((i) => ({ thumb: (i.thumburl as string).replace(/\/\d+px-/, '/330px-'), full: i.thumburl as string, page: i.descriptionurl as string }));
 }
 
+/** Pexels first (modern travel photos), Wikimedia Commons if Pexels isn't set up or finds nothing. */
+async function findPhotos(q: string): Promise<Hit[]> {
+  const { data, error } = await supabase.functions.invoke('photos', { body: { q } }).catch(() => ({ data: null, error: true }));
+  const hits = !error && Array.isArray(data?.hits) ? (data.hits as Hit[]) : [];
+  return hits.length ? hits : searchCommons(q);
+}
+
 export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClose: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -61,13 +68,13 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
   const search = async (text = q) => {
     if (!text.trim()) return;
     setHits(null); setBusy(true);
-    setHits(await searchCommons(text.trim()));
+    setHits(await findPhotos(text.trim()));
     setBusy(false);
   };
   useEffect(() => {
     if (!start) return;
     let live = true;
-    searchCommons(start).then((h) => { if (live) { setHits(h); setBusy(false); } });
+    findPhotos(start).then((h) => { if (live) { setHits(h); setBusy(false); } });
     return () => { live = false; };
   }, [start]);
 
