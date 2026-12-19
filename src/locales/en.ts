@@ -151,6 +151,7 @@ const en = {
     addStop: 'Add stop', pinIdea: 'Pin idea', added: 'Added', after: '(after {{stop}})',
   },
   money: {
+    ratesBy: 'Rates by exchangerate-api.com, updated daily.',     converter: 'Local money', swap: 'Swap currencies', 
     total: 'Spent on this trip', tripCurrency: 'Trip currency', tripCurrencyHelp: 'Totals and balances show in this currency. Expenses can be in any currency.',
     yourShare: 'Your share', owedToYou: "You're owed", youOwe: 'You owe', square: "You're square",
     settleUp: 'Settle up', allSquare: "Everyone's square. Nice.", add: 'Add an expense',

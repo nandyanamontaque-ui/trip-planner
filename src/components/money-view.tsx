@@ -6,12 +6,13 @@ import { fonts } from '@/constants/theme';
 import { fmtDate, parseDay, today } from '@/lib/dates';
 import {
   balances, CATEGORIES, CATEGORY_ICON, CURRENCIES, decimals, fetchRates, fmtMoney, payLink, round, settlePlan, splitEven,
-  type Category, type Expense, type PayMethod,
+  currencyFor, type Category, type Expense, type PayMethod,
 } from '@/lib/money';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Avatar } from './avatar';
+import { legForDate } from './bookings-view';
 import { DateField } from './date-field';
 import { Btn, Card, Field, IconBtn, T } from './ui';
 
@@ -90,6 +91,8 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
           </View>
         )}
       </View>
+
+      <Converter d={d} />
 
       {/* Settle up */}
       {d.expenses.length > 0 && (
@@ -178,7 +181,11 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
   const initParts = init ? Object.fromEntries(d.shares.filter((s) => s.expense_id === init.id).map((s) => [s.user_id, s.amount])) : {};
   const [title, setTitle] = useState(init?.title ?? '');
   const [amount, setAmount] = useState(init ? String(init.amount) : '');
-  const [currency, setCurrency] = useState(init?.currency ?? tripCur);
+  const localCur = () => {
+    const legId = legForDate(d, today()) ?? legForDate(d, d.trip.start_date);
+    return currencyFor(d.legs.find((l) => l.id === legId)?.country_code) ?? tripCur;
+  };
+  const [currency, setCurrency] = useState(init?.currency ?? localCur());
   const [rate, setRate] = useState(init ? String(init.rate) : '1');
   const [rateAuto, setRateAuto] = useState(!init);
   const [category, setCategory] = useState<Category>(init?.category ?? 'food');
@@ -385,6 +392,63 @@ function PayHandles({ d, api, nudge }: { d: TripData; api: Api; nudge: boolean }
         }} />
         <Btn kind="ghost" title={t('ai.close')} onPress={() => setOpen(false)} />
       </View>
+    </Card>
+  );
+}
+
+/** Quick converter between the local money where your stops are and your trip currency. */
+function Converter({ d }: { d: TripData }) {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const tripCur = d.trip.currency ?? 'USD';
+  const locals = [...new Set(d.legs.map((l) => currencyFor(l.country_code)).filter((k): k is string => !!k && k !== tripCur))];
+  const [local, setLocal] = useState(locals[0] ?? '');
+  const [amt, setAmt] = useState('');
+  const [flip, setFlip] = useState(false);
+  const [rates, setRates] = useState<Record<string, number> | null>(null);
+  useEffect(() => { if (locals.length) fetchRates(tripCur).then(setRates); }, [tripCur, locals.length]);
+  if (!locals.length) return null;
+  const cur = locals.includes(local) ? local : locals[0];
+  const rate = rates?.[cur];
+  const from = flip ? tripCur : cur, to = flip ? cur : tripCur;
+  const n = parseAmount(amt);
+  const out = rate ? (flip ? n / rate : n * rate) : null;
+  const quick = (flip ? [10, 20, 50, 100] : [1, 5, 10, 50, 100].map((x) => x / (rate ?? 1))).map((x) => round(x, from));
+  const nice = (x: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, x))) - 1); return Math.round(x / p) * p; };
+  return (
+    <Card style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <T variant="bold" style={{ flex: 1 }}>💱 {t('money.converter')}</T>
+        {locals.length > 1 && locals.map((k) => (
+          <Pressable key={k} onPress={() => setLocal(k)} accessibilityRole="button" accessibilityState={{ selected: k === cur }}
+            style={{ borderRadius: 14, paddingHorizontal: 10, minHeight: 30, justifyContent: 'center', backgroundColor: k === cur ? c.hero : c.soft }}>
+            <T variant="label" style={{ color: k === cur ? c.heroInk : c.ink }}>{k}</T>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Field value={amt} onChangeText={setAmt} placeholder="0" keyboardType="decimal-pad" accessibilityLabel={`${t('money.amount')} ${from}`}
+          style={{ flex: 1, minWidth: 0, fontSize: 20, fontFamily: fonts.bodyBold }} />
+        <T variant="bold" style={{ width: 40 }}>{from}</T>
+        <IconBtn glyph="⇄" label={t('money.swap')} onPress={() => setFlip(!flip)} />
+      </View>
+      <T style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 32 }}>
+        {out == null ? t('common.loading') : `≈ ${fmtMoney(out, to, i18n.language)}`}
+      </T>
+      {rate && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {quick.map((q) => {
+            const v = flip ? q : nice(q);
+            return (
+              <Pressable key={v} onPress={() => setAmt(String(v))} accessibilityRole="button"
+                style={{ borderRadius: 14, paddingHorizontal: 10, minHeight: 30, justifyContent: 'center', backgroundColor: c.soft }}>
+                <T variant="label">{fmtMoney(v, from, i18n.language)} = {fmtMoney(flip ? v / rate : v * rate, to, i18n.language)}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      <T variant="label" style={{ color: c.mute }}>{t('money.ratesBy')}</T>
     </Card>
   );
 }

@@ -105,3 +105,19 @@ export function fetchRates(tripCur: string): Promise<Record<string, number> | nu
   }
   return rateCache.get(tripCur)!;
 }
+
+/** Local currency by country (ISO 3166 alpha-2, lowercase). Covers the usual travel spots; others fall back to the trip currency. */
+const COUNTRY_CURRENCY: Record<string, string> = {
+  us: 'USD', pr: 'USD', ec: 'USD', sv: 'USD', pa: 'USD', ca: 'CAD', mx: 'MXN', gt: 'GTQ', bz: 'BZD', hn: 'HNL', ni: 'NIO', cr: 'CRC',
+  cu: 'CUP', do: 'DOP', jm: 'JMD', bs: 'BSD', bb: 'BBD', tt: 'TTD', ht: 'HTG', aw: 'AWG', cw: 'ANG',
+  co: 'COP', ve: 'VES', pe: 'PEN', bo: 'BOB', cl: 'CLP', ar: 'ARS', uy: 'UYU', py: 'PYG', br: 'BRL',
+  gb: 'GBP', ie: 'EUR', fr: 'EUR', es: 'EUR', pt: 'EUR', it: 'EUR', de: 'EUR', nl: 'EUR', be: 'EUR', lu: 'EUR', at: 'EUR', gr: 'EUR',
+  fi: 'EUR', ee: 'EUR', lv: 'EUR', lt: 'EUR', sk: 'EUR', si: 'EUR', hr: 'EUR', mt: 'EUR', cy: 'EUR', mc: 'EUR', me: 'EUR', ad: 'EUR', va: 'EUR', sm: 'EUR',
+  ch: 'CHF', li: 'CHF', no: 'NOK', se: 'SEK', dk: 'DKK', is: 'ISK', pl: 'PLN', cz: 'CZK', hu: 'HUF', ro: 'RON', bg: 'BGN', rs: 'RSD',
+  al: 'ALL', ba: 'BAM', mk: 'MKD', tr: 'TRY', ua: 'UAH', ge: 'GEL', am: 'AMD',
+  ma: 'MAD', eg: 'EGP', tn: 'TND', za: 'ZAR', ke: 'KES', tz: 'TZS', ng: 'NGN', gh: 'GHS', sn: 'XOF', rw: 'RWF', ug: 'UGX', na: 'NAD', bw: 'BWP', mu: 'MUR',
+  ae: 'AED', sa: 'SAR', qa: 'QAR', om: 'OMR', jo: 'JOD', il: 'ILS', lb: 'LBP', in: 'INR', lk: 'LKR', np: 'NPR', mv: 'MVR',
+  th: 'THB', vn: 'VND', kh: 'KHR', la: 'LAK', my: 'MYR', sg: 'SGD', id: 'IDR', ph: 'PHP', jp: 'JPY', kr: 'KRW', cn: 'CNY', hk: 'HKD', tw: 'TWD', mo: 'MOP',
+  au: 'AUD', nz: 'NZD', fj: 'FJD', pf: 'XPF',
+};
+export const currencyFor = (countryCode: string | null | undefined) => (countryCode ? COUNTRY_CURRENCY[countryCode.toLowerCase()] ?? null : null);
