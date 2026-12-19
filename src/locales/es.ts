@@ -107,6 +107,8 @@ const es: Dict = {
     nights_one: '{{count}} noche', nights_other: '{{count}} noches', checkIn: 'Entrada: {{t}}', checkOut: 'Salida: {{t}}',
   },
   route: { dayRange: 'Día {{a}} al día {{b}}', google: 'Google', realRoad: 'Google dice {{time}} por carretera, {{km}} km.', realTransit: 'Google dice {{time}} en transporte público.', busNote: 'Los buses suelen tardar un poco más, así que sumamos tiempo.', noRoute: 'Google no encontró ruta por carretera, así que es un cálculo aproximado.', 
+    addStopNote: 'Agrega una nota para esta parada', stopNote: 'Nota para {{place}}', stopNotePh: 'ej. Check-in del hostal después de las 3pm. Pide el cuarto de la terraza. Solo efectivo en el mercado.',
+    addTravelNote: 'Agrega una nota del trayecto', travelNote: 'Nota de {{from}} a {{to}}', travelNotePh: 'ej. Compra los boletos del bus en la terminal el día antes. Siéntate a la izquierda por la vista.',
     help: 'Las paradas van en el orden en que las visitas. Las fechas siguen ese orden, y los tiempos de viaje son estimaciones que puedes cambiar.',
     addStop: 'Agregar parada', addStopPh: 'Busca una ciudad o lugar, como Oaxaca',
     nights: 'Noches', drag: 'Arrastra para reordenar', moveUp: 'Subir', moveDown: 'Bajar', remove: 'Quitar parada', removeSure: 'Toca de nuevo para quitar',

@@ -110,7 +110,7 @@ export function useTrip(id: string) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
-    const ch = supabase.channel(`trip:${id}`);
+    const ch = supabase.channel(`trip:${id}:${Math.random().toString(36).slice(2, 8)}`);
     for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails', 'day_notes', 'packing_items', 'trip_guests', 'trip_todos']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
     }
@@ -228,6 +228,9 @@ export function useTrip(id: string) {
         ids.splice(at < 0 ? ids.length : at, 0, r.data.id);
         return supabase.rpc('reorder_legs', { p_trip: id, p_ids: ids });
       }),
+    setLegNote: (legId: string, body: string) =>
+      run((d) => ({ ...d, legs: d.legs.map((l) => (l.id === legId ? { ...l, note: body || null } : l)) }),
+        () => supabase.from('legs').update({ note: body ? body.slice(0, 2000) : null }).eq('id', legId)),
     setNights: (legId: string, nights: number) =>
       run((d) => ({ ...d, legs: d.legs.map((l) => (l.id === legId ? { ...l, nights } : l)) }),
         () => supabase.from('legs').update({ nights }).eq('id', legId)),
@@ -255,8 +258,9 @@ export function useTrip(id: string) {
     setPlaceDay: (placeId: string, day_index: number | null) =>
       run((d) => ({ ...d, places: d.places.map((p) => (p.id === placeId ? { ...p, day_index } : p)) }),
         () => supabase.from('places').update({ day_index }).eq('id', placeId)),
-    setSegment: (from: string, to: string, patch: { mode?: Mode; hours?: number | null }, current: { mode: Mode; hours: number | null }) => {
-      const next = { trip_id: id, from_leg: from, to_leg: to, mode: patch.mode ?? current.mode, hours: patch.hours !== undefined ? patch.hours : current.hours };
+    setSegment: (from: string, to: string, patch: { mode?: Mode; hours?: number | null; note?: string | null }, current: { mode: Mode; hours: number | null; note?: string | null }) => {
+      const note = patch.note !== undefined ? patch.note : current.note ?? null;
+      const next = { trip_id: id, from_leg: from, to_leg: to, mode: patch.mode ?? current.mode, hours: patch.hours !== undefined ? patch.hours : current.hours, note: note ? note.slice(0, 2000) : null };
       return run((d) => {
         const rest = d.segments.filter((s) => !(s.from_leg === from && s.to_leg === to));
         return { ...d, segments: [...rest, { id: 'tmp', ...next } as Segment] };

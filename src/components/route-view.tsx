@@ -13,6 +13,7 @@ import { useColors } from '@/lib/theme';
 import type { useTrip, TripData } from '@/lib/trip-data';
 import { MODES, type Leg, type Mode } from '@/lib/types';
 
+import { NoteBox } from './note-box';
 import { PlaceSearch } from './place-search';
 import { Btn, Card, Chip, Field, IconBtn, T } from './ui';
 
@@ -147,6 +148,8 @@ function LegCard({ leg, i, n, d, api, dates, handle, dragging }: { leg: Leg; i: 
           </View>
         ))}
         <PlaceSearch placeholder={t('route.addPlacePh')} buttonLabel="+" near={near} onPick={(g) => api.addPlace(leg.id, g)} />
+        <NoteBox text={leg.note ?? ''} onSave={(body) => api.setLegNote(leg.id, body)}
+          addLabel={t('route.addStopNote')} placeholder={t('route.stopNotePh')} label={t('route.stopNote', { place: leg.name })} />
       </View>
     </Card>
   );
@@ -181,7 +184,7 @@ function TravelRow({ a, b, d, api }: { a: Leg; b: Leg; d: TripData; api: Api }) 
   const nf = new Intl.NumberFormat(i18n.language === 'es' ? 'es' : 'en-US', { maximumFractionDigits: 1 });
   const [text, setText] = useState(hours != null ? String(hours) : '');
   useEffect(() => { setText(hours != null ? String(hours) : ''); }, [hours]);
-  const cur = { mode, hours: seg?.hours ?? null };
+  const cur = { mode, hours: seg?.hours ?? null, note: seg?.note ?? null };
 
   const commit = () => {
     const v = parseFloat(text.replace(',', '.'));
@@ -218,6 +221,8 @@ function TravelRow({ a, b, d, api }: { a: Leg; b: Leg; d: TripData; api: Api }) 
         </T>
       )}
       {real === null && gMode && <T variant="small" style={{ color: c.mute }}>{t('route.noRoute')}</T>}
+      <NoteBox text={seg?.note ?? ''} onSave={(body) => api.setSegment(a.id, b.id, { note: body || null }, cur)}
+        addLabel={t('route.addTravelNote')} placeholder={t('route.travelNotePh')} label={t('route.travelNote', { from: a.name, to: b.name })} />
     </View>
   );
 }

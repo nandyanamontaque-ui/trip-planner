@@ -4,13 +4,13 @@ export const MODES: Mode[] = ['flight', 'bus', 'car', 'train', 'ferry'];
 export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; inbox_code?: string; budget?: number | null; budget_split?: Record<string, number> | null; dates_set?: boolean; cover_url?: string | null; cover_credit?: string | null; rough_month?: string | null; created_by: string; created_at: string };
 export type Leg = {
   id: string; trip_id: string; position: number; name: string; country: string | null; country_code?: string | null;
-  lat: number | null; lon: number | null; nights: number;
+  lat: number | null; lon: number | null; nights: number; note?: string | null;
 };
 export type Place = {
   id: string; trip_id: string; leg_id: string; name: string; note: string | null;
   lat: number | null; lon: number | null; day_index: number | null; position: number;
 } & PlaceInfo;
-export type Segment = { id: string; trip_id: string; from_leg: string; to_leg: string; mode: Mode; hours: number | null };
+export type Segment = { id: string; trip_id: string; from_leg: string; to_leg: string; mode: Mode; hours: number | null; note?: string | null };
 export type GeoResult = {
   name: string; country: string | null; country_code: string | null; lat: number; lon: number; label: string;
   // From Google, when it's set up.

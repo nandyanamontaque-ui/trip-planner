@@ -13,9 +13,10 @@ import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import type { Leg, Place } from '@/lib/types';
 
+import { NoteBox } from './note-box';
 import { fmtTime, KIND_ICON } from './bookings-view';
 import { PlaceSearch } from './place-search';
-import { Btn, Card, Chip, Field, T } from './ui';
+import { Card, Chip, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
 
@@ -60,7 +61,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
               <View style={{ marginLeft: 'auto' }}><Chip color={leg ? legColor(d.legs, leg.id) : null} text={leg?.name ?? t('days.noStop')} /></View>
             </View>
             {travel && <T variant="small" style={{ color: c.mute }}>{t('days.travel', { from: travel.name, to: leg.name })}</T>}
-            <DayNote text={d.notes[k] ?? ''} onSave={(body) => api.saveDayNote(k, body)} />
+            <NoteBox text={d.notes[k] ?? ''} onSave={(body) => api.saveDayNote(k, body)} addLabel={t('days.addNote')} placeholder={t('days.notePh')} label={t('days.note')} />
             {(() => {
               const pace = dayPace(items.length, travel ? hopHours(d, li) : null);
               return pace && (
@@ -126,7 +127,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
               {d.trip.dates_set !== false && <T variant="label" style={{ color: c.mute }}>{fmtDate(addDays(start, k), i18n.language, long)}</T>}
               <View style={{ marginLeft: 'auto' }}><Chip color={null} text={`🧳 ${t('days.departure')}`} /></View>
             </View>
-            <DayNote text={d.notes[k] ?? ''} onSave={(body) => api.saveDayNote(k, body)} />
+            <NoteBox text={d.notes[k] ?? ''} onSave={(body) => api.saveDayNote(k, body)} addLabel={t('days.addNote')} placeholder={t('days.notePh')} label={t('days.note')} />
             {books.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.departureEmpty')}</T> : books.map(({ b, time, text }, j) => (
               <View key={`${b.id}-${j}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', borderLeftWidth: 3, borderLeftColor: c.accent, paddingLeft: 10, paddingVertical: 4 }}>
                 <T>{KIND_ICON[b.kind]}</T>
@@ -204,40 +205,6 @@ function DayWeatherChip({ leg, first, last, day }: { leg: Leg; first: string; la
     <T variant="label" style={{ color: c.mute }}>
       {weatherIcon(w.code)} {w.hi}° / {w.lo}°{w.rain != null && w.rain >= 40 ? ` · 💧${w.rain}%` : ''}
     </T>
-  );
-}
-
-/** Shared notes for the day: train times, meeting spots, reminders for the crew. */
-function DayNote({ text, onSave }: { text: string; onSave: (body: string) => void }) {
-  const { t } = useTranslation();
-  const c = useColors();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(text);
-  if (editing) {
-    return (
-      <View style={{ gap: 6 }}>
-        <Field value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('days.notePh')} accessibilityLabel={t('days.note')}
-          style={{ minHeight: 80, textAlignVertical: 'top' }} autoFocus />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Btn small title={t('common.save')} onPress={() => { onSave(draft.trim()); setEditing(false); }} />
-          <Btn small kind="ghost" title={t('common.cancel')} onPress={() => { setDraft(text); setEditing(false); }} />
-        </View>
-      </View>
-    );
-  }
-  if (!text) {
-    return (
-      <Pressable onPress={() => { setDraft(''); setEditing(true); }} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-        <T variant="label" style={{ color: c.mute }}>📝 {t('days.addNote')}</T>
-      </Pressable>
-    );
-  }
-  return (
-    <Pressable onPress={() => { setDraft(text); setEditing(true); }} accessibilityRole="button" accessibilityHint={t('days.editNote')}
-      style={{ backgroundColor: c.soft, borderRadius: 10, padding: 10, flexDirection: 'row', gap: 8 }}>
-      <T>📝</T>
-      <T variant="small" style={{ flex: 1, lineHeight: 20 }}>{text}</T>
-    </Pressable>
   );
 }
 

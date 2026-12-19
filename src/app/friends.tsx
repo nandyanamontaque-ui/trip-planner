@@ -33,7 +33,7 @@ export default function FriendsScreen() {
     if (!me) return;
     load();
     supabase.from('profiles').select('username').eq('id', me).maybeSingle().then(({ data }) => setMyName(data?.username ?? null));
-    const ch = supabase.channel(`friends:${me}`)
+    const ch = supabase.channel(`friends:${me}:${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, load).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [me, ready, session, load]);
