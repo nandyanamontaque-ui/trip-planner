@@ -65,10 +65,10 @@ function NavLink({ to, label }: { to: '/features' | '/pricing'; label: string })
 /** Every feature, grouped. Add new ones here as they ship. */
 const GROUPS: { key: string; icon: TabIcon; items: { key: string; premium?: boolean }[] }[] = [
   { key: 'plan', icon: 'route', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }, { key: 'pace' }, { key: 'weather' }] },
-  { key: 'together', icon: 'crew', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'live' }, { key: 'caption' }, { key: 'comfort' }] },
+  { key: 'together', icon: 'crew', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'bucket' }, { key: 'live' }, { key: 'caption' }, { key: 'comfort' }] },
   { key: 'money', icon: 'money', items: [{ key: 'split' }, { key: 'currency' }, { key: 'settle' }, { key: 'cash' }, { key: 'converter' }, { key: 'receipt' }, { key: 'tips' }] },
-  { key: 'bookings', icon: 'bookings', items: [{ key: 'bookings' }, { key: 'email' }, { key: 'packList' }, { key: 'docs' }, { key: 'status' }] },
-  { key: 'ai', icon: 'spark', items: [{ key: 'brainstorm' }, { key: 'ask' }, { key: 'budget', premium: true }, { key: 'find', premium: true }] },
+  { key: 'bookings', icon: 'bookings', items: [{ key: 'bookings' }, { key: 'email' }, { key: 'packList' }, { key: 'docs' }, { key: 'reminders' }, { key: 'status' }] },
+  { key: 'ai', icon: 'spark', items: [{ key: 'brainstorm' }, { key: 'ask' }, { key: 'budget', premium: true }, { key: 'find', premium: true }, { key: 'cover', premium: true }] },
   { key: 'after', icon: 'recap', items: [{ key: 'recap' }] },
 ];
 
@@ -128,8 +128,8 @@ export function PricingPage() {
   };
   const plans = [
     { key: 'free', price: '$0', per: t('pages.forever'), alt: '', perks: ['free1', 'free2', 'free3', 'free4', 'free5'], hot: false },
-    { key: 'premium', price: PRICES.month, per: t('premium.perMonth'), alt: t('pages.premiumAlt', { year: PRICES.year, pass: PRICES.pass }), perks: ['prem1', 'prem2', 'prem3', 'prem4', 'prem5'], hot: true },
-    { key: 'plus', price: PLUS.month, per: t('premium.perMonth'), alt: t('pages.plusAlt', { year: PLUS.year }), perks: ['plus1', 'plus5', 'plus2', 'plus3', 'plus4', 'plus6', 'plus7'], hot: false },
+    { key: 'premium', price: PRICES.month, per: t('premium.perMonth'), alt: t('pages.premiumAlt', { year: PRICES.year, pass: PRICES.pass }), perks: ['prem1', 'prem2', 'prem3', 'prem6', 'prem4', 'prem5'], hot: true },
+    { key: 'plus', price: PLUS.month, per: t('premium.perMonth'), alt: t('pages.plusAlt', { year: PLUS.year }), perks: ['plus1', 'plus5', 'plus2', 'plus8', 'plus3', 'plus4', 'plus6', 'plus7'], hot: false },
   ];
   return (
     <Shell title={t('pages.pricingTitle')} sub={t('pages.pricingSub')}>

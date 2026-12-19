@@ -26,7 +26,7 @@ export function PremiumCard({ isPremium }: { isPremium: boolean }) {
     if (k && canPay(k) && me.user) Linking.openURL(payUrl(PAY_LINKS[k], me.user));
     else setAsked(true);
   };
-  const perks = ['ai', 'book', 'ask', 'later'] as const;
+  const perks = ['ai', 'book', 'cover', 'ask', 'later'] as const;
   const plans: { k: PlanKey; price: string; sub: string; tag?: string }[] = [
     { k: 'year', price: PRICES.year, sub: t('premium.perYear'), tag: t('premium.save') },
     { k: 'month', price: PRICES.month, sub: t('premium.perMonth') },
