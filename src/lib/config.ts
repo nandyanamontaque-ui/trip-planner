@@ -18,6 +18,6 @@ export const INBOX_DOMAIN = 'trips.getsendera.com';
 // Public links for supporting Sendera. Leave empty to hide the buttons.
 // TIP_URL: a Ko-fi or Buy Me a Coffee page. FOUNDING_URL: a Stripe Payment Link for the Founding member pre-sale.
 // Both stay hidden in the iPhone app, where Apple requires its own payments for this.
-export const TIP_URL = '';
-export const FOUNDING_URL = '';
+export const TIP_URL = 'https://ko-fi.com/sendera';
+export const FOUNDING_URL = 'https://buy.stripe.com/28E3cvfjN6zm8qxcwb6Vq00';
 export const FOUNDING = { price: '$19.99', normal: '$29.99', spots: 100 };

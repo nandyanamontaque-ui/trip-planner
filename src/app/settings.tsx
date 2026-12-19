@@ -27,6 +27,7 @@ export default function Settings() {
   const [saved, setSaved] = useState<string | null>(null);
   const [del, setDel] = useState<'idle' | 'ask' | 'busy' | 'err'>('idle');
   const [typed, setTyped] = useState('');
+  const [founder, setFounder] = useState(false);
 
   const mail = (subject: string, body: string) => {
     const q = [subject && `subject=${encodeURIComponent(subject)}`, body && `body=${encodeURIComponent(body)}`].filter(Boolean).join('&');
@@ -41,6 +42,8 @@ export default function Settings() {
       const r = await supabase.from('profiles').select('display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_applecash,pay_cash').eq('id', data.user.id).maybeSingle();
       setP((r.data as Profile) ?? { display_name: '', pay_venmo: null, pay_cashapp: null, pay_paypal: null, pay_zelle: null, pay_cash: false });
       setAllow(await getAllowance());
+      const f = await supabase.from('entitlements').select('founder').maybeSingle();
+      setFounder(!!(f.data as { founder?: boolean } | null)?.founder);
     })();
   }, []);
 
@@ -125,6 +128,11 @@ export default function Settings() {
               <T variant="small" style={{ color: c.mute, paddingHorizontal: 4 }}>
                 {allow.plan !== 'free' ? t('settings.aiPremium', { n: allow.left, of: allow.limit }) : t('settings.aiFree', { n: allow.left, of: allow.limit })}
               </T>
+            )}
+            {founder && (
+              <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#f5df8a', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+                <T variant="bold" style={{ color: '#16324a' }}>{'★ ' + t('support.badge')}</T>
+              </View>
             )}
             <PremiumCard isPremium={!!allow && allow.plan !== 'free'} />
             <PremiumLink />

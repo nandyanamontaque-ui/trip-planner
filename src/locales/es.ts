@@ -358,7 +358,7 @@ const es: Dict = {
     foundT: 'Miembros fundadores', foundSub: 'Sé una de las primeras {{spots}} personas en apoyar a Sendera. Recibes un año completo de Premium por {{price}} (normalmente {{normal}}) y ayudas a pagar los servidores y la IA mientras la app es nueva.',
     firstYear: 'primer año', f1: 'Un año completo de Premium cuando abran los pagos', f2: 'Precio de lanzamiento fijo en tu primer año', f3: 'Insignia de miembro fundador en la app', f4: 'Acceso anticipado a funciones nuevas',
     howWorks: 'Pagas ahora con Stripe. Usa el mismo correo de tu cuenta de Sendera y activamos Premium en esa cuenta en cuanto Premium esté disponible. ¿Cambiaste de opinión antes del lanzamiento? Escríbenos y te devolvemos todo.',
-    foundGo: 'Hazte miembro fundador, {{price}}', foundSoon: 'Muy pronto.',
+    foundGo: 'Hazte miembro fundador, {{price}}', badge: 'Miembro fundador', foundSoon: 'Muy pronto.',
   },
   common: { cancel: 'Cancelar', save: 'Guardar', back: 'Atrás', error: 'Algo salió mal. Intenta de nuevo.', loading: 'Cargando…', delete: 'Borrar' },
 };

@@ -355,7 +355,7 @@ const en = {
     foundT: 'Founding members', foundSub: 'Be one of the first {{spots}} people to back Sendera. You get a full year of Premium for {{price}} (normally {{normal}}), and you help pay for the servers and AI while the app is new.',
     firstYear: 'first year', f1: 'A full year of Premium once payments go live', f2: 'Locked-in launch price for your first year', f3: 'A Founding member badge in the app', f4: 'Early access to new features',
     howWorks: 'You pay now through Stripe. Use the same email as your Sendera account, and we turn on Premium for that account as soon as Premium launches. Changed your mind before it launches? Email us for a full refund.',
-    foundGo: 'Become a Founding member, {{price}}', foundSoon: 'Opening soon.',
+    foundGo: 'Become a Founding member, {{price}}', foundSoon: 'Opening soon.', badge: 'Founding member',
   },
   common: { cancel: 'Cancel', save: 'Save', back: 'Back', error: 'Something went wrong. Try again.', loading: 'Loading…', delete: 'Delete' },
 };
