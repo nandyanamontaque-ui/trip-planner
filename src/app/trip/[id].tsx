@@ -136,7 +136,7 @@ function TripInner({ id }: { id: string }) {
       {tab === 'ideas' && <IdeasView d={d} api={trip} />}
       {tab === 'bookings' && <BookingsView d={d} api={trip} />}
       {tab === 'money' && <MoneyView d={d} api={trip} />}
-      {tab === 'map' && <MapView d={d} />}
+      {tab === 'map' && <MapView d={d} api={trip} />}
       <View style={{ marginTop: 40, alignItems: 'flex-start', display: d.trip.created_by === d.me ? 'flex' : 'none' }}>
         <Btn kind={arm ? 'danger' : 'quiet'} small title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
       </View>

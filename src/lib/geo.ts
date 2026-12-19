@@ -46,3 +46,10 @@ export async function searchPlaces(q: string, lang: string, near?: { lat: number
     };
   });
 }
+
+/** Best guess for where a named spot is, near a stop. Null when nothing close turns up. */
+export async function locateNear(name: string, near: { lat: number; lon: number }, lang: string, maxKm = 80): Promise<{ lat: number; lon: number } | null> {
+  const rows = await searchPlaces(name, lang, near);
+  const hit = rows.find((r) => km(near.lat, near.lon, r.lat, r.lon) <= maxKm);
+  return hit ? { lat: hit.lat, lon: hit.lon } : null;
+}

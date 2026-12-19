@@ -35,7 +35,7 @@ const es: Dict = {
     approve: 'Aprobar', decline: 'Rechazar', onTrip: 'En este viaje', remove: 'Quitar', removeSure: 'Toca de nuevo para quitar',
   },
   join: { title: 'Uniéndote al viaje…', bad: 'Ese enlace de invitación no funciona. Pide uno nuevo.', pending: 'Le pedimos al organizador que te deje entrar. El viaje aparecerá en tu lista cuando te apruebe.', closed: 'Este viaje no está aceptando gente nueva ahora. Pídele al organizador que active el enlace.', signInFirst: 'Inicia sesión o crea una cuenta para unirte al viaje.' },
-  ideas: {
+  ideas: { whereIs: '¿Es alguno de estos? Toca para ponerlo en el mapa (opcional).', 
     helpSolo: 'Tu lista de deseos para este viaje. Guarda todo lo que quieras hacer y agrega lo mejor al plan.',
     helpDuo: 'Los dos agregan ideas y votan. Cuando ambos votan por algo, aparece como coincidencia.', both: 'Los dos lo quieren',
     help: 'Todos agregan ideas y votan. Cada quien marca hasta 3 imprescindibles, y turnos justos revisa que todos tengan uno en el plan.',
@@ -77,7 +77,7 @@ const es: Dict = {
     pickDay: 'Asignar a un día', unplanned: 'Lugares sin día', none: 'Todos los lugares tienen día.',
     clear: 'Quitar de este día',
   },
-  map: { nativeSoon: 'Por ahora el mapa está en la versión web. Llegará a la app de iPhone más adelante.', noCoords: 'Agrega paradas desde la búsqueda para verlas en el mapa.' },
+  map: { wholeTrip: 'Todo el viaje', showIdeas_one: 'Ver ideas ({{count}})', showIdeas_other: 'Ver ideas ({{count}})', legendIdea: 'Idea, aún no está en el plan', addToDay: 'Agregar al día {{n}}', addToPlan: 'Agregar al plan', pickDay: 'Elige un día arriba para agregarla ahí.', ideaNotPlanned: 'Idea, aún no está en el plan', votes_one: '{{count}} voto', votes_other: '{{count}} votos', dayEmpty: 'Nada planeado este día todavía. Toca un pin de idea para agregarlo.', noSpot: 'aún sin lugar en el mapa', locating: 'Buscando las ideas en el mapa…',  nativeSoon: 'Por ahora el mapa está en la versión web. Llegará a la app de iPhone más adelante.', noCoords: 'Agrega paradas desde la búsqueda para verlas en el mapa.' },
   legal: {
     privacy: 'Privacidad', terms: 'Términos', updated: 'Última actualización: 19 de diciembre de 2026. {{app}} está en pruebas, así que esta página crecerá con la app.',
     privacyBody: [

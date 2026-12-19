@@ -128,9 +128,9 @@ export function useTrip(id: string) {
         return { ...d, segments: [...rest, { id: 'tmp', ...next } as Segment] };
       }, () => supabase.from('segments').upsert(next, { onConflict: 'from_leg,to_leg' }));
     },
-    addIdea: (idea: { title: string; leg_id: string | null; note: string; link: string }) =>
+    addIdea: (idea: { title: string; leg_id: string | null; note: string; link: string; lat?: number | null; lon?: number | null }) =>
       run(null, async () => {
-        const r = await supabase.from('ideas').insert({ trip_id: id, ...idea, note: idea.note || null, link: idea.link || null }).select('id').single();
+        const r = await supabase.from('ideas').insert({ trip_id: id, ...idea, note: idea.note || null, link: idea.link || null, geo_tried: idea.lat != null }).select('id').single();
         if (r.error) return r;
         return supabase.from('idea_votes').insert({ idea_id: r.data.id, trip_id: id });
       }),
@@ -162,10 +162,33 @@ export function useTrip(id: string) {
         if (idea.place_id) return supabase.from('places').delete().eq('id', idea.place_id);
         if (!idea.leg_id) return { error: null };
         const position = (data?.places.filter((p) => p.leg_id === idea.leg_id).at(-1)?.position ?? -1) + 1;
-        const r = await supabase.from('places').insert({ trip_id: id, leg_id: idea.leg_id, name: idea.title, note: idea.note, position }).select('id').single();
+        const r = await supabase.from('places').insert({ trip_id: id, leg_id: idea.leg_id, name: idea.title, note: idea.note, position, lat: idea.lat ?? null, lon: idea.lon ?? null }).select('id').single();
         if (r.error) return r;
         return supabase.from('ideas').update({ place_id: r.data.id }).eq('id', idea.id);
       }),
+    /** Puts an idea straight onto a day of a stop (from the map). */
+    planIdeaOn: (idea: Idea, legId: string, dayIndex: number) =>
+      run(null, async () => {
+        if (idea.place_id) return supabase.from('places').update({ leg_id: legId, day_index: dayIndex }).eq('id', idea.place_id);
+        const position = (data?.places.filter((p) => p.leg_id === legId).at(-1)?.position ?? -1) + 1;
+        const r = await supabase.from('places').insert({ trip_id: id, leg_id: legId, name: idea.title, note: idea.note, position, day_index: dayIndex, lat: idea.lat ?? null, lon: idea.lon ?? null }).select('id').single();
+        if (r.error) return r;
+        return supabase.from('ideas').update({ place_id: r.data.id, leg_id: idea.leg_id ?? legId }).eq('id', idea.id);
+      }),
+    /** Saves where an idea is (or that we looked and found nothing). Copies it to its plan entry too. */
+    setIdeaGeo: (idea: Idea, g: { lat: number; lon: number } | null) =>
+      run((d) => ({
+        ...d,
+        ideas: d.ideas.map((x) => (x.id === idea.id ? { ...x, geo_tried: true, lat: g?.lat ?? x.lat, lon: g?.lon ?? x.lon } : x)),
+        places: g ? d.places.map((p) => (p.id === idea.place_id && p.lat == null ? { ...p, lat: g.lat, lon: g.lon } : p)) : d.places,
+      }), async () => {
+        const r = await supabase.from('ideas').update(g ? { lat: g.lat, lon: g.lon, geo_tried: true } : { geo_tried: true }).eq('id', idea.id);
+        if (r.error || !g || !idea.place_id) return r;
+        return supabase.from('places').update({ lat: g.lat, lon: g.lon }).eq('id', idea.place_id).is('lat', null);
+      }),
+    setPlaceGeo: (placeId: string, g: { lat: number; lon: number }) =>
+      run((d) => ({ ...d, places: d.places.map((p) => (p.id === placeId ? { ...p, lat: g.lat, lon: g.lon } : p)) }),
+        () => supabase.from('places').update({ lat: g.lat, lon: g.lon }).eq('id', placeId)),
     setPartySize: (n: number) => {
       const party_size = Math.max(1, Math.min(200, Math.round(n)));
       return run((d) => ({ ...d, trip: { ...d.trip, party_size } }), () => supabase.from('trips').update({ party_size }).eq('id', id));

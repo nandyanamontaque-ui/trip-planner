@@ -32,7 +32,7 @@ const en = {
     approve: 'Approve', decline: 'Decline', onTrip: 'On this trip', remove: 'Remove', removeSure: 'Tap again to remove',
   },
   join: { title: 'Joining the trip…', bad: "That invite link doesn't work. Ask for a new one.", pending: "We asked the planner to let you in. The trip shows up in your list once they approve.", closed: "This trip isn't taking new people right now. Ask the planner to turn the link back on.", signInFirst: 'Sign in or create an account to join the trip.' },
-  ideas: {
+  ideas: { whereIs: 'Is it one of these? Tap to put it on the map (optional).', 
     helpSolo: 'Your wishlist for this trip. Save everything you want to do, then add the best ones to the plan.',
     helpDuo: 'You both pin ideas and vote. When you both vote for something, it shows as a match.', both: 'You both want this',
     help: 'Everyone pins ideas and votes. Star up to 3 must-dos each, and fair picks checks that everyone gets one into the plan.',
@@ -74,7 +74,7 @@ const en = {
     pickDay: 'Put on a day', unplanned: 'Places not on a day yet', none: 'Every place is on a day.',
     clear: 'Take off this day',
   },
-  map: { nativeSoon: 'The map is on the web version for now. It comes to the iPhone app later.', noCoords: 'Add stops from search so they show up on the map.' },
+  map: { wholeTrip: 'Whole trip', showIdeas_one: 'Show ideas ({{count}})', showIdeas_other: 'Show ideas ({{count}})', legendIdea: 'Idea, not in the plan yet', addToDay: 'Add to Day {{n}}', addToPlan: 'Add to the plan', pickDay: 'Pick a day above to add it there.', ideaNotPlanned: 'Idea, not in the plan yet', votes_one: '{{count}} vote', votes_other: '{{count}} votes', dayEmpty: 'Nothing planned this day yet. Tap a hollow idea pin to add it.', noSpot: 'no spot on the map yet', locating: 'Finding ideas on the map…',  nativeSoon: 'The map is on the web version for now. It comes to the iPhone app later.', noCoords: 'Add stops from search so they show up on the map.' },
   legal: {
     privacy: 'Privacy', terms: 'Terms', updated: 'Last updated December 19, 2026. {{app}} is in early testing, so this page will grow as the app does.',
     privacyBody: [

@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
+import { km, searchPlaces } from '@/lib/geo';
 import { partyMode, partySize } from '@/lib/party';
 import { legColor } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
-import type { Idea } from '@/lib/types';
+import type { GeoResult, Idea } from '@/lib/types';
 
 import { Avatar } from './avatar';
 import { Btn, Card, Field, T } from './ui';
@@ -20,7 +21,7 @@ export function memberName(d: TripData, id: string) {
 }
 
 export function IdeasView({ d, api }: { d: TripData; api: Api }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const c = useColors();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -29,6 +30,22 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
   const [sort, setSort] = useState<Sort>(partyMode(partySize(d)) === 'solo' ? 'new' : 'votes');
   const [filter, setFilter] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // Where the idea is: we suggest a few spots near the stop as you type.
+  const [spots, setSpots] = useState<GeoResult[]>([]);
+  const [spot, setSpot] = useState<GeoResult | null>(null);
+  const near = d.legs.find((l) => l.id === leg && l.lat != null && l.lon != null) ?? null;
+  useEffect(() => {
+    setSpot(null);
+    const q = title.trim();
+    if (q.length < 3 || !near) { setSpots([]); return; }
+    let live = true;
+    const tm = setTimeout(() => {
+      searchPlaces(q, i18n.language, { lat: near.lat!, lon: near.lon! })
+        .then((r) => live && setSpots(r.filter((g) => km(near.lat!, near.lon!, g.lat, g.lon) <= 80).slice(0, 3)))
+        .catch(() => live && setSpots([]));
+    }, 700);
+    return () => { live = false; clearTimeout(tm); };
+  }, [title, near?.id, i18n.language]);
   const mode = partyMode(partySize(d));
   const legName = (id: string | null) => d.legs.find((l) => l.id === id)?.name ?? t('ideas.anyStop');
 
@@ -52,8 +69,8 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
     // If only the second box was filled, treat it as the name.
     const name = title.trim() || note.trim();
     if (!name) return;
-    api.addIdea({ title: name, leg_id: leg, note: title.trim() ? note.trim() : '', link: link.trim() });
-    setTitle(''); setNote(''); setLink('');
+    api.addIdea({ title: name, leg_id: leg, note: title.trim() ? note.trim() : '', link: link.trim(), lat: spot?.lat ?? null, lon: spot?.lon ?? null });
+    setTitle(''); setNote(''); setLink(''); setSpot(null); setSpots([]);
   };
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3000); };
 
@@ -86,6 +103,24 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
 
       <Card style={{ gap: 8, backgroundColor: c.soft }}>
         <Field value={title} onChangeText={setTitle} placeholder={t('ideas.titlePh')} accessibilityLabel={t('ideas.titlePh')} onSubmitEditing={pin} />
+        {spots.length > 0 && (
+          <View style={{ gap: 6 }}>
+            <T variant="small" style={{ color: c.mute }}>{t('ideas.whereIs')}</T>
+            {spots.map((g, k) => {
+              const on = spot === g;
+              return (
+                <Pressable key={k} onPress={() => setSpot(on ? null : g)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  style={{ flexDirection: 'row', gap: 8, alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: on ? c.hero : c.line, backgroundColor: on ? c.card : 'transparent', padding: 8 }}>
+                  <T style={{ color: on ? c.hero : c.mute }}>{on ? '✓' : '📍'}</T>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T variant="label">{g.name}</T>
+                    <T variant="small" numberOfLines={1} style={{ color: c.mute }}>{g.label}</T>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         <StopPicker d={d} value={leg} onChange={setLeg} label={t('ideas.stopFor')} anyLabel={t('ideas.anyStop')} />
         <Field value={note} onChangeText={setNote} placeholder={t('ideas.notePh')} accessibilityLabel={t('ideas.notePh')} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
