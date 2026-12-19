@@ -32,6 +32,9 @@ export default function ProfileScreen() {
   const [bucketOpen, setBucketOpen] = useState(true);
   useEffect(() => { AsyncStorage.getItem('sendera.bucket.open').then((v) => { if (v === '0') setBucketOpen(false); }).catch(() => {}); }, []);
   const toggleBucket = (open: boolean) => { setBucketOpen(open); AsyncStorage.setItem('sendera.bucket.open', open ? '1' : '0').catch(() => {}); };
+  const [calOpen, setCalOpen] = useState(true);
+  useEffect(() => { AsyncStorage.getItem('sendera.travelCal.open').then((v) => { if (v === '0') setCalOpen(false); }).catch(() => {}); }, []);
+  const toggleCal = (open: boolean) => { setCalOpen(open); AsyncStorage.setItem('sendera.travelCal.open', open ? '1' : '0').catch(() => {}); };
   const [friendCount, setFriendCount] = useState<number | null>(null);
   const [suggest, setSuggest] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
@@ -124,8 +127,11 @@ export default function ProfileScreen() {
           </View>
         </Card>
         <Card style={{ gap: 10 }}>
-          <T variant="h3">{t('travelCal.title')}</T>
-          <TravelCalendar />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T variant="h3" style={{ flex: 1 }}>{t('travelCal.title')}</T>
+            <Btn small kind="quiet" title={calOpen ? t('bucket.hide') : t('bucket.show')} onPress={() => toggleCal(!calOpen)} />
+          </View>
+          {calOpen && <TravelCalendar />}
         </Card>
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
