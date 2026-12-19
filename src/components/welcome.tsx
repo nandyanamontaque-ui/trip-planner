@@ -64,6 +64,18 @@ export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
         <Row wide={wide} title={t('welcome.bookT')} body={t('welcome.bookB')}><BookingDemo /></Row>
         <Row wide={wide} flip title={t('welcome.recapT')} body={t('welcome.recapB')}><RecapDemo /></Row>
 
+        <View style={{ gap: 14 }}>
+          <T variant="h2">{t('welcome.moreT')}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {(['receipt', 'comfort', 'caption', 'pace', 'docs', 'tips', 'status'] as const).map((k) => (
+              <View key={k} style={{ flexBasis: wide ? '31%' : '100%', flexGrow: wide ? 0 : 1, backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.line, padding: 14, gap: 4 }}>
+                <T variant="bold">{t(`pages.f.${k}`)}</T>
+                <T variant="small" style={{ color: c.mute, lineHeight: 20 }}>{t(`pages.f.${k}Sub`)}</T>
+              </View>
+            ))}
+          </View>
+        </View>
+
         <View style={{ backgroundColor: c.hero, borderRadius: 20, padding: wide ? 32 : 22, gap: 12, alignItems: 'flex-start', marginTop: 8 }}>
           <Text style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: 28, lineHeight: 34 }}>{t('welcome.endT')}</Text>
           <T style={{ color: c.heroMute }}>{t('welcome.endB')}</T>

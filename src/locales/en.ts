@@ -38,7 +38,7 @@ const en = {
     nights_one: '{{count}} night', nights_other: '{{count}} nights', demoBus: '🚌 4 h 30 min by bus', demoFlight: '✈️ 1 h 15 min flight',
     idea1: 'Coffee farm tour', idea2: 'Sunset at Café del Mar', ideaBy: 'Added by {{name}}', must: 'must-do',
     forward: 'Forwarded to colombia@trips.getsendera.com', flightWhen: 'Sat, Mar 6 · 8:15 AM → 11:40 AM',
-    paidLine: 'You paid for the Airbnb', owesYou: '{{name}} owes you',
+    moreT: 'The little things that save a trip', paidLine: 'You paid for the Airbnb', owesYou: '{{name}} owes you',
   },
   auth: {
     signIn: 'Sign in', google: 'Continue with Google', or: 'or with email', signUp: 'Create account', email: 'Email', password: 'Password', name: 'Your first name',

@@ -40,7 +40,7 @@ const es: Dict = {
     nights_one: '{{count}} noche', nights_other: '{{count}} noches', demoBus: '🚌 4 h 30 min en bus', demoFlight: '✈️ 1 h 15 min de vuelo',
     idea1: 'Tour de café', idea2: 'Atardecer en Café del Mar', ideaBy: 'Agregada por {{name}}', must: 'imprescindible',
     forward: 'Reenviado a colombia@trips.getsendera.com', flightWhen: 'sáb, 6 mar · 8:15 a. m. → 11:40 a. m.',
-    paidLine: 'Tú pagaste el Airbnb', owesYou: '{{name}} te debe',
+    moreT: 'Los detalles que salvan un viaje', paidLine: 'Tú pagaste el Airbnb', owesYou: '{{name}} te debe',
   },
   auth: {
     google: 'Continuar con Google', or: 'o con correo',

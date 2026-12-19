@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 
 import { Btn, Card, Field, Hero, Mark, Screen, T } from '@/components/ui';
 import { LangSwitch } from '@/components/lang-switch';
 import { LegalLinks } from '@/components/legal-page';
+import { SocialSignIn } from '@/components/social-sign-in';
 import { APP_NAME } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -33,14 +34,6 @@ export function AuthScreen({ note, start = 'up', onBack }: { note?: string; star
     if (mode === 'up' && !res.data.session) { setMsg(t('auth.checkEmail')); setMode('in'); }
   };
 
-  // Google sign-in: leaves for Google, then comes back to this same page (so invite links still work).
-  const google = async () => {
-    setMsg(null);
-    const redirectTo = Platform.OS === 'web' ? window.location.href.split('#')[0] : undefined;
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
-    if (error) setMsg(error.message);
-  };
-
   return (
     <Screen header={
       <Hero>
@@ -56,18 +49,7 @@ export function AuthScreen({ note, start = 'up', onBack }: { note?: string; star
       <Card style={{ marginTop: 24, gap: 12, maxWidth: 440, width: '100%', alignSelf: 'center' }}>
         {note && <T variant="bold">{note}</T>}
         <T variant="h2">{mode === 'up' ? t('auth.signUp') : t('auth.signIn')}</T>
-        {Platform.OS === 'web' && <>
-          <Pressable onPress={google} accessibilityRole="button"
-            style={({ pressed }) => ({ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.8 : 1 })}>
-            <T style={{ fontFamily: fonts.bodyBold, fontSize: 18, color: '#4285F4' }}>G</T>
-            <T style={{ fontFamily: fonts.bodyBold, color: '#1f1f1f' }}>{t('auth.google')}</T>
-          </Pressable>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
-            <T variant="small" style={{ color: c.mute }}>{t('auth.or')}</T>
-            <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
-          </View>
-        </>}
+        <SocialSignIn onError={setMsg} />
         {mode === 'up' && <Field placeholder={t('auth.name')} value={name} onChangeText={setName} autoComplete="given-name" />}
         <Field placeholder={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" inputMode="email" />
         <Field placeholder={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'up' ? 'new-password' : 'current-password'} onSubmitEditing={submit} />
