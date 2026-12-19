@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, Share, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { WEB_URL } from '@/lib/config';
+import { APP_NAME, WEB_URL } from '@/lib/config';
 import { partyMode, partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
@@ -30,6 +30,20 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
       setCopied(true); setTimeout(() => setCopied(false), 2000);
     } catch { /* the link is shown on screen to copy by hand */ }
   };
+  // Opens the phone or laptop share sheet (Messages, WhatsApp, Instagram, AirDrop...). Falls back to copying.
+  const canShare = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+  const share = async () => {
+    const msg = t('people.shareMsg', { trip: d.trip.name, app: APP_NAME });
+    try {
+      if (Platform.OS === 'web') await navigator.share({ title: d.trip.name, text: msg, url: link });
+      else await Share.share({ message: `${msg} ${link}`, url: link });
+    } catch { /* closed the sheet */ }
+  };
+  const openInvite = () => {
+    // On phones and Macs with a share sheet, one tap goes straight to it.
+    if (!open && Platform.OS === 'web' && canShare) share();
+    setOpen(!open);
+  };
   const leave = async () => {
     if (!arm) return setArm(true);
     await api.leaveTrip();
@@ -42,7 +56,7 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
         {d.members.map((m) => (
           <Avatar key={m.user_id} id={m.user_id} name={m.profiles?.display_name || '?'} size={34} ring={m.user_id === d.me ? c.accent : undefined} />
         ))}
-        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button"
+        <Pressable onPress={openInvite} accessibilityRole="button"
           style={{ marginLeft: 6, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: '#ffffff50', paddingHorizontal: 14, justifyContent: 'center' }}>
           <T variant="label" style={{ color: c.heroInk }}>+ {mode === 'solo' ? t('party.bringSomeone') : t('people.invite')}</T>
         </Pressable>
@@ -67,7 +81,8 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
           <T variant="small" style={{ color: c.heroMute }}>{t('people.inviteHelp')}</T>
           <T variant="label" style={{ color: c.heroInk }} >{link}</T>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Btn small title={copied ? t('people.copied') : Platform.OS === 'web' ? t('people.copy') : t('people.share')} onPress={copy} />
+            {canShare && <Btn small title={`↗ ${t('people.share')}`} onPress={share} />}
+            <Btn small kind={canShare ? 'ghost' : 'primary'} color={canShare ? c.heroInk : undefined} title={copied ? t('people.copied') : t('people.copy')} onPress={copy} />
             {!isOwner && <Btn small kind="quiet" color={c.heroInk} title={arm ? t('people.leaveSure') : t('people.leave')} onPress={leave} />}
           </View>
           <View style={{ gap: 2 }}>

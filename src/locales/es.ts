@@ -25,7 +25,7 @@ const es: Dict = {
   },
   people: {
     invite: 'Invitar amigos', inviteHelp: 'Envía este enlace. Quien lo abra e inicie sesión se une al viaje.',
-    copy: 'Copiar enlace', copied: 'Copiado', share: 'Compartir', you: 'tú', owner: 'organiza', leave: 'Salir de este viaje', leaveSure: 'Toca de nuevo para salir',
+    copy: 'Copiar enlace', copied: 'Copiado', share: 'Compartir', shareMsg: 'Únete a mi viaje "{{trip}}" en {{app}} para planearlo juntos:', you: 'tú', owner: 'organiza', leave: 'Salir de este viaje', leaveSure: 'Toca de nuevo para salir',
   },
   join: { title: 'Uniéndote al viaje…', bad: 'Ese enlace de invitación no funciona. Pide uno nuevo.', signInFirst: 'Inicia sesión o crea una cuenta para unirte al viaje.' },
   ideas: {

@@ -23,7 +23,7 @@ const en = {
   },
   people: {
     invite: 'Invite friends', inviteHelp: 'Send this link. Anyone who opens it and signs in joins this trip.',
-    copy: 'Copy link', copied: 'Copied', share: 'Share', you: 'you', owner: 'planner', leave: 'Leave this trip', leaveSure: 'Tap again to leave',
+    copy: 'Copy link', copied: 'Copied', share: 'Share', shareMsg: 'Join my trip "{{trip}}" on {{app}} so we can plan it together:', you: 'you', owner: 'planner', leave: 'Leave this trip', leaveSure: 'Tap again to leave',
   },
   join: { title: 'Joining the trip…', bad: "That invite link doesn't work. Ask for a new one.", signInFirst: 'Sign in or create an account to join the trip.' },
   ideas: {
