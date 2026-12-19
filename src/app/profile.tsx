@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { Avatar, rememberPhotos } from '@/components/avatar';
+import { MyBucketList } from '@/components/bucket-list';
 import { CountryPicker, FlagList, TravelStats, UsernameField } from '@/components/profile-parts';
 import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -24,6 +25,7 @@ export default function ProfileScreen() {
   const [p, setP] = useState<TravelProfile | null>(null);
   const [countries, setCountries] = useState<string[]>([]);
   const [wishes, setWishes] = useState<string[]>([]);
+  const [bucketTab, setBucketTab] = useState<'exp' | 'places'>('exp');
   const [friendCount, setFriendCount] = useState<number | null>(null);
   const [suggest, setSuggest] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
@@ -117,9 +119,25 @@ export default function ProfileScreen() {
         </Card>
         <Card style={{ gap: 10 }}>
           <T variant="h3">{t('profile.wishTitle')}</T>
-          <T variant="small" style={{ color: c.mute }}>{t('profile.wishSub')}</T>
-          {wishes.length > 0 ? <FlagList codes={wishes} /> : <T variant="small" style={{ color: c.mute }}>{t('profile.wishNone')}</T>}
-          <CountryPicker value={wishes} onToggle={toggleWish} />
+          <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="tablist">
+            {(['exp', 'places'] as const).map((k) => {
+              const on = bucketTab === k;
+              return (
+                <Pressable key={k} onPress={() => setBucketTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on}
+                  style={{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.hero : c.soft }}>
+                  <T variant="bold" style={{ color: on ? c.heroInk : c.ink }}>{t(k === 'exp' ? 'bucket.tabExp' : 'bucket.tabPlaces')}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          {bucketTab === 'exp' ? <>
+            <T variant="small" style={{ color: c.mute }}>{t('bucket.sub')}</T>
+            <MyBucketList userId={uid} />
+          </> : <>
+            <T variant="small" style={{ color: c.mute }}>{t('profile.wishSub')}</T>
+            {wishes.length > 0 ? <FlagList codes={wishes} /> : <T variant="small" style={{ color: c.mute }}>{t('profile.wishNone')}</T>}
+            <CountryPicker value={wishes} onToggle={toggleWish} />
+          </>}
         </Card>
         <Card style={{ gap: 10 }}>
           <T variant="h3">{t('profile.addCountries')}</T>

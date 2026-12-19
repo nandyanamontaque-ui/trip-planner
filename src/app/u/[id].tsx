@@ -1,3 +1,5 @@
+import { TheirBucketList } from '@/components/bucket-list';
+import { loadBucket, type BucketItem } from '@/lib/bucket';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +28,8 @@ export default function PersonProfile() {
   const [wishes, setWishes] = useState<string[]>([]);
   const [myWishes, setMyWishes] = useState<string[]>([]);
   const [trips, setTrips] = useState<{ id: string; name: string }[]>([]);
+  const [dreams, setDreams] = useState<BucketItem[]>([]);
+  const [myDreams, setMyDreams] = useState<BucketItem[]>([]);
   const [rel, setRel] = useState<Person | null>(null);
 
   useEffect(() => {
@@ -34,6 +38,8 @@ export default function PersonProfile() {
     loadProfile(id).then((r) => { setP(r?.profile ?? null); setCountries(r?.countries ?? []); setWishes(r?.wishes ?? []); });
     if (me) loadProfile(me).then((r) => { setMine(r?.countries ?? []); setMyWishes(r?.wishes ?? []); });
     tripsTogether(id).then(setTrips).catch(() => {});
+    loadBucket(id).then(setDreams).catch(() => {});
+    if (me) loadBucket(me).then(setMyDreams).catch(() => {});
     myPeople().then((ps) => setRel(ps.find((x) => x.id === id) ?? null)).catch(() => {});
   }, [id, me]);
 
@@ -78,12 +84,13 @@ export default function PersonProfile() {
             {both.length > 0 && <T variant="bold">🤝 {t('profile.bothBeen', { count: both.length })}</T>}
             {countries.length > 0 && <FlagList codes={countries} highlight={both} />}
           </Card>
-          {wishes.length > 0 && (
+          {(wishes.length > 0 || dreams.length > 0) && (
             <Card style={{ gap: 10 }}>
               <T variant="h3">{t('profile.wishTitle')}</T>
+              <TheirBucketList items={dreams} mine={myDreams} />
               {bothWant.length > 0 && <T variant="bold">✨ {t('profile.bothWant', { count: bothWant.length })}</T>}
               {iveBeen.length > 0 && <T variant="small" style={{ color: c.mute }}>{t('profile.youCouldShow', { count: iveBeen.length })}</T>}
-              <FlagList codes={wishes} highlight={bothWant} />
+              {wishes.length > 0 && <FlagList codes={wishes} highlight={bothWant} />}
             </Card>
           )}
           {trips.length > 0 && (

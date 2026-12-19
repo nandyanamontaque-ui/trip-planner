@@ -9,7 +9,7 @@ export function flagFor(code: string | null | undefined): string {
 
 // Older stops only saved the country name. Work the code out from the name (English or Spanish).
 let byName: Map<string, string> | null = null;
-function codeFromName(name: string): string | null {
+export function codeFromName(name: string): string | null {
   if (!byName) {
     byName = new Map();
     try {

@@ -1,3 +1,4 @@
+import { BucketNudge } from './bucket-nudge';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
@@ -102,6 +103,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
   return (
     <View style={{ gap: 12 }}>
       <T variant="small" style={{ color: c.mute }}>{t(mode === 'solo' ? 'ideas.helpSolo' : mode === 'duo' ? 'ideas.helpDuo' : 'ideas.help')}</T>
+      <BucketNudge d={d} api={api} />
 
       {(mode === 'crew' || mode === 'group') && <View style={{ backgroundColor: c.hero, borderRadius: 18, padding: 16, gap: 6 }}>
         <T variant="h3" style={{ color: c.heroInk }}>{t('ideas.fair')}</T>
