@@ -53,6 +53,7 @@ const en = {
   },
   route: {
     help: 'Stops go in the order you visit them. Dates follow the order, and travel times are rough guesses you can change.',
+    writing: 'Writing it up…', thinkingNow: 'Thinking…',
     addStop: 'Add a stop', addStopPh: 'Search a city or place, like Oaxaca',
     nights: 'Nights', drag: 'Drag to reorder', moveUp: 'Move up', moveDown: 'Move down', remove: 'Remove stop', removeSure: 'Tap again to remove',
     addPlace: 'Add a place to visit', addPlacePh: 'Search or type a place',
@@ -99,7 +100,9 @@ const en = {
   brain: {
     title: 'Brainstorm a trip', sub: "Tell me the vibe and I'll pitch 3 trips. Pick one and it becomes a real plan your crew can vote on.",
     open: '✨ Brainstorm a trip with AI', openSub: 'Not sure where to go? Get 3 trip ideas in under a minute.',
-    nights: 'How long', lessNight: 'One fewer night', moreNight: 'One more night', start: 'Leaving around',
+    nights: 'How long', lessNight: 'One fewer night', moreNight: 'One more night', start: 'When',
+    when: { anytime: 'Anytime', year: 'A year', season: 'A season', month: 'A month', date: 'Exact date' },
+    seasons: { spring: '🌸 Spring', summer: '☀️ Summer', fall: '🍂 Fall', winter: '❄️ Winter' },
     budget: 'Budget per person (not counting flights there)',
     budgets: { low: 'Under $1,000', mid: '$1,000 to $2,500', high: '$2,500+', any: 'Not sure yet', custom: 'Custom' },
     vibes: 'Vibes (pick any)',

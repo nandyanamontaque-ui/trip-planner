@@ -1,5 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
-
+import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { addDays, parseDay, toDay } from './dates';
 import { supabase } from './supabase';
 import type { Mode } from './types';
@@ -14,17 +13,76 @@ export type BrainstormInput = {
   from: string; where: string; notes: string; lang: string;
 };
 
-/** Asks the AI for 3 trip ideas. Throws an Error whose message is a short code (limit, setup, credits, busy, refused, failed). */
-export async function brainstorm(input: BrainstormInput): Promise<TripIdea[]> {
-  const { data, error } = await supabase.functions.invoke('brainstorm', { body: input });
-  if (error) {
+export type Progress = { thinking: string; text: string };
+
+/** Calls one of our AI functions and reads its live progress stream. Throws an Error whose message is a short code (limit_free, limit, setup, busy, refused, failed). */
+async function streamAI<T>(fn: string, body: unknown, onProgress?: (p: Progress) => void): Promise<T> {
+  const { data: s } = await supabase.auth.getSession();
+  let res: Response;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${s.session?.access_token ?? ''}` },
+      body: JSON.stringify(body),
+    });
+  } catch { throw new Error('failed'); }
+  if (!res.ok) {
     let code = 'failed';
-    if (error instanceof FunctionsHttpError) {
-      try { code = (await error.context.json()).error ?? code; } catch { /* keep 'failed' */ }
-    }
+    try { code = (await res.json()).error ?? code; } catch { /* keep 'failed' */ }
     throw new Error(code);
   }
-  return (data?.ideas ?? []) as TripIdea[];
+  const prog: Progress = { thinking: '', text: '' };
+  let result: T | null = null;
+  let error: string | null = null;
+  const handle = (line: string) => {
+    if (!line.trim()) return;
+    let ev: any;
+    try { ev = JSON.parse(line); } catch { return; }
+    if (ev.type === 'think') prog.thinking += ev.text;
+    else if (ev.type === 'text') prog.text += ev.text;
+    else if (ev.type === 'done') result = ev.data as T;
+    else if (ev.type === 'error') error = ev.error;
+    if (ev.type === 'think' || ev.type === 'text') onProgress?.({ ...prog });
+  };
+  const reader = res.body?.getReader?.();
+  if (reader) {
+    const dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) { handle(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    }
+    handle(buf);
+  } else {
+    // No streaming support (older phones): read it all at once.
+    (await res.text()).split('\n').forEach(handle);
+  }
+  if (error) throw new Error(error);
+  if (!result) throw new Error('failed');
+  return result;
+}
+
+/** Names the AI has started writing about so far (trip titles and stop names), for the live "considering…" line. */
+export function namesSoFar(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/"(?:title|name)"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) if (!out.includes(m[1])) out.push(m[1]);
+  return out;
+}
+
+/** The last sentence or two of the AI's reasoning summary, for the live status line. */
+export function latestThought(thinking: string): string {
+  const parts = thinking.replace(/\*\*/g, '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  const last = parts.at(-1) ?? '';
+  return last.length > 160 ? `${last.slice(0, 157)}…` : last;
+}
+
+/** Asks the AI for 3 trip ideas. */
+export async function brainstorm(input: BrainstormInput, onProgress?: (p: Progress) => void): Promise<TripIdea[]> {
+  const data = await streamAI<{ ideas: TripIdea[] }>('brainstorm', input, onProgress);
+  return data?.ideas ?? [];
 }
 
 /** Turns an AI idea into a real trip: stops, travel between them, and each stop's highlights as ideas to vote on. */
@@ -86,15 +144,8 @@ export type AiSuggestion = {
 };
 export type AiAnswer = { answer: string; suggestions: AiSuggestion[] };
 
-/** Asks the AI a question about one trip. Throws an Error whose message is a short code, like brainstorm(). */
-export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas', lang: string): Promise<AiAnswer> {
-  const { data, error } = await supabase.functions.invoke('trip-ai', { body: { trip_id, question, where, lang } });
-  if (error) {
-    let code = 'failed';
-    if (error instanceof FunctionsHttpError) {
-      try { code = (await error.context.json()).error ?? code; } catch { /* keep 'failed' */ }
-    }
-    throw new Error(code);
-  }
+/** Asks the AI a question about one trip. */
+export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas', lang: string, onProgress?: (p: Progress) => void): Promise<AiAnswer> {
+  const data = await streamAI<AiAnswer>('trip-ai', { trip_id, question, where, lang }, onProgress);
   return { answer: data?.answer ?? '', suggestions: data?.suggestions ?? [] };
 }

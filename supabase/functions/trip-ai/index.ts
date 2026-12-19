@@ -96,27 +96,46 @@ Deno.serve(async (req) => {
     `Language: ${lang}`,
   ].join('\n');
 
+  // Streams newline-delimited JSON so the app can show progress live:
+  // {"type":"think","text"} reasoning summaries, {"type":"text","text"} output as it's written, then {"type":"done","data"} or {"type":"error","error"}.
   const client = new Anthropic({ apiKey: key });
-  try {
-    const res = await client.beta.messages.create({
-      model: 'claude-opus-5-5',
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: `${ctx}\n\nQuestion: ${question}` }],
-    } as any);
-    if (res.stop_reason === 'refusal') return reply({ error: 'refused' }, 422);
-    const text = res.content.find((b: any) => b.type === 'text') as any;
-    if (!text) return reply({ error: 'empty' }, 502);
-    const out = JSON.parse(text.text);
-    await sb.from('ai_usage').insert({ kind: 'trip_ask' });
-    return reply(out);
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return reply({ error: 'setup' }, 503);
-    if (e instanceof Anthropic.RateLimitError) return reply({ error: 'busy' }, 503);
-    console.error(e);
-    return reply({ error: 'failed' }, 502);
-  }
+  const enc = new TextEncoder();
+  const body = new ReadableStream({
+    async start(ctrl) {
+      const send = (o: unknown) => ctrl.enqueue(enc.encode(JSON.stringify(o) + '\n'));
+      try {
+        const stream = client.beta.messages.stream({
+          model: 'claude-opus-5-5',
+          max_tokens: 16000,
+          betas: ['server-side-fallback-2026-07-01'],
+          fallbacks: 'default',
+          thinking: { type: 'adaptive', display: 'summarized' },
+          output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+          system: SYSTEM,
+          messages: [{ role: 'user', content: `${ctx}\n\nQuestion: ${question}` }],
+        } as any);
+        for await (const ev of stream as any) {
+          if (ev.type === 'content_block_delta' && ev.delta?.type === 'thinking_delta' && ev.delta.thinking) send({ type: 'think', text: ev.delta.thinking });
+          else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') send({ type: 'text', text: ev.delta.text });
+        }
+        const res: any = await stream.finalMessage();
+        if (res.stop_reason === 'refusal') { send({ type: 'error', error: 'refused' }); return; }
+        // If a fallback model took over, only its output counts.
+        const blocks: any[] = res.content;
+        const from = blocks.map((b) => b.type).lastIndexOf('fallback') + 1;
+        const text = blocks.slice(from).filter((b) => b.type === 'text').map((b) => b.text).join('');
+        if (!text) { send({ type: 'error', error: 'empty' }); return; }
+        const out = JSON.parse(text);
+        // Only successful requests count toward the limit.
+        await sb.from('ai_usage').insert({ kind: 'trip_ask' });
+        send({ type: 'done', data: out });
+      } catch (e) {
+        console.error(e);
+        send({ type: 'error', error: e instanceof Anthropic.AuthenticationError ? 'setup' : e instanceof Anthropic.RateLimitError ? 'busy' : 'failed' });
+      } finally {
+        ctrl.close();
+      }
+    },
+  });
+  return new Response(body, { headers: { ...cors, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-cache' } });
 });

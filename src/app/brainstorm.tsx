@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { AuthScreen } from '@/components/auth-screen';
+import { AiProgress } from '@/components/ai-progress';
 import { DateField } from '@/components/date-field';
 import { Btn, Card, Chip, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { brainstorm, createTripFromIdea, getAllowance, type Allowance, type TripIdea } from '@/lib/brainstorm';
+import { brainstorm, createTripFromIdea, getAllowance, type Allowance, type Progress, type TripIdea } from '@/lib/brainstorm';
 import { addDays, fmtDate, parseDay, toDay } from '@/lib/dates';
 import { flagFor } from '@/lib/flags';
 import { partyMode } from '@/lib/party';
@@ -20,6 +21,12 @@ const BUDGETS = ['low', 'mid', 'high', 'any', 'custom'] as const;
 const BUDGET_TEXT: Record<(typeof BUDGETS)[number], string> = {
   low: 'under $1,000', mid: '$1,000 to $2,500', high: 'over $2,500', any: 'not sure yet', custom: '',
 };
+const WHEN = ['anytime', 'year', 'season', 'month', 'date'] as const;
+type When = (typeof WHEN)[number];
+const SEASONS = ['spring', 'summer', 'fall', 'winter'] as const;
+const SEASON_MONTH = { spring: 2, summer: 5, fall: 8, winter: 11 } as const; // month index the season starts
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 const MODE_ICON = { start: '📍', flight: '✈️', bus: '🚌', car: '🚗', train: '🚆', ferry: '⛴️' } as const;
 
 export default function BrainstormRoute() {
@@ -59,6 +66,20 @@ function Brainstorm() {
   const [people, setPeople] = useState(Math.max(1, Number(params.people) || 1));
   const [nights, setNights] = useState(7);
   const [start, setStart] = useState(toDay(addDays(new Date(), 60)));
+  const years = [0, 1, 2].map((k) => new Date().getFullYear() + 1 + k);
+  const [whenKind, setWhenKind] = useState<When>('anytime');
+  const [year, setYear] = useState(years[0]);
+  const [month, setMonth] = useState(new Date().getMonth());
+  const [season, setSeason] = useState<(typeof SEASONS)[number]>('summer');
+  // What the AI hears, and the start date a trip made from an idea gets (changeable after).
+  const whenText = whenKind === 'date' ? fmtDate(parseDay(start), 'en', { month: 'long', day: 'numeric', year: 'numeric' })
+    : whenKind === 'month' ? `sometime in ${MONTHS_EN[month]} ${year}`
+    : whenKind === 'season' ? `${season} ${year} (northern hemisphere seasons)`
+    : whenKind === 'year' ? `sometime in ${year}, flexible on the month` : 'flexible, anytime';
+  const tripStart = whenKind === 'date' ? start
+    : whenKind === 'month' ? toDay(new Date(year, month, 1))
+    : whenKind === 'season' ? toDay(new Date(season === 'winter' ? year : year, SEASON_MONTH[season], season === 'winter' ? 21 : 20))
+    : whenKind === 'year' ? toDay(new Date(year, 5, 1)) : toDay(addDays(new Date(), 60));
   const [budget, setBudget] = useState<(typeof BUDGETS)[number]>('any');
   const [vibes, setVibes] = useState<string[]>([]);
   const [customBudget, setCustomBudget] = useState('');
@@ -68,6 +89,7 @@ function Brainstorm() {
   const [where, setWhere] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState<Progress | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [ideas, setIdeas] = useState<TripIdea[] | null>(null);
   const [saving, setSaving] = useState<number | null>(null);
@@ -78,11 +100,10 @@ function Brainstorm() {
   const toggleVibe = (v: string) => setVibes((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
 
   const go = async () => {
-    setBusy(true); setErr(null); setIdeas(null);
+    setBusy(true); setErr(null); setIdeas(null); setProg(null);
     try {
-      const s = parseDay(start);
-      const when = `${fmtDate(s, 'en', { month: 'long', day: 'numeric', year: 'numeric' })}, ${nights} nights`;
-      setIdeas(await brainstorm({ people, nights, when, budget: budget === 'custom' ? (customBudget ? `about $${customBudget} per person` : 'not sure yet') : BUDGET_TEXT[budget], vibes: other && otherVibe.trim() ? [...vibes, otherVibe.trim()] : vibes, from, where, notes, lang: i18n.language }));
+      const when = `${whenText}, ${nights} nights`;
+      setIdeas(await brainstorm({ people, nights, when, budget: budget === 'custom' ? (customBudget ? `about $${customBudget} per person` : 'not sure yet') : BUDGET_TEXT[budget], vibes: other && otherVibe.trim() ? [...vibes, otherVibe.trim()] : vibes, from, where, notes, lang: i18n.language }, setProg));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -95,7 +116,7 @@ function Brainstorm() {
     if (!ideas) return;
     setSaving(i); setErr(null);
     try {
-      const id = await createTripFromIdea(ideas[i], start, people);
+      const id = await createTripFromIdea(ideas[i], tripStart, people);
       router.replace(`/trip/${id}`);
     } catch {
       setErr('save');
@@ -123,9 +144,28 @@ function Brainstorm() {
           <Row label={t('brain.nights')}>
             <Stepper value={nights} set={setNights} min={1} max={60} less={t('brain.lessNight')} more={t('brain.moreNight')} />
           </Row>
-          <Row label={t('brain.start')}>
-            <DateField value={start} onChange={setStart} label={t('brain.start')} />
-          </Row>
+          <View style={{ gap: 8 }}>
+            <T variant="label" style={{ color: c.mute }}>{t('brain.start')}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {WHEN.map((w) => <Pill key={w} on={whenKind === w} text={t(`brain.when.${w}`)} onPress={() => setWhenKind(w)} />)}
+            </View>
+            {whenKind === 'date' && <DateField value={start} onChange={setStart} label={t('brain.start')} />}
+            {whenKind === 'season' && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {SEASONS.map((x) => <Pill key={x} on={season === x} text={t(`brain.seasons.${x}`)} onPress={() => setSeason(x)} />)}
+              </View>
+            )}
+            {whenKind === 'month' && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {MONTHS_EN.map((_, m) => <Pill key={m} on={month === m} text={fmtDate(new Date(2027, m, 1), i18n.language, { month: 'short' })} onPress={() => setMonth(m)} />)}
+              </View>
+            )}
+            {(whenKind === 'month' || whenKind === 'season' || whenKind === 'year') && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {years.map((y) => <Pill key={y} on={year === y} text={String(y)} onPress={() => setYear(y)} />)}
+              </View>
+            )}
+          </View>
           <View style={{ gap: 8 }}>
             <T variant="label" style={{ color: c.mute }}>{t('brain.budget')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -161,12 +201,7 @@ function Brainstorm() {
               {allow.plan === 'premium' ? t('brain.premium') : t('brain.left', { n: allow.left, of: allow.limit })}
             </T>
           )}
-          {busy && (
-            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' }}>
-              <ActivityIndicator color={c.mute} />
-              <T variant="small" style={{ color: c.mute }}>{t('brain.wait')}</T>
-            </View>
-          )}
+          {busy && <AiProgress p={prog} fallback={t('brain.wait')} />}
           {errText && <T style={{ color: c.danger }}>{errText}</T>}
         </Card>
 
@@ -198,7 +233,7 @@ function Brainstorm() {
                 );
               })}
             </View>
-            <T variant="small" style={{ color: c.mute }}>{t('brain.useHelp', { date: fmtDate(parseDay(start), i18n.language) })}</T>
+            <T variant="small" style={{ color: c.mute }}>{t('brain.useHelp', { date: fmtDate(parseDay(tripStart), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) })}</T>
             <Btn title={saving === i ? t('brain.saving') : t('brain.use')} onPress={() => use(i)} disabled={saving !== null} />
           </Card>
         ))}

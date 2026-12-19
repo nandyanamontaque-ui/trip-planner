@@ -56,6 +56,7 @@ const es: Dict = {
   },
   route: {
     help: 'Las paradas van en el orden en que las visitas. Las fechas siguen ese orden, y los tiempos de viaje son estimaciones que puedes cambiar.',
+    writing: 'Escribiendo…', thinkingNow: 'Pensando…',
     addStop: 'Agregar parada', addStopPh: 'Busca una ciudad o lugar, como Oaxaca',
     nights: 'Noches', drag: 'Arrastra para reordenar', moveUp: 'Subir', moveDown: 'Bajar', remove: 'Quitar parada', removeSure: 'Toca de nuevo para quitar',
     addPlace: 'Agrega un lugar para visitar', addPlacePh: 'Busca o escribe un lugar',
@@ -102,7 +103,9 @@ const es: Dict = {
   brain: {
     title: 'Ideas de viaje', sub: 'Cuéntame el plan y te propongo 3 viajes. Elige uno y se convierte en un plan real que tu grupo puede votar.',
     open: '✨ Ideas de viaje con IA', openSub: '¿No sabes a dónde ir? Recibe 3 ideas de viaje en menos de un minuto.',
-    nights: 'Duración', lessNight: 'Una noche menos', moreNight: 'Una noche más', start: 'Salida aproximada',
+    nights: 'Duración', lessNight: 'Una noche menos', moreNight: 'Una noche más', start: 'Cuándo',
+    when: { anytime: 'Cuando sea', year: 'Un año', season: 'Una temporada', month: 'Un mes', date: 'Fecha exacta' },
+    seasons: { spring: '🌸 Primavera', summer: '☀️ Verano', fall: '🍂 Otoño', winter: '❄️ Invierno' },
     budget: 'Presupuesto por persona (sin contar vuelos de ida)',
     budgets: { low: 'Menos de $1,000', mid: '$1,000 a $2,500', high: '$2,500+', any: 'Aún no sé', custom: 'Personalizado' },
     vibes: 'Estilo (elige los que quieras)',

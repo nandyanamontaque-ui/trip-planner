@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
-import { askTrip, type AiAnswer, type AiSuggestion } from '@/lib/brainstorm';
+import { askTrip, type AiAnswer, type AiSuggestion, type Progress } from '@/lib/brainstorm';
+
+import { AiProgress } from './ai-progress';
 import { flagFor } from '@/lib/flags';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import { useColors } from '@/lib/theme';
@@ -22,6 +24,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState<Progress | null>(null);
   const [res, setRes] = useState<AiAnswer | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<number>>(new Set());
@@ -31,9 +34,9 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
 
   const ask = async (question: string) => {
     if (!question.trim() || busy) return;
-    setQ(question); setBusy(true); setErr(null); setRes(null); setAdded(new Set());
+    setQ(question); setBusy(true); setErr(null); setRes(null); setAdded(new Set()); setProg(null);
     try {
-      setRes(await askTrip(d.trip.id, question.trim(), where, i18n.language));
+      setRes(await askTrip(d.trip.id, question.trim(), where, i18n.language, setProg));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -85,12 +88,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
         <Field style={{ flex: 1 }} placeholder={t('ai.placeholder')} accessibilityLabel={t('ai.title')} value={q} onChangeText={setQ} onSubmitEditing={() => ask(q)} />
         <Btn title={t('ai.ask')} onPress={() => ask(q)} disabled={busy || !q.trim()} />
       </View>
-      {busy && (
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <ActivityIndicator color={c.mute} />
-          <T variant="small" style={{ color: c.mute }}>{t('ai.thinking')}</T>
-        </View>
-      )}
+      {busy && <AiProgress p={prog} fallback={t('ai.thinking')} />}
       {errText && <T variant="small" style={{ color: c.danger }}>{errText}</T>}
       {res && (
         <View style={{ gap: 10 }}>
