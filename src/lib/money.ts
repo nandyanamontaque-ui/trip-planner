@@ -1,0 +1,107 @@
+// Money: expenses, who owes whom, and settle-up links. All amounts are summed in the trip's currency.
+
+export type Expense = {
+  id: string; trip_id: string; leg_id: string | null; title: string; category: Category;
+  amount: number; currency: string; rate: number; paid_by: string; spent_on: string | null;
+  split: 'equal' | 'amounts'; notes: string | null; created_by: string; created_at: string;
+};
+export type Share = { expense_id: string; trip_id: string; user_id: string; amount: number };
+export type Settlement = {
+  id: string; trip_id: string; from_user: string; to_user: string; amount: number; currency: string;
+  method: PayMethod | null; created_by: string; created_at: string;
+};
+export type PayMethod = 'venmo' | 'cashapp' | 'paypal' | 'zelle' | 'cash' | 'other';
+export type PayHandles = { pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null };
+
+export const CATEGORIES = ['food', 'stay', 'transport', 'activity', 'shopping', 'other'] as const;
+export type Category = (typeof CATEGORIES)[number];
+export const CATEGORY_ICON: Record<Category, string> = { food: '🍽️', stay: '🛏️', transport: '🚕', activity: '🎟️', shopping: '🛍️', other: '📌' };
+
+/** Common travel currencies first; anything else can be typed. */
+export const CURRENCIES = ['USD', 'EUR', 'GBP', 'MXN', 'COP', 'CAD', 'JPY', 'BRL', 'PEN', 'ARS', 'CLP', 'CRC', 'DOP', 'AUD', 'CHF', 'THB'];
+
+const ZERO_DECIMALS = new Set(['JPY', 'COP', 'CLP', 'KRW', 'VND', 'ISK', 'HUF', 'PYG', 'UGX', 'IDR']);
+export const decimals = (cur: string) => (ZERO_DECIMALS.has(cur) ? 0 : 2);
+export const round = (n: number, cur: string) => { const f = 10 ** decimals(cur); return Math.round(n * f) / f; };
+
+export function fmtMoney(n: number, cur: string, lang: string) {
+  try {
+    return new Intl.NumberFormat(lang === 'es' ? 'es' : 'en-US', { style: 'currency', currency: cur, maximumFractionDigits: decimals(cur), minimumFractionDigits: decimals(cur) }).format(n);
+  } catch { return `${n.toFixed(decimals(cur))} ${cur}`; }
+}
+
+/** Splits an amount evenly in whole cents (or whole units), giving leftover cents to the first people. */
+export function splitEven(amount: number, people: string[], cur: string): Record<string, number> {
+  const f = 10 ** decimals(cur);
+  const total = Math.round(amount * f);
+  const base = Math.floor(total / people.length);
+  let extra = total - base * people.length;
+  const out: Record<string, number> = {};
+  for (const p of people) { out[p] = (base + (extra > 0 ? 1 : 0)) / f; if (extra > 0) extra--; }
+  return out;
+}
+
+/** Net balance per person in the trip currency: positive = is owed money, negative = owes. */
+export function balances(expenses: Expense[], shares: Share[], settlements: Settlement[], tripCur: string, rates: Record<string, number> = {}) {
+  const bal: Record<string, number> = {};
+  const add = (u: string, n: number) => { bal[u] = (bal[u] ?? 0) + n; };
+  const byExpense = new Map<string, Share[]>();
+  for (const s of shares) byExpense.set(s.expense_id, [...(byExpense.get(s.expense_id) ?? []), s]);
+  for (const e of expenses) {
+    add(e.paid_by, e.amount * e.rate);
+    for (const s of byExpense.get(e.id) ?? []) add(s.user_id, -s.amount * e.rate);
+  }
+  for (const s of settlements) {
+    const r = s.currency === tripCur ? 1 : rates[s.currency] ?? 1;
+    add(s.from_user, s.amount * r);
+    add(s.to_user, -s.amount * r);
+  }
+  for (const u of Object.keys(bal)) bal[u] = round(bal[u], tripCur);
+  return bal;
+}
+
+/** The fewest payments that settle everyone up (largest debts paid to largest credits first). */
+export function settlePlan(bal: Record<string, number>, cur: string) {
+  const eps = 1 / 10 ** decimals(cur) / 2;
+  const owe = Object.entries(bal).filter(([, v]) => v < -eps).map(([u, v]) => ({ u, v: -v })).sort((a, b) => b.v - a.v);
+  const get = Object.entries(bal).filter(([, v]) => v > eps).map(([u, v]) => ({ u, v })).sort((a, b) => b.v - a.v);
+  const out: { from: string; to: string; amount: number }[] = [];
+  let i = 0, j = 0;
+  while (i < owe.length && j < get.length) {
+    const x = Math.min(owe[i].v, get[j].v);
+    const amount = round(x, cur);
+    if (amount > 0) out.push({ from: owe[i].u, to: get[j].u, amount });
+    owe[i].v -= x; get[j].v -= x;
+    if (owe[i].v <= eps) i++;
+    if (get[j].v <= eps) j++;
+  }
+  return out;
+}
+
+const clean = (s: string) => s.trim().replace(/^[@$]/, '');
+
+/** Opens the person's payment app with the amount filled in where the app allows it. Zelle has no link, so it's copied instead. */
+export function payLink(method: 'venmo' | 'cashapp' | 'paypal', handle: string, amount: number, cur: string, note: string) {
+  const h = encodeURIComponent(clean(handle));
+  const a = amount.toFixed(decimals(cur));
+  if (method === 'venmo') return `https://venmo.com/${h}?txn=pay&amount=${a}&note=${encodeURIComponent(note)}`;
+  if (method === 'cashapp') return `https://cash.app/$${h}/${a}`;
+  return `https://paypal.me/${h}/${a}${cur}`;
+}
+
+/** Live exchange rates (trip currency per 1 unit of each currency). Free, no key; cached for the session. */
+const rateCache = new Map<string, Promise<Record<string, number> | null>>();
+export function fetchRates(tripCur: string): Promise<Record<string, number> | null> {
+  if (!rateCache.has(tripCur)) {
+    rateCache.set(tripCur, fetch(`https://open.er-api.com/v6/latest/${tripCur}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.result !== 'success' || !j.rates) return null;
+        const out: Record<string, number> = {};
+        for (const [k, v] of Object.entries(j.rates as Record<string, number>)) if (v > 0) out[k] = 1 / v;
+        return out;
+      })
+      .catch(() => { rateCache.delete(tripCur); return null; }));
+  }
+  return rateCache.get(tripCur)!;
+}

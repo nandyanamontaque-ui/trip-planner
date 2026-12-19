@@ -85,16 +85,17 @@ export function Loading() {
   return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator color={c.ink} /></View>;
 }
 
-export function Segmented<K extends string>({ value, options, onChange }: { value: K; options: { key: K; label: string }[]; onChange: (k: K) => void }) {
+export function Segmented<K extends string>({ value, options, onChange }: { value: K; options: { key: K; label: string; icon?: string }[]; onChange: (k: K) => void }) {
   const c = useColors();
   return (
-    <View style={[s.seg, { backgroundColor: c.soft }]} accessibilityRole="tablist">
+    <View style={[s.seg, { backgroundColor: c.soft }, options.length > 5 && { gap: 2, padding: 3 }]} accessibilityRole="tablist">
       {options.map((o) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={[s.segBtn, on && { backgroundColor: c.hero, borderColor: c.hero }]}>
-            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.bodyBold : fonts.bodyMed, color: on ? c.heroInk : c.mute, fontSize: options.length > 4 ? 14 : 15 }}>{o.label}</Text>
+            style={[s.segBtn, o.icon ? { paddingHorizontal: 2, paddingVertical: 6, gap: 2 } : null, on && { backgroundColor: c.hero, borderColor: c.hero }]}>
+            {!!o.icon && <Text style={{ fontSize: 17, lineHeight: 21 }}>{o.icon}</Text>}
+            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.bodyBold : fonts.bodyMed, color: on ? c.heroInk : c.mute, fontSize: o.icon ? (options.length > 5 ? 11 : 12) : options.length > 4 ? 14 : 15 }}>{o.label}</Text>
           </Pressable>
         );
       })}

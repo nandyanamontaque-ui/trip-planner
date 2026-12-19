@@ -1,7 +1,7 @@
 export type Mode = 'flight' | 'bus' | 'car' | 'train' | 'ferry';
 export const MODES: Mode[] = ['flight', 'bus', 'car', 'train', 'ferry'];
 
-export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; party_size: number; created_by: string; created_at: string };
+export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; created_by: string; created_at: string };
 export type Leg = {
   id: string; trip_id: string; position: number; name: string; country: string | null; country_code?: string | null;
   lat: number | null; lon: number | null; nights: number;
@@ -13,7 +13,10 @@ export type Place = {
 export type Segment = { id: string; trip_id: string; from_leg: string; to_leg: string; mode: Mode; hours: number | null };
 export type GeoResult = { name: string; country: string | null; country_code: string | null; lat: number; lon: number; label: string };
 
-export type Member = { user_id: string; role: 'owner' | 'member'; profiles: { display_name: string | null } | null };
+export type Member = {
+  user_id: string; role: 'owner' | 'member';
+  profiles: { display_name: string | null; pay_venmo?: string | null; pay_cashapp?: string | null; pay_paypal?: string | null; pay_zelle?: string | null } | null;
+};
 export type Idea = {
   id: string; trip_id: string; leg_id: string | null; title: string; note: string | null; link: string | null;
   created_by: string; place_id: string | null; created_at: string;

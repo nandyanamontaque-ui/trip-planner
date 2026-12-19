@@ -10,6 +10,7 @@ import { DateField } from '@/components/date-field';
 import { DaysView } from '@/components/days-view';
 import { LangSwitch } from '@/components/lang-switch';
 import { BookingsView } from '@/components/bookings-view';
+import { MoneyView } from '@/components/money-view';
 import { IdeasView } from '@/components/ideas-view';
 import { MapView } from '@/components/map-view';
 import { PeopleBar } from '@/components/people-bar';
@@ -23,7 +24,7 @@ import { useColors } from '@/lib/theme';
 import { useTrip } from '@/lib/trip-data';
 import { AskAI } from '@/components/ask-ai';
 
-type Tab = 'route' | 'days' | 'ideas' | 'bookings' | 'map';
+type Tab = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map';
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -107,7 +108,9 @@ function TripInner({ id }: { id: string }) {
     }>
       <View style={{ marginTop: 18, marginBottom: 16 }}>
         <Segmented value={tab} onChange={setTab} options={[
-          { key: 'route', label: t('tabs.route') }, { key: 'days', label: t('tabs.days') }, { key: 'ideas', label: partyMode(partySize(d)) === 'solo' ? t('tabs.wishlist') : t('tabs.ideas') }, { key: 'bookings', label: t('tabs.bookings') }, { key: 'map', label: t('tabs.map') },
+          { key: 'route', icon: '🧭', label: t('tabs.route') }, { key: 'days', icon: '📅', label: t('tabs.days') },
+          { key: 'ideas', icon: '💡', label: partyMode(partySize(d)) === 'solo' ? t('tabs.wishlist') : t('tabs.ideas') },
+          { key: 'bookings', icon: '🎫', label: t('tabs.bookings') }, { key: 'money', icon: '💸', label: t('tabs.money') }, { key: 'map', icon: '🗺️', label: t('tabs.map') },
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
@@ -116,6 +119,7 @@ function TripInner({ id }: { id: string }) {
       {tab === 'days' && <DaysView d={d} api={trip} />}
       {tab === 'ideas' && <IdeasView d={d} api={trip} />}
       {tab === 'bookings' && <BookingsView d={d} api={trip} />}
+      {tab === 'money' && <MoneyView d={d} api={trip} />}
       {tab === 'map' && <MapView d={d} />}
       <View style={{ marginTop: 40, alignItems: 'flex-start', display: d.trip.created_by === d.me ? 'flex' : 'none' }}>
         <Btn kind={arm ? 'danger' : 'quiet'} small title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
