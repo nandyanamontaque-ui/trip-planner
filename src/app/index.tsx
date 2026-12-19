@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { AuthScreen } from '@/components/auth-screen';
+import { Welcome } from '@/components/welcome';
 import { DateField } from '@/components/date-field';
 import { LangSwitch } from '@/components/lang-switch';
 import { Btn, Card, Field, Hero, Loading, Screen, T, Wordmark } from '@/components/ui';
@@ -24,7 +25,7 @@ type Row = { id: string; name: string; start_date: string; end_date: string | nu
 export default function Home() {
   const { session, ready } = useAuth();
   if (!ready) return <Loading />;
-  if (!session) return <AuthScreen />;
+  if (!session) return <SignedOut />;
   return <Trips />;
 }
 
@@ -166,4 +167,11 @@ function GearIcon({ color }: { color: string }) {
       <Circle cx={12} cy={12} r={6.6} stroke={color} strokeWidth={1.9} fill="none" />
     </Svg>
   );
+}
+
+/** First visit: the intro page. "Start" or "Sign in" opens the account form. */
+function SignedOut() {
+  const [form, setForm] = useState<null | 'up' | 'in'>(null);
+  if (form) return <AuthScreen key={form} start={form} onBack={() => setForm(null)} />;
+  return <Welcome onStart={() => setForm('up')} onSignIn={() => setForm('in')} />;
 }

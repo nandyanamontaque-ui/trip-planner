@@ -6,7 +6,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 import PostalMime from 'npm:postal-mime@2';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const PER_TRIP_PER_DAY = 25;
+const PER_TRIP_PER_DAY = 10;
 const KINDS = ['flight', 'stay', 'transport', 'activity', 'other'] as const;
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

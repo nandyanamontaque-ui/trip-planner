@@ -3,6 +3,21 @@ import type { Dict } from './en';
 // Draft Spanish. Have a native speaker review it before launch.
 const es: Dict = {
   tagline: 'Encuentra tu camino.',
+  welcome: {
+    title: 'Las ideas de todos. Las cuentas claras.',
+    sub: 'Sendera es un planificador de viajes gratis para amigos. Arma la ruta, voten qué hacer, guarden todas las reservas en un lugar y dividan los gastos sin hacer cuentas a mano.',
+    start: 'Empieza a planear, es gratis', haveAccount: 'Ya tengo cuenta', signIn: 'Entrar', back: 'Atrás',
+    free: 'Gratis. Funciona en tu celular y computadora. En español e inglés.',
+    routeT: 'Un viaje, todas las paradas', routeB: 'Agrega ciudades en orden, cuántas noches en cada una, y cómo moverte entre ellas, con tiempos reales.',
+    ideasT: 'Todos opinan', ideasB: 'Cualquiera en el viaje puede agregar ideas y votar. Cada persona marca un imprescindible, y Sendera se asegura de que todos tengan al menos uno.',
+    bookT: 'Todas las reservas juntas', bookB: 'Reenvía el correo de tu vuelo, hotel o Airbnb a la dirección de tu viaje. Aparece en el plan para que todos lo vean.',
+    moneyT: 'Dividan y salden', moneyB: 'Anota quién pagó qué en cualquier moneda. Sendera calcula quién le debe a quién y abre Venmo, Cash App, Zelle o PayPal con el monto listo.',
+    endT: 'Trae a tu grupo.', endB: 'Crea un viaje, comparte el enlace de invitación y planéenlo juntos.',
+    nights_one: '{{count}} noche', nights_other: '{{count}} noches', demoBus: '🚌 4 h 30 min en bus', demoFlight: '✈️ 1 h 15 min de vuelo',
+    idea1: 'Tour de café', idea2: 'Atardecer en Café del Mar', ideaBy: 'Agregada por {{name}}', must: 'imprescindible',
+    forward: 'Reenviado a colombia@trips.getsendera.com', flightWhen: 'sáb, 6 mar · 8:15 a. m. → 11:40 a. m.',
+    paidLine: 'Tú pagaste el Airbnb', owesYou: '{{name}} te debe',
+  },
   auth: {
     google: 'Continuar con Google', or: 'o con correo',
     signIn: 'Iniciar sesión', signUp: 'Crear cuenta', email: 'Correo', password: 'Contraseña', name: 'Tu nombre',

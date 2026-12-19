@@ -1,6 +1,21 @@
 // Every word the app shows lives here (and in es.ts). Never type text straight into a screen.
 const en = {
   tagline: "Find your way.",
+  welcome: {
+    title: "Everyone's ideas heard. Everyone paid back.",
+    sub: 'Sendera is a free trip planner for friends. Map the route, vote on what to do, keep every booking in one place, and split costs without the awkward math.',
+    start: 'Start planning, it’s free', haveAccount: 'I have an account', signIn: 'Sign in', back: 'Back',
+    free: 'Free to use. Works on your phone and computer. English and Spanish.',
+    routeT: 'One trip, every stop', routeB: 'Add cities in order, set how many nights in each, and see how you get between them, with real travel times.',
+    ideasT: 'Everyone gets a say', ideasB: 'Anyone on the trip can add ideas and vote. Each person can mark a must-do, and Sendera makes sure everyone gets at least one.',
+    bookT: 'Bookings in one place', bookB: 'Forward a flight, hotel or Airbnb email to your trip’s own address. It shows up in the plan for everyone to see.',
+    moneyT: 'Split costs, settle up', moneyB: 'Log who paid for what in any currency. Sendera works out who owes who and opens Venmo, Cash App, Zelle or PayPal with the amount ready.',
+    endT: 'Bring your crew.', endB: 'Make a trip, share the invite link, and plan it together.',
+    nights_one: '{{count}} night', nights_other: '{{count}} nights', demoBus: '🚌 4 h 30 min by bus', demoFlight: '✈️ 1 h 15 min flight',
+    idea1: 'Coffee farm tour', idea2: 'Sunset at Café del Mar', ideaBy: 'Added by {{name}}', must: 'must-do',
+    forward: 'Forwarded to colombia@trips.getsendera.com', flightWhen: 'Sat, Mar 6 · 8:15 AM → 11:40 AM',
+    paidLine: 'You paid for the Airbnb', owesYou: '{{name}} owes you',
+  },
   auth: {
     signIn: 'Sign in', google: 'Continue with Google', or: 'or with email', signUp: 'Create account', email: 'Email', password: 'Password', name: 'Your first name',
     toSignUp: "New here? Create an account", toSignIn: 'Already have an account? Sign in',

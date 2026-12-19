@@ -11,10 +11,10 @@ import { APP_NAME } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
-export function AuthScreen({ note }: { note?: string } = {}) {
+export function AuthScreen({ note, start = 'up', onBack }: { note?: string; start?: 'in' | 'up'; onBack?: () => void } = {}) {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const [mode, setMode] = useState<'in' | 'up'>('up');
+  const [mode, setMode] = useState<'in' | 'up'>(start);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -44,7 +44,10 @@ export function AuthScreen({ note }: { note?: string } = {}) {
   return (
     <Screen header={
       <Hero>
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><LangSwitch /></View>
+        <View style={{ flexDirection: 'row', justifyContent: onBack ? 'space-between' : 'flex-end', alignItems: 'center' }}>
+          {onBack && <Btn kind="quiet" small title={`← ${t('welcome.back')}`} color={c.heroInk} onPress={onBack} />}
+          <LangSwitch />
+        </View>
         <View style={{ marginTop: 36 }}><Mark size={64} /></View>
         <Text accessibilityRole="header" style={{ color: c.heroInk, fontFamily: fonts.wordmark, fontSize: 56, lineHeight: 66, marginTop: 14 }}>{APP_NAME}</Text>
         <T style={{ color: c.heroInk, marginTop: 4, marginBottom: 18, fontSize: 19, fontFamily: fonts.displayMed }}>{t('tagline')}</T>

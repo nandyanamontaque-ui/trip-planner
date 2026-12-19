@@ -38,6 +38,20 @@
         }
         window.addEventListener('error', function (e) { recover((e.error && (e.error.name + ' ' + e.error.message)) || e.message); });
         window.addEventListener('unhandledrejection', function (e) { var r = e.reason; recover(r && (r.name + ' ' + r.message)); });
+        // The site moved from github.io to getsendera.com: send anyone on an old copy to the new address.
+        if (/github\.io$/.test(location.hostname)) {
+          location.replace('https://getsendera.com' + location.pathname.replace(/^\/trip-planner/, '') + location.search + location.hash);
+        }
+        // If the app still hasn't started after 12 seconds, offer a way out instead of an endless loading screen.
+        setTimeout(function () {
+          var sp = document.getElementById('splash');
+          if (!sp || document.getElementById('splash-help')) return;
+          var a = document.createElement('a');
+          a.id = 'splash-help'; a.href = 'https://getsendera.com/';
+          a.textContent = 'Taking too long? Tap to reload';
+          a.style.cssText = 'color:#f5df8a;font:15px -apple-system,system-ui,sans-serif;margin-top:8px';
+          sp.appendChild(a);
+        }, 12000);
       })();
     </script>
   </head>
