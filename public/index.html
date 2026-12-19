@@ -4,24 +4,25 @@
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="theme-color" content="#16324a" />
+    <meta name="theme-color" content="#2f5d4a" />
     <title>%WEB_TITLE%</title>
     <style id="expo-reset">
       html, body { height: 100%; }
-      body { overflow: hidden; margin: 0; background: #f6efe2; }
+      body { overflow: hidden; margin: 0; background: #faf6ee; }
       #root { display: flex; height: 100%; flex: 1; }
     </style>
     <style>
       /* Shown until the app has loaded, so the first visit is never a blank white page. */
       #splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-        background: #16324a; color: #f6efe2; font-family: Georgia, 'Times New Roman', serif; }
-      #splash .name { font-size: 40px; letter-spacing: 0.5px; }
+        background: #2f5d4a; color: #faf6ee; font-family: Georgia, 'Times New Roman', serif; }
+      #splash .name { font-size: 42px; font-style: italic; }
+      #splash svg { width: 76px; height: 76px; }
       #splash .trail { display: flex; gap: 10px; }
-      #splash .trail i { width: 9px; height: 9px; border-radius: 50%; background: #f1d77a; opacity: 0.25; animation: hop 1.2s infinite ease-in-out; }
+      #splash .trail i { width: 9px; height: 9px; border-radius: 50%; background: #f5df8a; opacity: 0.25; animation: hop 1.2s infinite ease-in-out; }
       #splash .trail i:nth-child(2) { animation-delay: 0.2s; }
       #splash .trail i:nth-child(3) { animation-delay: 0.4s; }
       @keyframes hop { 0%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-5px); } }
-      @media (prefers-color-scheme: dark) { body { background: #0b1620; } #splash { background: #0b1620; } }
+      @media (prefers-color-scheme: dark) { body { background: #1f3d31; } #splash { background: #1f3d31; } }
     </style>
     <script>
       // After an update, a page that was already open can ask for files that no longer exist and go blank.
@@ -43,6 +44,6 @@
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
-    <div id="root"><div id="splash" aria-label="Loading"><div class="name">Sendera</div><div class="trail"><i></i><i></i><i></i></div></div></div>
+    <div id="root"><div id="splash" aria-label="Loading"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#f5df8a"/><circle cx="44" cy="22" r="10" fill="#e9825f"/><path d="M0 46 L20 28 L32 38 L46 24 L64 40 L64 64 L0 64 Z" fill="#2f5d4a"/><path d="M0 54 L16 44 L30 52 L46 42 L64 52 L64 64 L0 64 Z" fill="#1e2a26"/><circle cx="38" cy="40" r="2.6" fill="#e9825f"/><circle cx="44" cy="34" r="2.6" fill="#86a77f"/><circle cx="50" cy="29" r="2.6" fill="#16324a"/></svg><div class="name">Sendera</div><div class="trail"><i></i><i></i><i></i></div></div></div>
   </body>
 </html>

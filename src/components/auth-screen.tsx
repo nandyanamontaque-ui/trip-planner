@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 
-import { Btn, Card, Field, Hero, Screen, T } from '@/components/ui';
+import { Btn, Card, Field, Hero, Mark, Screen, T } from '@/components/ui';
 import { LangSwitch } from '@/components/lang-switch';
 import { LegalLinks } from '@/components/legal-page';
 import { APP_NAME } from '@/lib/config';
@@ -45,8 +45,9 @@ export function AuthScreen({ note }: { note?: string } = {}) {
     <Screen header={
       <Hero>
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}><LangSwitch /></View>
-        <T variant="h1" style={{ color: c.heroInk, marginTop: 40, fontSize: 52, lineHeight: 56 }}>{APP_NAME}</T>
-        <T style={{ color: c.heroMute, marginTop: 8, marginBottom: 30 }}>{t('tagline')}</T>
+        <View style={{ marginTop: 36 }}><Mark size={64} /></View>
+        <Text accessibilityRole="header" style={{ color: c.heroInk, fontFamily: fonts.wordmark, fontSize: 56, lineHeight: 66, marginTop: 14 }}>{APP_NAME}</Text>
+        <T style={{ color: c.heroInk, marginTop: 4, marginBottom: 18, fontSize: 19, fontFamily: fonts.displayMed }}>{t('tagline')}</T>
       </Hero>
     }>
       <Card style={{ marginTop: 24, gap: 12, maxWidth: 440, width: '100%', alignSelf: 'center' }}>

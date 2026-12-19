@@ -18,7 +18,7 @@ import { RouteView } from '@/components/route-view';
 import { Btn, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { addDays, fmtDate, isValidDay, legRanges, nightsBetween, parseDay } from '@/lib/dates';
+import { addDays, fmtDate, isValidDay, legRanges, nightsBetween, parseDay, today } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { useTrip } from '@/lib/trip-data';
@@ -43,6 +43,7 @@ function TripInner({ id }: { id: string }) {
   const [tab, setTab] = useState<Tab>('route');
   const [name, setName] = useState('');
   const [arm, setArm] = useState(false);
+  const [editDates, setEditDates] = useState(false);
   useEffect(() => { if (d) setName(d.trip.name); }, [d?.trip.name]);
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
 
@@ -53,6 +54,7 @@ function TripInner({ id }: { id: string }) {
   const nights = tripNights ?? used;
   const start = parseDay(d.trip.start_date);
   const r = legRanges(d.trip.start_date, d.legs.map((l) => l.nights));
+  const away = nightsBetween(today(), d.trip.start_date);
   const saveName = () => { const v = name.trim(); if (v && v !== d.trip.name) trip.renameTrip(v); else setName(d.trip.name); };
   const del = async () => {
     if (!arm) return setArm(true);
@@ -71,22 +73,34 @@ function TripInner({ id }: { id: string }) {
         </View>
         <TextInput value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} accessibilityLabel={t('trips.name')}
           style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: narrow ? 30 : 40, lineHeight: narrow ? 36 : 46, marginTop: 20, padding: 0, width: '100%' }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.starts')}</T>
-            <DateField dark value={d.trip.start_date} label={t('trips.starts')} onChange={(v) => isValidDay(v) && trip.setDates(v, d.trip.end_date)} />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.ends')}</T>
-            <DateField dark value={d.trip.end_date ?? ''} label={t('trips.ends')} onChange={(v) => isValidDay(v) && trip.setDates(d.trip.start_date, v)} />
-          </View>
-          <T variant="label" style={{ color: c.heroMute }}>
-            {fmtDate(start, i18n.language)} – {fmtDate(addDays(start, nights), i18n.language)} · {t('trips.nights', { count: nights })} · {t('trips.stops', { count: d.legs.length })}
+        <Pressable onPress={() => setEditDates(!editDates)} accessibilityRole="button" accessibilityLabel={t('trips.editDates')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10, alignSelf: 'flex-start' }}>
+          <T style={{ color: c.heroInk, fontFamily: fonts.bodyBold }}>
+            {fmtDate(start, i18n.language)} – {fmtDate(addDays(start, nights), i18n.language)}
           </T>
-        </View>
-        {tripNights != null && (
+          <T variant="label" style={{ color: c.heroMute }}>{t('trips.nights', { count: nights })}, {t('trips.stops', { count: d.legs.length })}</T>
+          {away > 0 && (
+            <View style={{ backgroundColor: c.sun, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
+              <T variant="label" style={{ color: c.sunInk }}>{t('trips.inDays', { count: away })}</T>
+            </View>
+          )}
+          <T variant="label" style={{ color: c.heroMute }}>✎</T>
+        </Pressable>
+        {editDates && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.starts')}</T>
+              <DateField dark value={d.trip.start_date} label={t('trips.starts')} onChange={(v) => isValidDay(v) && trip.setDates(v, d.trip.end_date)} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.ends')}</T>
+              <DateField dark value={d.trip.end_date ?? ''} label={t('trips.ends')} onChange={(v) => isValidDay(v) && trip.setDates(d.trip.start_date, v)} />
+            </View>
+          </View>
+        )}
+        {tripNights != null && used !== tripNights && (
           <T variant="label" style={{ color: used > tripNights ? c.accent : c.heroMute, marginTop: 6 }}>
-            {used > tripNights ? t('trips.over', { a: used, n: used - tripNights }) : used === tripNights ? t('trips.fits', { b: tripNights }) : t('trips.planned', { a: used, b: tripNights })}
+            {used > tripNights ? t('trips.over', { a: used, n: used - tripNights }) : t('trips.planned', { a: used, b: tripNights })}
           </T>
         )}
         <PeopleBar d={d} api={trip} />

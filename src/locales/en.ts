@@ -1,6 +1,6 @@
 // Every word the app shows lives here (and in es.ts). Never type text straight into a screen.
 const en = {
-  tagline: "Everyone's ideas heard. Everyone paid back.",
+  tagline: "Find your way.",
   auth: {
     signIn: 'Sign in', google: 'Continue with Google', or: 'or with email', signUp: 'Create account', email: 'Email', password: 'Password', name: 'Your first name',
     toSignUp: "New here? Create an account", toSignIn: 'Already have an account? Sign in',
@@ -8,7 +8,7 @@ const en = {
     short: 'Use at least 6 characters for your password.',
   },
   trips: {
-    title: 'Your trips', empty: 'No trips yet. Start one and add your first stop.', new: 'New trip',
+    daysToGo_one: 'day to go', daysToGo_other: 'days to go', happening: 'Happening now', past: 'Past trips', editDates: 'Change dates', inDays_one: 'tomorrow', inDays_other: 'in {{count}} days', title: 'Your trips', empty: 'No trips yet. Start one and add your first stop.', new: 'New trip',
     name: 'Trip name', namePh: 'Spring break in Mexico', starts: 'Starts', ends: 'Ends',
     planned: '{{a}} of {{b}} nights planned', over: 'Your stops add up to {{a}} nights, {{n}} more than the trip', fits: 'All {{b}} nights planned', create: 'Create trip',
     nights_one: '{{count}} night', nights_other: '{{count}} nights',

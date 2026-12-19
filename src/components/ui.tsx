@@ -3,6 +3,7 @@ import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, MaxWidth } from '@/constants/theme';
@@ -70,12 +71,48 @@ export function Screen({ children, header, scroll = true }: { children: ReactNod
   );
 }
 
-export function Hero({ children }: { children: ReactNode }) {
+/** The Sendera mark: butter sky, coral sun, two ridges and a dotted trail up to three pins. */
+export function Mark({ size = 32 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64">
+      <Rect x={0} y={0} width={64} height={64} rx={16} fill="#f5df8a" />
+      <Circle cx={44} cy={22} r={10} fill="#e9825f" />
+      <Path d="M0 46 L20 28 L32 38 L46 24 L64 40 L64 64 L0 64 Z" fill="#2f5d4a" />
+      <Path d="M0 54 L16 44 L30 52 L46 42 L64 52 L64 64 L0 64 Z" fill="#1e2a26" />
+      <Circle cx={14} cy={58} r={1.6} fill="#f5df8a" /><Circle cx={22} cy={52} r={1.6} fill="#f5df8a" /><Circle cx={30} cy={46} r={1.6} fill="#f5df8a" />
+      <Circle cx={38} cy={40} r={2.6} fill="#e9825f" /><Circle cx={44} cy={34} r={2.6} fill="#86a77f" /><Circle cx={50} cy={29} r={2.6} fill="#16324a" />
+    </Svg>
+  );
+}
+
+export function Wordmark({ size = 26, color }: { size?: number; color?: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="header" accessibilityLabel="Sendera">
+      <Mark size={size + 8} />
+      <Text style={{ fontFamily: fonts.wordmark, fontSize: size, lineHeight: size * 1.25, color: color ?? c.ink }}>Sendera</Text>
+    </View>
+  );
+}
+
+/** The brand moment: a forest-green sky with the coral sun, and ridges that fall into the page. */
+export function Hero({ children, ridge = true }: { children: ReactNode; ridge?: boolean }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: c.hero, paddingTop: inset.top + 12 }}>
-      <View style={[s.inner, { paddingBottom: 22 }]}>{children}</View>
+    <View style={{ backgroundColor: c.hero, paddingTop: inset.top + 12, overflow: 'hidden' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', right: -70, top: inset.top - 110, width: 200, height: 200, borderRadius: 100, backgroundColor: c.sun, opacity: 0.85 }} />
+      <View style={[s.inner, { paddingBottom: ridge ? 8 : 22 }]}>{children}</View>
+      {ridge && (
+        <Svg width="100%" height={46} viewBox="0 0 400 46" preserveAspectRatio="none" style={{ marginBottom: -1 }}>
+          <Path d="M0 30 L48 14 L92 26 L150 6 L210 24 L262 12 L318 28 L362 16 L400 24 L400 46 L0 46 Z" fill={c.sage} opacity={0.55} />
+          <Path d="M0 38 L60 24 L118 36 L186 18 L246 34 L300 26 L352 36 L400 30 L400 46 L0 46 Z" fill={c.bg} />
+          <Circle cx={186} cy={18} r={3.5} fill={c.accent} />
+          <Circle cx={174} cy={23} r={1.6} fill={c.accent} opacity={0.8} />
+          <Circle cx={162} cy={27} r={1.6} fill={c.accent} opacity={0.6} />
+          <Circle cx={150} cy={30} r={1.6} fill={c.accent} opacity={0.4} />
+        </Svg>
+      )}
     </View>
   );
 }

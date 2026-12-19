@@ -2,7 +2,7 @@ import type { Dict } from './en';
 
 // Draft Spanish. Have a native speaker review it before launch.
 const es: Dict = {
-  tagline: 'Todas las ideas cuentan. Todos recuperan su dinero.',
+  tagline: 'Encuentra tu camino.',
   auth: {
     google: 'Continuar con Google', or: 'o con correo',
     signIn: 'Iniciar sesión', signUp: 'Crear cuenta', email: 'Correo', password: 'Contraseña', name: 'Tu nombre',
@@ -11,7 +11,7 @@ const es: Dict = {
     short: 'Usa al menos 6 caracteres en tu contraseña.',
   },
   trips: {
-    title: 'Tus viajes', empty: 'Aún no tienes viajes. Crea uno y agrega tu primera parada.', new: 'Viaje nuevo',
+    daysToGo_one: 'día', daysToGo_other: 'días', happening: 'En curso', past: 'Viajes pasados', editDates: 'Cambiar fechas', inDays_one: 'mañana', inDays_other: 'en {{count}} días', title: 'Tus viajes', empty: 'Aún no tienes viajes. Crea uno y agrega tu primera parada.', new: 'Viaje nuevo',
     name: 'Nombre del viaje', namePh: 'Vacaciones en México', starts: 'Empieza', ends: 'Termina',
     planned: '{{a}} de {{b}} noches planeadas', over: 'Tus paradas suman {{a}} noches, {{n}} más que el viaje', fits: 'Las {{b}} noches están planeadas', create: 'Crear viaje',
     nights_one: '{{count}} noche', nights_other: '{{count}} noches',

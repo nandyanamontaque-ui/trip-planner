@@ -10,12 +10,13 @@ import { Pressable, View } from 'react-native';
 import { AuthScreen } from '@/components/auth-screen';
 import { DateField } from '@/components/date-field';
 import { LangSwitch } from '@/components/lang-switch';
-import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
+import { Btn, Card, Field, Hero, Loading, Screen, T, Wordmark } from '@/components/ui';
 import { APP_NAME } from '@/lib/config';
 import { useAuth } from '@/lib/auth';
 import { addDays, fmtDate, isValidDay, nightsBetween, parseDay, toDay, today } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
+import { fonts } from '@/constants/theme';
 
 type Row = { id: string; name: string; start_date: string; end_date: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
 
@@ -55,7 +56,7 @@ function Trips() {
     <Screen header={
       <Hero>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <T variant="h3" style={{ color: c.heroInk, marginRight: 'auto' }}>{APP_NAME}</T>
+          <View style={{ marginRight: 'auto' }}><Wordmark size={22} color={c.heroInk} /></View>
           <LangSwitch />
           <Btn small kind="quiet" title={t('trips.signOut')} onPress={() => supabase.auth.signOut()} color={c.heroInk} style={{ borderColor: '#ffffff40' }} />
         </View>
@@ -74,29 +75,58 @@ function Trips() {
         {err && <T style={{ color: c.danger }}>{t('common.error')} ({err})</T>}
         {rows === null ? <T variant="small" style={{ color: c.mute }}>{t('common.loading')}</T>
           : rows.length === 0 ? <T style={{ color: c.mute }}>{t('trips.empty')}</T>
-          : rows.map((r) => {
-            const legs = [...r.legs].sort((a, b) => a.position - b.position);
-            const nights = r.end_date ? nightsBetween(r.start_date, r.end_date) : legs.reduce((s, l) => s + l.nights, 0);
-            const s = parseDay(r.start_date);
-            return (
-              <Pressable key={r.id} onPress={() => router.push(`/trip/${r.id}`)} accessibilityRole="link">
-                {({ pressed }) => (
-                  <Card style={{ opacity: pressed ? 0.8 : 1, gap: 4 }}>
-                    <T variant="h3">{r.name}</T>
-                    <T variant="small" style={{ color: c.mute }}>
-                      {fmtDate(s, i18n.language)} – {fmtDate(addDays(s, nights), i18n.language)} · {t('trips.nights', { count: nights })} · {legs.length ? t('trips.stops', { count: legs.length }) : t('trips.noStops')}
-                    </T>
-                    {legs.length > 0 && <T variant="label" numberOfLines={1}>{legs.map((l, i) => `${l.name}${legFlag(l) && (i === 0 || legFlag(legs[i - 1]) !== legFlag(l)) ? ` ${legFlag(l)}` : ''}`).join('  →  ')}</T>}
-                    {legs.length > 0 && (
-                      <View style={{ flexDirection: 'row', gap: 3, marginTop: 6, height: 8 }}>
-                        {legs.map((l) => <View key={l.id} style={{ flexGrow: Math.max(1, l.nights), flexBasis: 0, borderRadius: 4, backgroundColor: legColor(legs, l.id) ?? c.sage }} />)}
+          : (() => {
+            const now = today();
+            const endOf = (r: Row) => r.end_date ?? toDay(addDays(parseDay(r.start_date), r.legs.reduce((s, l) => s + l.nights, 0)));
+            const upcoming = rows.filter((r) => endOf(r) >= now);
+            const past = rows.filter((r) => endOf(r) < now).reverse();
+            const card = (r: Row, isPast: boolean) => {
+              const legs = [...r.legs].sort((a, b) => a.position - b.position);
+              const nights = r.end_date ? nightsBetween(r.start_date, r.end_date) : legs.reduce((s, l) => s + l.nights, 0);
+              const s = parseDay(r.start_date);
+              const away = nightsBetween(now, r.start_date);
+              const band = legColor(legs, legs[0]?.id ?? null) ?? c.hero;
+              return (
+                <Pressable key={r.id} onPress={() => router.push(`/trip/${r.id}`)} accessibilityRole="link">
+                  {({ pressed }) => (
+                    // A trip looks like a ticket: the stub shows how long until you go.
+                    <View style={{ flexDirection: 'row', borderRadius: 18, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.85 : isPast ? 0.8 : 1 }}>
+                      <View style={{ width: 84, backgroundColor: band, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 }}>
+                        {isPast
+                          ? <T style={{ fontSize: 26 }}>{legs.map(legFlag).find(Boolean) || '✓'}</T>
+                          : away > 0
+                            ? <>
+                              <T style={{ color: '#fff', fontFamily: fonts.display, fontSize: away > 999 ? 24 : 32, lineHeight: 38 }}>{away}</T>
+                              <T variant="label" style={{ color: '#ffffffd0' }}>{t('trips.daysToGo', { count: away })}</T>
+                            </>
+                            : <T variant="label" style={{ color: '#fff', textAlign: 'center', paddingHorizontal: 6 }}>{t('trips.happening')}</T>}
                       </View>
-                    )}
-                  </Card>
-                )}
-              </Pressable>
-            );
-          })}
+                      <View style={{ width: 0, borderLeftWidth: 2, borderStyle: 'dashed', borderColor: c.line, marginVertical: 10 }} />
+                      <View style={{ flex: 1, padding: 14, gap: 4 }}>
+                        <T variant="h3" numberOfLines={2}>{r.name}</T>
+                        <T variant="small" style={{ color: c.mute }}>
+                          {fmtDate(s, i18n.language)} – {fmtDate(addDays(s, nights), i18n.language)}, {t('trips.nights', { count: nights })}
+                        </T>
+                        {legs.length > 0
+                          ? <T variant="label" numberOfLines={1}>{legs.map((l, i) => `${l.name}${legFlag(l) && (i === 0 || legFlag(legs[i - 1]) !== legFlag(l)) ? ` ${legFlag(l)}` : ''}`).join('  →  ')}</T>
+                          : <T variant="label" style={{ color: c.mute }}>{t('trips.noStops')}</T>}
+                        {legs.length > 0 && (
+                          <View style={{ flexDirection: 'row', gap: 3, marginTop: 6, height: 6 }}>
+                            {legs.map((l) => <View key={l.id} style={{ flexGrow: Math.max(1, l.nights), flexBasis: 0, borderRadius: 3, backgroundColor: legColor(legs, l.id) ?? c.sage }} />)}
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            };
+            return <>
+              {upcoming.map((r) => card(r, false))}
+              {past.length > 0 && <T variant="label" style={{ color: c.mute, marginTop: 12 }}>{t('trips.past')}</T>}
+              {past.map((r) => card(r, true))}
+            </>;
+          })()}
         <Card style={{ gap: 10, marginTop: 8, backgroundColor: c.soft }}>
           <T variant="h3">{t('trips.new')}</T>
           <Field placeholder={t('trips.namePh')} accessibilityLabel={t('trips.name')} value={name} onChangeText={setName} onSubmitEditing={create} />
