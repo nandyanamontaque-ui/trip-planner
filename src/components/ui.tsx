@@ -60,14 +60,19 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }, style]}>{children}</View>;
 }
 
-export function Screen({ children, header, scroll = true }: { children: ReactNode; header?: ReactNode; scroll?: boolean }) {
+export function Screen({ children, header, footer, scroll = true }: { children: ReactNode; header?: ReactNode; footer?: ReactNode; scroll?: boolean }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
-  const body = <View role="main" style={[s.inner, { paddingBottom: inset.bottom + 40 }]}>{children}</View>;
+  const body = <View role="main" style={[s.inner, { paddingBottom: inset.bottom + (footer ? 104 : 40) }]}>{children}</View>;
   const head = header ? <View role="banner">{header}</View> : null;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{head}{body}</ScrollView> : <>{head}{body}</>}
+      {!!footer && (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8, paddingBottom: inset.bottom + 8, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line }}>
+          <View style={{ width: '100%', maxWidth: MaxWidth, alignSelf: 'center' }}>{footer}</View>
+        </View>
+      )}
     </View>
   );
 }
