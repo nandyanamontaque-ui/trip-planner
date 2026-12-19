@@ -1,0 +1,140 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, View } from 'react-native';
+
+import { PremiumCard } from '@/components/premium';
+import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
+import { fonts } from '@/constants/theme';
+import { getAllowance, type Allowance } from '@/lib/brainstorm';
+import { setLang } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
+import { useColors } from '@/lib/theme';
+
+type Profile = { display_name: string | null; pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_cash: boolean | null };
+
+export default function Settings() {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const [uid, setUid] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [p, setP] = useState<Profile | null>(null);
+  const [allow, setAllow] = useState<Allowance | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) { router.replace('/'); return; }
+      setUid(data.user.id); setEmail(data.user.email ?? '');
+      const r = await supabase.from('profiles').select('display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_cash').eq('id', data.user.id).maybeSingle();
+      setP((r.data as Profile) ?? { display_name: '', pay_venmo: null, pay_cashapp: null, pay_paypal: null, pay_zelle: null, pay_cash: false });
+      setAllow(await getAllowance());
+    })();
+  }, []);
+
+  const save = async (key: string, patch: Partial<Profile>) => {
+    if (!uid) return;
+    const r = await supabase.from('profiles').update(patch).eq('id', uid);
+    setSaved(r.error ? `!${key}` : key);
+    setTimeout(() => setSaved((s) => (s === key || s === `!${key}` ? null : s)), 2500);
+  };
+  const pickLang = (l: 'en' | 'es') => { setLang(l); if (uid) supabase.from('profiles').update({ lang: l }).eq('id', uid).then(() => {}); };
+  const savedText = (key: string) => saved === key ? `✓ ${t('money.saved')}` : saved === `!${key}` ? t('common.error') : t('common.save');
+
+  const section = (title: string, children: React.ReactNode, sub?: string) => (
+    <Card style={{ gap: 10 }}>
+      <View style={{ gap: 2 }}>
+        <T variant="h3">{title}</T>
+        {sub && <T variant="small" style={{ color: c.mute }}>{sub}</T>}
+      </View>
+      {children}
+    </Card>
+  );
+  const label = (s: string) => <T variant="label" style={{ color: c.mute }}>{s}</T>;
+
+  return (
+    <Screen header={
+      <Hero>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="link" style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
+          <T variant="label" style={{ color: c.heroInk }}>← {t('common.back')}</T>
+        </Pressable>
+        <T variant="h1" style={{ color: c.heroInk, marginTop: 18 }}>{t('settings.title')}</T>
+        {email ? <T variant="small" style={{ color: c.heroMute, marginTop: 4 }}>{t('settings.signedInAs', { e: email })}</T> : null}
+      </Hero>
+    }>
+      {!p ? <Loading /> : (
+        <View style={{ gap: 14, marginTop: 20 }}>
+          {section(t('settings.profile'), <>
+            {label(t('settings.name'))}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Field value={p.display_name ?? ''} onChangeText={(v) => setP({ ...p, display_name: v })} accessibilityLabel={t('settings.name')} style={{ flex: 1, minWidth: 0, width: 10 }} />
+              <Btn title={savedText('name')} disabled={!p.display_name?.trim()} onPress={() => save('name', { display_name: p.display_name!.trim() })} />
+            </View>
+          </>, t('settings.profileSub'))}
+
+          {section(t('settings.language'), (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {([['en', 'English'], ['es', 'Español']] as const).map(([k, name]) => {
+                const on = i18n.language === k;
+                return (
+                  <Pressable key={k} onPress={() => pickLang(k)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                    style={{ flex: 1, borderRadius: 14, borderWidth: 2, borderColor: on ? c.hero : c.line, backgroundColor: on ? c.soft : c.card, padding: 12, minHeight: 48, justifyContent: 'center' }}>
+                    <T variant="bold" style={{ color: on ? c.hero : c.ink }}>{on ? '✓ ' : ''}{name}</T>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ), t('settings.languageSub'))}
+
+          <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
+              <T variant="h3" style={{ marginRight: 'auto' }}>{t('settings.plan')}</T>
+              <View style={{ borderRadius: 20, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: allow?.plan === 'premium' ? c.accent : c.soft }}>
+                <T variant="small" style={{ fontFamily: fonts.bodyBold, color: allow?.plan === 'premium' ? c.accentInk : c.ink }}>
+                  {allow?.plan === 'premium' ? 'Premium' : t('settings.freePlan')}
+                </T>
+              </View>
+            </View>
+            {allow && (
+              <T variant="small" style={{ color: c.mute, paddingHorizontal: 4 }}>
+                {allow.plan === 'premium' ? t('settings.aiPremium', { n: allow.left, of: allow.limit }) : t('settings.aiFree', { n: allow.left, of: allow.limit })}
+              </T>
+            )}
+            <PremiumCard isPremium={allow?.plan === 'premium'} />
+          </View>
+
+          {section(t('money.handlesTitle'), <>
+            {([['pay_venmo', 'Venmo', '@your-name'], ['pay_cashapp', 'Cash App', '$yourtag'], ['pay_zelle', 'Zelle', t('money.zellePh')], ['pay_paypal', 'PayPal', 'paypal.me/yourname']] as const).map(([k, name, ph]) => (
+              <View key={k} style={{ gap: 4 }}>
+                {label(name)}
+                <Field value={p[k] ?? ''} onChangeText={(v) => setP({ ...p, [k]: v })} placeholder={ph} autoCapitalize="none" accessibilityLabel={name} />
+              </View>
+            ))}
+            <Pressable onPress={() => setP({ ...p, pay_cash: !p.pay_cash })} accessibilityRole="checkbox" accessibilityState={{ checked: !!p.pay_cash }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
+              <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: p.pay_cash ? c.hero : c.line, backgroundColor: p.pay_cash ? c.hero : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                {p.pay_cash && <T variant="label" style={{ color: c.heroInk }}>✓</T>}
+              </View>
+              <T>💵 {t('money.cashOk')}</T>
+            </Pressable>
+            <Btn title={savedText('pay')} style={{ alignSelf: 'flex-start' }} onPress={() => {
+              const v = (s: string | null) => (s ?? '').trim().replace(/^https?:\/\/(www\.)?paypal\.me\//i, '').replace(/^paypal\.me\//i, '') || null;
+              save('pay', { pay_venmo: v(p.pay_venmo), pay_cashapp: v(p.pay_cashapp), pay_zelle: v(p.pay_zelle), pay_paypal: v(p.pay_paypal), pay_cash: !!p.pay_cash });
+            }} />
+          </>, t('money.handlesHelp'))}
+
+          {section(t('settings.account'), <>
+            <Btn kind="ghost" title={t('trips.signOut')} style={{ alignSelf: 'flex-start' }} onPress={async () => { await supabase.auth.signOut(); router.replace('/'); }} />
+            <T variant="small" style={{ color: c.mute }}>{t('settings.deleteSoon')}</T>
+          </>)}
+
+          <View style={{ flexDirection: 'row', gap: 16, justifyContent: 'center', paddingVertical: 6 }}>
+            <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link"><T variant="small" style={{ color: c.mute, textDecorationLine: 'underline' }}>{t('settings.privacy')}</T></Pressable>
+            <Pressable onPress={() => router.push('/terms')} accessibilityRole="link"><T variant="small" style={{ color: c.mute, textDecorationLine: 'underline' }}>{t('settings.terms')}</T></Pressable>
+          </View>
+        </View>
+      )}
+    </Screen>
+  );
+}

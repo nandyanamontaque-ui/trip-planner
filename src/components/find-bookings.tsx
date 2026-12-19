@@ -9,6 +9,7 @@ import { partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
+import { PremiumLink } from './premium';
 import { AiProgress } from './ai-progress';
 import { Btn, Card, Field, T } from './ui';
 
@@ -130,6 +131,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
         <View style={{ gap: 6, padding: 12, borderRadius: 12, backgroundColor: c.soft }}>
           <T variant="bold">🔒 {t('bookAi.lockTitle')}</T>
           <T variant="small" style={{ color: c.mute }}>{t('bookAi.lockSub')}</T>
+          <PremiumLink />
         </View>
       ) : <>
         {label(t('bookAi.budget'))}

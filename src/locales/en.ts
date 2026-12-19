@@ -199,7 +199,9 @@ const en = {
       refused: "That couldn't be searched. Try different wording.", empty: 'No options found. Try other dates or places.',
     },
   },
-  settings: { language: 'Language' },
+  settings: { language: 'Language', title: 'Settings', signedInAs: 'Signed in as {{e}}', profile: 'Profile', profileSub: 'This is the name your trip friends see.', name: 'Your name', languageSub: 'Sendera and its AI answers use this language.', plan: 'Your plan', freePlan: 'Free', aiFree: '{{n}} of {{of}} AI uses left this week.', aiPremium: '{{n}} of {{of}} AI uses left today.', account: 'Account', deleteSoon: 'Want your account deleted? A delete button is coming here soon. Until then, ask the trip owner who invited you and we will remove it.', privacy: 'Privacy', terms: 'Terms', open: 'Settings' },
+  premium: { title: 'Get Sendera Premium', youHave: 'You have Premium', sub: 'Let the AI do the heavy lifting while you plan.', perYear: 'a year, about $2.92 a month', perMonth: 'a month', passSub: 'one trip, unlocks it for everyone on it', save: 'Best value', upgrade: 'Upgrade', soon: 'Payments open soon. You will be one of the first to know.', see: 'See what is in Premium', free: 'Always free: planning stops and days, ideas and voting, the map, and splitting costs. The free plan includes 3 AI uses a week.',
+    perk: { ai: 'AI trip brainstorms', aiSub: 'Up to 30 AI uses a day, shared across everything AI.', book: 'AI finds flights and stays', bookSub: 'Real options with prices, saved straight to your bookings.', ask: 'Ask AI inside every trip', askSub: 'What fits this route, what to do on day 3, where to eat.', later: 'Everything new in Premium', laterSub: 'New Premium features land in your plan automatically.' } },
   common: { cancel: 'Cancel', save: 'Save', back: 'Back', error: 'Something went wrong. Try again.', loading: 'Loading…', delete: 'Delete' },
 };
 export default en;

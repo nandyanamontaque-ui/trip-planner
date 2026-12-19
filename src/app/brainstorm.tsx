@@ -1,3 +1,4 @@
+import { PremiumLink } from '@/components/premium';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -266,6 +267,7 @@ function Brainstorm() {
               {allow.plan === 'premium' ? t('brain.premium') : t('brain.left', { n: allow.left, of: allow.limit })}
             </T>
           )}
+          {allow && !busy && allow.plan === 'free' && <View style={{ alignSelf: 'center' }}><PremiumLink /></View>}
           {busy && <AiProgress p={prog} fallback={t('brain.wait')} />}
           {errText && <T style={{ color: c.danger }}>{errText}</T>}
         </Card>

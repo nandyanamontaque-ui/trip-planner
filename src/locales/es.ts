@@ -202,7 +202,9 @@ const es: Dict = {
       refused: 'No se pudo buscar eso. Prueba otras palabras.', empty: 'No se encontraron opciones. Prueba otras fechas o lugares.',
     },
   },
-  settings: { language: 'Idioma' },
+  settings: { language: 'Idioma', title: 'Ajustes', signedInAs: 'Sesión iniciada como {{e}}', profile: 'Perfil', profileSub: 'Este es el nombre que ven tus compañeros de viaje.', name: 'Tu nombre', languageSub: 'Sendera y las respuestas de la IA usan este idioma.', plan: 'Tu plan', freePlan: 'Gratis', aiFree: 'Te quedan {{n}} de {{of}} usos de IA esta semana.', aiPremium: 'Te quedan {{n}} de {{of}} usos de IA hoy.', account: 'Cuenta', deleteSoon: '¿Quieres borrar tu cuenta? Pronto habrá un botón aquí. Mientras tanto, pídeselo a quien te invitó al viaje y la borramos.', privacy: 'Privacidad', terms: 'Términos', open: 'Ajustes' },
+  premium: { title: 'Consigue Sendera Premium', youHave: 'Tienes Premium', sub: 'Deja que la IA haga lo pesado mientras planeas.', perYear: 'al año, unos $2.92 al mes', perMonth: 'al mes', passSub: 'un viaje, lo desbloquea para todos en él', save: 'Mejor precio', upgrade: 'Mejorar plan', soon: 'Los pagos abren pronto. Serás de los primeros en saberlo.', see: 'Mira qué incluye Premium', free: 'Siempre gratis: planear paradas y días, ideas y votos, el mapa y dividir gastos. El plan gratis incluye 3 usos de IA por semana.',
+    perk: { ai: 'Lluvia de ideas con IA', aiSub: 'Hasta 30 usos de IA al día, compartidos entre todo lo de IA.', book: 'La IA busca vuelos y alojamiento', bookSub: 'Opciones reales con precios, guardadas directo en tus reservas.', ask: 'Pregúntale a la IA en cada viaje', askSub: 'Qué encaja en esta ruta, qué hacer el día 3, dónde comer.', later: 'Todo lo nuevo de Premium', laterSub: 'Las nuevas funciones Premium llegan a tu plan solas.' } },
   common: { cancel: 'Cancelar', save: 'Guardar', back: 'Atrás', error: 'Algo salió mal. Intenta de nuevo.', loading: 'Cargando…', delete: 'Borrar' },
 };
 export default es;

@@ -1,3 +1,4 @@
+import Svg, { Circle, Path } from 'react-native-svg';
 import { LegalLinks } from '@/components/legal-page';
 import { legFlag } from '@/lib/flags';
 import { legColor } from '@/lib/stop-colors';
@@ -58,7 +59,10 @@ function Trips() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ marginRight: 'auto' }}><Wordmark size={22} color={c.heroInk} /></View>
           <LangSwitch />
-          <Btn small kind="quiet" title={t('trips.signOut')} onPress={() => supabase.auth.signOut()} color={c.heroInk} style={{ borderColor: '#ffffff40' }} />
+          <Pressable onPress={() => router.push('/settings')} accessibilityRole="link" accessibilityLabel={t('settings.open')}
+            style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#ffffff40', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+            <GearIcon color={c.heroInk} />
+          </Pressable>
         </View>
         <T variant="h1" style={{ color: c.heroInk, marginTop: 28 }}>{t('trips.title')}</T>
       </Hero>
@@ -151,5 +155,15 @@ function Trips() {
       </View>
       <LegalLinks />
     </Screen>
+  );
+}
+
+function GearIcon({ color }: { color: string }) {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24">
+      <Circle cx={12} cy={12} r={3.2} stroke={color} strokeWidth={1.9} fill="none" />
+      <Path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
+      <Circle cx={12} cy={12} r={6.6} stroke={color} strokeWidth={1.9} fill="none" />
+    </Svg>
   );
 }
