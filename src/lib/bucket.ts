@@ -17,7 +17,7 @@ export const isCustomTag = (t: string) => t.startsWith('c:');
 
 // Words in an experience that say exactly what it is. First match wins, so specific words come before general ones.
 const EMOJI_WORDS: [RegExp, string][] = [
-  [/skydiv|paracaid/, '🪂'], [/paraglid|parapente/, '🪂'], [/hot air balloon|balloon|globo/, '🎈'], [/scuba|\bdiv(e|es|ing)\b|buce/, '🤿'], [/snorkel/, '🤿'],
+  [/skydiv|paracaid/, '🪂'], [/paraglid|parapente/, '🪂'], [/hot air balloon|globo aerost|balloon ride|balloon/, '🌄'], [/scuba|\bdiv(e|es|ing)\b|buce/, '🤿'], [/snorkel/, '🤿'],
   [/surf/, '🏄'], [/kayak|canoe|canoa/, '🛶'], [/sail|velero|catamaran/, '⛵'], [/raft/, '🚣'], [/swim|nadar/, '🏊'],
   [/northern lights|aurora/, '🌌'], [/stars|stargaz|milky way|estrellas/, '🌠'], [/eclipse/, '🌒'],
   [/volcan|acatenango|fuego|pacaya|santa ana|etna|vesuvi|teide|bromo|batur|cotopaxi|arenal|masaya|villarrica|kilauea/, '🌋'],
