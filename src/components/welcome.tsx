@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 import { APP_NAME } from '@/lib/config';
@@ -10,11 +10,15 @@ import { LangSwitch } from './lang-switch';
 import { LegalLinks } from './legal-page';
 import { Btn, Hero, Mark, Screen, T } from './ui';
 
-/** What first-time visitors see: what Sendera is, in a few seconds, then a way in. */
+type Mode = 'solo' | 'crew';
+
+/** What first-time visitors see: what Sendera is, in a few seconds, then a way in. Works for solo trips and group trips. */
 export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void }) {
   const { t } = useTranslation();
   const c = useColors();
-  const wide = useWindowDimensions().width >= 760;
+  const wide = useWindowDimensions().width >= 820;
+  const [mode, setMode] = useState<Mode>('solo');
+  const reduce = useReducedMotion();
 
   return (
     <Screen header={
@@ -29,24 +33,33 @@ export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
             <LangSwitch />
           </View>
         </View>
-        <View style={{ marginTop: wide ? 64 : 40, marginBottom: 30, maxWidth: 640, gap: 16 }}>
-          <Text accessibilityRole="header" style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: wide ? 54 : 38, lineHeight: wide ? 60 : 44 }}>
-            {t('welcome.title')}
-          </Text>
-          <T style={{ color: c.heroMute, fontSize: wide ? 20 : 17, lineHeight: wide ? 30 : 26 }}>{t('welcome.sub')}</T>
-          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
-            <Btn title={t('welcome.start')} onPress={onStart} />
-            <Btn kind="ghost" title={t('welcome.haveAccount')} color={c.heroInk} onPress={onSignIn} style={{ borderColor: 'rgba(250,246,238,0.35)' }} />
+        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 40 : 26, alignItems: wide ? 'center' : 'stretch', marginTop: wide ? 56 : 34, marginBottom: 30 }}>
+          <View style={{ flex: wide ? 1.15 : undefined, gap: 16 }}>
+            <Text accessibilityRole="header" style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: wide ? 52 : 36, lineHeight: wide ? 58 : 42 }}>
+              {t('welcome.title')}
+            </Text>
+            <T style={{ color: c.heroMute, fontSize: wide ? 19 : 17, lineHeight: wide ? 29 : 26 }}>{t('welcome.sub')}</T>
+            <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 6 }}>
+              <Btn title={t('welcome.start')} onPress={onStart} />
+              <Btn kind="ghost" title={t('welcome.haveAccount')} color={c.heroInk} onPress={onSignIn} style={{ borderColor: 'rgba(250,246,238,0.35)' }} />
+            </View>
+            <T variant="small" style={{ color: c.heroMute }}>{t('welcome.free')}</T>
           </View>
-          <T variant="small" style={{ color: c.heroMute }}>{t('welcome.free')}</T>
+          <View style={{ flex: wide ? 1 : undefined, gap: 12 }}>
+            <ModeSwitch mode={mode} onChange={setMode} />
+            <Postcard mode={mode} reduce={reduce} />
+          </View>
         </View>
       </Hero>
     }>
-      <View style={{ gap: wide ? 28 : 22, marginTop: 8 }}>
+      <View style={{ gap: wide ? 34 : 26, marginTop: 8 }}>
         <Row wide={wide} title={t('welcome.routeT')} body={t('welcome.routeB')}><RouteDemo /></Row>
-        <Row wide={wide} flip title={t('welcome.ideasT')} body={t('welcome.ideasB')}><IdeaDemo /></Row>
+        <Row wide={wide} flip title={t('welcome.daysT')} body={t('welcome.daysB')}><DayDemo /></Row>
+        <Row wide={wide} title={mode === 'solo' ? t('welcome.ideasSoloT') : t('welcome.ideasT')} body={mode === 'solo' ? t('welcome.ideasSoloB') : t('welcome.ideasB')}><IdeaDemo mode={mode} /></Row>
+        <Row wide={wide} flip title={t('welcome.aiT')} body={t('welcome.aiB')}><AiDemo /></Row>
         <Row wide={wide} title={t('welcome.bookT')} body={t('welcome.bookB')}><BookingDemo /></Row>
-        <Row wide={wide} flip title={t('welcome.moneyT')} body={t('welcome.moneyB')}><MoneyDemo /></Row>
+        <Row wide={wide} flip title={mode === 'solo' ? t('welcome.moneySoloT') : t('welcome.moneyT')} body={mode === 'solo' ? t('welcome.moneySoloB') : t('welcome.moneyB')}><MoneyDemo mode={mode} /></Row>
+        <Row wide={wide} title={t('welcome.recapT')} body={t('welcome.recapB')}><RecapDemo /></Row>
 
         <View style={{ backgroundColor: c.hero, borderRadius: 20, padding: wide ? 32 : 22, gap: 12, alignItems: 'flex-start', marginTop: 8 }}>
           <Text style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: 28, lineHeight: 34 }}>{t('welcome.endT')}</Text>
@@ -56,6 +69,129 @@ export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
       </View>
       <LegalLinks />
     </Screen>
+  );
+}
+
+function useReducedMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setReduce(v); }).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
+    return () => { live = false; sub.remove(); };
+  }, []);
+  return reduce;
+}
+
+function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const opts: { key: Mode; label: string }[] = [{ key: 'solo', label: t('welcome.solo') }, { key: 'crew', label: t('welcome.crew') }];
+  return (
+    <View style={{ gap: 8 }}>
+      <T variant="small" style={{ color: c.heroMute }}>{t('welcome.how')}</T>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: 'rgba(250,246,238,0.12)', borderRadius: 999, padding: 4, gap: 4 }}>
+        {opts.map((o) => {
+          const on = o.key === mode;
+          return (
+            <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.key)}
+              style={({ pressed }) => ({ backgroundColor: on ? c.accent : 'transparent', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, opacity: pressed ? 0.8 : 1 })}>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: on ? c.accentInk : c.heroInk }}>{o.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const TRIPS = [
+  { key: 'co', flag: '🇨🇴', stops: ['Medellín', 'Jericó', 'Cartagena'] },
+  { key: 'jp', flag: '🇯🇵', stops: ['Tokyo', 'Kyoto', 'Osaka'] },
+  { key: 'pt', flag: '🇵🇹', stops: ['Lisboa', 'Sintra', 'Porto'] },
+] as const;
+
+/** The one moving piece: a trip card whose route draws itself, then flips to the next destination. */
+function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const [i, setI] = useState(0);
+  const [anims] = useState(() => [0, 1, 2, 3, 4].map(() => new Animated.Value(1)));
+  const trip = TRIPS[i];
+  const colors = [c.sun, c.sage, c.navy];
+
+  useEffect(() => {
+    if (reduce) return;
+    const id = setInterval(() => setI((n) => (n + 1) % TRIPS.length), 5200);
+    return () => clearInterval(id);
+  }, [reduce]);
+
+  useEffect(() => {
+    if (reduce) { anims.forEach((a) => a.setValue(1)); return; }
+    anims.forEach((a) => a.setValue(0));
+    const run = Animated.stagger(170, anims.map((a, k) => Animated.timing(a, {
+      toValue: 1, duration: k % 2 ? 320 : 420, useNativeDriver: false,
+      easing: k % 2 ? Easing.inOut(Easing.quad) : Easing.out(Easing.back(2)),
+    })));
+    run.start();
+    return () => run.stop();
+  }, [i, mode, reduce, anims]);
+
+  return (
+    <View aria-hidden style={{ backgroundColor: c.card, borderRadius: 22, padding: 18, gap: 16, transform: [{ rotate: '-1.5deg' }],
+      shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontFamily: fonts.display, fontSize: 22, color: c.ink }}>{trip.flag} {t(`welcome.pc.${trip.key}.name`)}</Text>
+        <View style={{ backgroundColor: mode === 'solo' ? c.soft : c.accent, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+          <T variant="label" style={{ color: c.accentInk }}>{mode === 'solo' ? t('welcome.soloTag') : t('welcome.crewTag')}</T>
+        </View>
+      </View>
+
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {trip.stops.map((s, k) => (
+            <View key={s} style={{ flexDirection: 'row', alignItems: 'center', flex: k < 2 ? 1 : undefined }}>
+              <Animated.View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: colors[k], borderWidth: 3, borderColor: c.card,
+                opacity: anims[k * 2], transform: [{ translateY: anims[k * 2].interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: anims[k * 2].interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }} />
+              {k < 2 && (
+                <View style={{ flex: 1, height: 3, marginHorizontal: 4, overflow: 'hidden' }}>
+                  <Animated.View style={{ height: 3, width: anims[k * 2 + 1].interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+                    borderTopWidth: 3, borderStyle: 'dotted', borderColor: colors[k] }} />
+                </View>
+              )}
+            </View>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {trip.stops.map((s) => <T key={s} variant="bold" style={{ fontSize: 14 }}>{s}</T>)}
+        </View>
+      </View>
+
+      {mode === 'solo' ? (
+        <View style={{ gap: 8 }}>
+          <Line icon="⭐" text={t(`welcome.pc.${trip.key}.wish`)} sub={t('welcome.pcWish')} />
+          <Line icon="✨" text={t(`welcome.pc.${trip.key}.ai`)} sub={t('welcome.pcAi')} />
+        </View>
+      ) : (
+        <View style={{ gap: 8 }}>
+          <Line icon="👍" text={t(`welcome.pc.${trip.key}.vote`)} sub={t('welcome.pcVotes', { count: 4 })} />
+          <Line icon="💸" text={t('welcome.owesYou', { name: 'Paige' }) + ' $42.50'} sub={t('welcome.pcSettle')} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Line({ icon, text, sub }: { icon: string; text: string; sub: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.soft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
+      <Text style={{ fontSize: 18 }}>{icon}</Text>
+      <View style={{ flex: 1 }}>
+        <T variant="bold" numberOfLines={1}>{text}</T>
+        <T variant="small" style={{ color: c.mute }}>{sub}</T>
+      </View>
+    </View>
   );
 }
 
@@ -106,26 +242,72 @@ function RouteDemo() {
   );
 }
 
-function IdeaDemo() {
+function DayDemo() {
   const { t } = useTranslation();
   const c = useColors();
-  const ideas = [
-    { name: t('welcome.idea1'), who: 'Paige', votes: 4, must: true },
-    { name: t('welcome.idea2'), who: 'Jasmine', votes: 3, must: false },
+  const spots = [
+    { name: 'Comuna 13', kind: t('welcome.daySight'), rating: '4.8' },
+    { name: 'Carmen', kind: t('welcome.dayFood'), rating: '4.7' },
   ];
+  return (
+    <Panel>
+      <T variant="small" style={{ color: c.mute }}>{t('welcome.dayHead')}</T>
+      {spots.map((s, i) => (
+        <View key={s.name} style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.soft, borderRadius: 12, padding: 12 }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.sun, alignItems: 'center', justifyContent: 'center' }}>
+              <T variant="label" style={{ color: c.sunInk }}>{i + 1}</T>
+            </View>
+            <View style={{ flex: 1 }}>
+              <T variant="bold">{s.name}</T>
+              <T variant="small" style={{ color: c.mute }}>{s.kind}  ★ {s.rating}</T>
+            </View>
+          </View>
+          {i === 0 && <T variant="small" style={{ color: c.mute, marginLeft: 12 }}>{t('welcome.dayGap')}</T>}
+        </View>
+      ))}
+    </Panel>
+  );
+}
+
+function IdeaDemo({ mode }: { mode: Mode }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const ideas = mode === 'solo'
+    ? [{ name: t('welcome.idea1'), sub: `⭐ ${t('welcome.must')}`, right: '⭐' }, { name: t('welcome.idea2'), sub: t('welcome.saved'), right: '☆' }]
+    : [{ name: t('welcome.idea1'), sub: `${t('welcome.ideaBy', { name: 'Paige' })}, ⭐ ${t('welcome.must')}`, right: '👍 4' }, { name: t('welcome.idea2'), sub: t('welcome.ideaBy', { name: 'Jasmine' }), right: '👍 3' }];
   return (
     <Panel>
       {ideas.map((x) => (
         <View key={x.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.soft, borderRadius: 12, padding: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <T variant="bold">{x.name}</T>
-            <T variant="small" style={{ color: c.mute }}>{t('welcome.ideaBy', { name: x.who })}{x.must ? ` · ⭐ ${t('welcome.must')}` : ''}</T>
+            <T variant="small" style={{ color: c.mute }}>{x.sub}</T>
           </View>
           <View style={{ backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
-            <T variant="label" style={{ color: c.accentInk }}>👍 {x.votes}</T>
+            <T variant="label" style={{ color: c.accentInk }}>{x.right}</T>
           </View>
         </View>
       ))}
+    </Panel>
+  );
+}
+
+function AiDemo() {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <Panel>
+      <View style={{ alignSelf: 'flex-end', backgroundColor: c.hero, borderRadius: 14, borderBottomRightRadius: 4, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '85%' }}>
+        <T style={{ color: c.heroInk }}>{t('welcome.aiQ')}</T>
+      </View>
+      <View style={{ alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: 14, borderBottomLeftRadius: 4, padding: 12, gap: 8, maxWidth: '92%' }}>
+        <T>{t('welcome.aiA')}</T>
+        <T variant="bold">Medellín → Jericó → Cartagena</T>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
+          <T variant="label" style={{ color: c.accentInk }}>{t('ai.useOrder')}</T>
+        </View>
+      </View>
     </Panel>
   );
 }
@@ -145,13 +327,22 @@ function BookingDemo() {
   );
 }
 
-function MoneyDemo() {
+function MoneyDemo({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const c = useColors();
-  const rows = [
-    { who: 'Paige', amt: '$42.50', you: true },
-    { who: 'Jasmine', amt: '$18.00', you: true },
-  ];
+  if (mode === 'solo') {
+    return (
+      <Panel>
+        <T variant="small" style={{ color: c.mute }}>{t('welcome.spent')}</T>
+        <Text style={{ fontFamily: fonts.display, fontSize: 30, color: c.ink }}>$684.20</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.soft, borderRadius: 12, padding: 12 }}>
+          <T style={{ flex: 1 }}>💱 50.000 COP</T>
+          <T variant="bold">≈ $12.40</T>
+        </View>
+      </Panel>
+    );
+  }
+  const rows = [{ who: 'Paige', amt: '$42.50' }, { who: 'Jasmine', amt: '$18.00' }];
   return (
     <Panel>
       <T variant="small" style={{ color: c.mute }}>{t('welcome.paidLine')}</T>
@@ -165,5 +356,18 @@ function MoneyDemo() {
         </View>
       ))}
     </Panel>
+  );
+}
+
+function RecapDemo() {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <View aria-hidden style={{ backgroundColor: c.navy, borderRadius: 18, padding: 20, gap: 6, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', right: -40, top: -40, width: 130, height: 130, borderRadius: 65, backgroundColor: c.sun, opacity: 0.9 }} />
+      <T variant="small" style={{ color: '#c9d6e2' }}>{t('welcome.recapCovered')}</T>
+      <Text style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 46, color: '#faf6ee' }}>1,284 km</Text>
+      <T style={{ color: '#faf6ee' }}>{t('welcome.recapLine')}</T>
+    </View>
   );
 }
