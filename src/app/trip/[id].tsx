@@ -105,6 +105,13 @@ function TripInner({ id }: { id: string }) {
             {used > tripNights ? t('trips.over', { a: used, n: used - tripNights }) : t('trips.planned', { a: used, b: tripNights })}
           </T>
         )}
+        <Pressable onPress={() => router.push(`/recap/${d.trip.id}`)} accessibilityRole="link"
+          style={({ pressed }) => ({ alignSelf: 'flex-start', marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 6,
+            backgroundColor: (d.trip.end_date ?? d.trip.start_date) < today() ? c.accent : '#ffffff18', opacity: pressed ? 0.75 : 1 })}>
+          <T variant="label" style={{ color: (d.trip.end_date ?? d.trip.start_date) < today() ? c.accentInk : c.heroInk }}>
+            ✨ {(d.trip.end_date ?? d.trip.start_date) < today() ? t('recap.open') : t('recap.openPreview')}
+          </T>
+        </Pressable>
         <PeopleBar d={d} api={trip} />
         {d.legs.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 24 }} contentContainerStyle={{ flexGrow: 1 }}>

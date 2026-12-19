@@ -21,6 +21,8 @@ export default function Settings() {
   const [p, setP] = useState<Profile | null>(null);
   const [allow, setAllow] = useState<Allowance | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [del, setDel] = useState<'idle' | 'ask' | 'busy' | 'err'>('idle');
+  const [typed, setTyped] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -126,7 +128,28 @@ export default function Settings() {
 
           {section(t('settings.account'), <>
             <Btn kind="ghost" title={t('trips.signOut')} style={{ alignSelf: 'flex-start' }} onPress={async () => { await supabase.auth.signOut(); router.replace('/'); }} />
-            <T variant="small" style={{ color: c.mute }}>{t('settings.deleteSoon')}</T>
+            <View style={{ height: 1, backgroundColor: c.line, marginVertical: 4 }} />
+            {del === 'idle' ? (
+              <Btn kind="quiet" title={t('settings.delete')} color={c.danger} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} onPress={() => setDel('ask')} />
+            ) : (
+              <View style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: c.danger }}>
+                <T variant="bold" style={{ color: c.danger }}>{t('settings.deleteTitle')}</T>
+                <T variant="small">{t('settings.deleteWhat')}</T>
+                <T variant="label" style={{ color: c.mute }}>{t('settings.deleteType')}</T>
+                <Field value={typed} onChangeText={setTyped} autoCapitalize="characters" accessibilityLabel={t('settings.deleteType')} placeholder="DELETE" />
+                {del === 'err' && <T variant="small" style={{ color: c.danger }}>{t('common.error')}</T>}
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <Btn kind="danger" title={del === 'busy' ? t('common.loading') : t('settings.deleteGo')} disabled={typed.trim().toUpperCase() !== 'DELETE' || del === 'busy'} onPress={async () => {
+                    setDel('busy');
+                    const r = await supabase.rpc('delete_my_account');
+                    if (r.error) { setDel('err'); return; }
+                    await supabase.auth.signOut();
+                    router.replace('/');
+                  }} />
+                  <Btn kind="ghost" title={t('common.cancel')} onPress={() => { setDel('idle'); setTyped(''); }} />
+                </View>
+              </View>
+            )}
           </>)}
 
           <View style={{ flexDirection: 'row', gap: 16, justifyContent: 'center', paddingVertical: 6 }}>
