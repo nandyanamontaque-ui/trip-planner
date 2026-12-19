@@ -4,7 +4,7 @@ import { legFlag } from '@/lib/flags';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
 import { DaysView } from '@/components/days-view';
@@ -107,9 +107,9 @@ function TripInner({ id }: { id: string }) {
         )}
         <PeopleBar d={d} api={trip} />
         {d.legs.length > 0 && (
-          <View style={{ flexDirection: 'row', marginTop: 24 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 24 }} contentContainerStyle={{ flexGrow: 1 }}>
             {d.legs.map((l, i) => (
-              <View key={l.id} style={{ flexGrow: Math.max(1, l.nights), flexBasis: 0, minWidth: 0 }}>
+              <View key={l.id} style={{ flexGrow: Math.max(1, l.nights), flexBasis: 0, minWidth: 124 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: legColor(d.legs, l.id) ?? c.accent, borderWidth: 3, borderColor: c.heroInk }} />
                   <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: legColor(d.legs, l.id) ?? c.sage, opacity: 0.85 }} />
@@ -118,7 +118,7 @@ function TripInner({ id }: { id: string }) {
                 <T variant="small" numberOfLines={1} style={{ color: c.heroMute, paddingRight: 6 }}>{fmtDate(r[i].start, i18n.language)} · {t('trips.nights', { count: l.nights })}</T>
               </View>
             ))}
-          </View>
+          </ScrollView>
         )}
       </Hero>
     }>
