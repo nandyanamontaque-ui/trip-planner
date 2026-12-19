@@ -79,3 +79,22 @@ export async function getAllowance(): Promise<Allowance | null> {
   if (e2) return null;
   return { plan, limit: lim.n, left: Math.max(0, lim.n - (count ?? 0)) };
 }
+
+export type AiSuggestion = {
+  kind: 'stop' | 'idea'; title: string; note: string; stop_name: string; after_stop: string;
+  country: string; country_code: string; lat: number; lon: number; nights: number;
+};
+export type AiAnswer = { answer: string; suggestions: AiSuggestion[] };
+
+/** Asks the AI a question about one trip. Throws an Error whose message is a short code, like brainstorm(). */
+export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas', lang: string): Promise<AiAnswer> {
+  const { data, error } = await supabase.functions.invoke('trip-ai', { body: { trip_id, question, where, lang } });
+  if (error) {
+    let code = 'failed';
+    if (error instanceof FunctionsHttpError) {
+      try { code = (await error.context.json()).error ?? code; } catch { /* keep 'failed' */ }
+    }
+    throw new Error(code);
+  }
+  return { answer: data?.answer ?? '', suggestions: data?.suggestions ?? [] };
+}

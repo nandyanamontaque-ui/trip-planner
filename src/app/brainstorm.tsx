@@ -16,9 +16,9 @@ import { STOP_COLORS } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
 
 const VIBES = ['beach', 'nature', 'food', 'nightlife', 'culture', 'relax', 'adventure', 'romance', 'cities', 'shopping', 'wellness', 'festivals'] as const;
-const BUDGETS = ['low', 'mid', 'high', 'any'] as const;
+const BUDGETS = ['low', 'mid', 'high', 'any', 'custom'] as const;
 const BUDGET_TEXT: Record<(typeof BUDGETS)[number], string> = {
-  low: 'under $1,000', mid: '$1,000 to $2,500', high: 'over $2,500', any: 'not sure yet',
+  low: 'under $1,000', mid: '$1,000 to $2,500', high: 'over $2,500', any: 'not sure yet', custom: '',
 };
 const MODE_ICON = { start: '📍', flight: '✈️', bus: '🚌', car: '🚗', train: '🚆', ferry: '⛴️' } as const;
 
@@ -61,6 +61,9 @@ function Brainstorm() {
   const [start, setStart] = useState(toDay(addDays(new Date(), 60)));
   const [budget, setBudget] = useState<(typeof BUDGETS)[number]>('any');
   const [vibes, setVibes] = useState<string[]>([]);
+  const [customBudget, setCustomBudget] = useState('');
+  const [other, setOther] = useState(false);
+  const [otherVibe, setOtherVibe] = useState('');
   const [from, setFrom] = useState('');
   const [where, setWhere] = useState('');
   const [notes, setNotes] = useState('');
@@ -79,7 +82,7 @@ function Brainstorm() {
     try {
       const s = parseDay(start);
       const when = `${fmtDate(s, 'en', { month: 'long', day: 'numeric', year: 'numeric' })}, ${nights} nights`;
-      setIdeas(await brainstorm({ people, nights, when, budget: BUDGET_TEXT[budget], vibes, from, where, notes, lang: i18n.language }));
+      setIdeas(await brainstorm({ people, nights, when, budget: budget === 'custom' ? (customBudget ? `about $${customBudget} per person` : 'not sure yet') : BUDGET_TEXT[budget], vibes: other && otherVibe.trim() ? [...vibes, otherVibe.trim()] : vibes, from, where, notes, lang: i18n.language }));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -128,12 +131,25 @@ function Brainstorm() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {BUDGETS.map((b) => <Pill key={b} on={budget === b} text={t(`brain.budgets.${b}`)} onPress={() => setBudget(b)} />)}
             </View>
+            {budget === 'custom' && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T variant="bold">$</T>
+                <Field style={{ width: 140 }} keyboardType="number-pad" placeholder="1500" accessibilityLabel={t('brain.customBudget')}
+                  value={customBudget} onChangeText={(v) => setCustomBudget(v.replace(/[^0-9]/g, '').slice(0, 7))} autoFocus />
+                <T variant="small" style={{ color: c.mute }}>{t('brain.perPerson')}</T>
+              </View>
+            )}
           </View>
           <View style={{ gap: 8 }}>
             <T variant="label" style={{ color: c.mute }}>{t('brain.vibes')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {VIBES.map((v) => <Pill key={v} on={vibes.includes(v)} text={t(`brain.vibe.${v}`)} onPress={() => toggleVibe(v)} />)}
+              <Pill on={other} text={t('brain.vibe.other')} onPress={() => setOther(!other)} />
             </View>
+            {other && (
+              <Field placeholder={t('brain.otherPh')} accessibilityLabel={t('brain.vibe.other')} value={otherVibe}
+                onChangeText={(v) => setOtherVibe(v.slice(0, 40))} autoFocus />
+            )}
           </View>
           <Field placeholder={t('brain.fromPh')} accessibilityLabel={t('brain.from')} value={from} onChangeText={setFrom} />
           <Field placeholder={t('brain.wherePh')} accessibilityLabel={t('brain.where')} value={where} onChangeText={setWhere} />

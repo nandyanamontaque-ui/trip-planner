@@ -21,6 +21,7 @@ import { addDays, fmtDate, isValidDay, legRanges, nightsBetween, parseDay } from
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { useTrip } from '@/lib/trip-data';
+import { AskAI } from '@/components/ask-ai';
 
 type Tab = 'route' | 'days' | 'ideas' | 'bookings' | 'map';
 
@@ -110,6 +111,7 @@ function TripInner({ id }: { id: string }) {
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
+      {(tab === 'route' || tab === 'days' || tab === 'ideas') && <AskAI key={tab} d={d} api={trip} where={tab} />}
       {tab === 'route' && <RouteView d={d} api={trip} />}
       {tab === 'days' && <DaysView d={d} api={trip} />}
       {tab === 'ideas' && <IdeasView d={d} api={trip} />}

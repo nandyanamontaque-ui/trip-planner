@@ -78,6 +78,18 @@ export function useTrip(id: string) {
         : { trip_id: id, position, name: g.name, country: null, country_code: null, lat: null, lon: null, nights };
       return run(null, () => supabase.from('legs').insert(row));
     },
+    /** Adds a stop right after another one (or first when afterLegId is null). */
+    insertLeg: (g: { name: string; country: string | null; country_code: string | null; lat: number | null; lon: number | null }, afterLegId: string | null, nights: number) =>
+      run(null, async () => {
+        const legs = data?.legs ?? [];
+        const position = (legs.at(-1)?.position ?? -1) + 1;
+        const r = await supabase.from('legs').insert({ trip_id: id, position, ...g, nights: Math.max(1, nights) }).select('id').single();
+        if (r.error) return r;
+        const ids = legs.map((l) => l.id);
+        const at = afterLegId ? ids.indexOf(afterLegId) + 1 : 0;
+        ids.splice(at < 0 ? ids.length : at, 0, r.data.id);
+        return supabase.rpc('reorder_legs', { p_trip: id, p_ids: ids });
+      }),
     setNights: (legId: string, nights: number) =>
       run((d) => ({ ...d, legs: d.legs.map((l) => (l.id === legId ? { ...l, nights } : l)) }),
         () => supabase.from('legs').update({ nights }).eq('id', legId)),

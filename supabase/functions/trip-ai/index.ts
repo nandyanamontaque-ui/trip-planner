@@ -1,0 +1,122 @@
+// Ask AI inside a trip: answers questions about the trip and suggests stops or ideas the app can add in one tap.
+// Shares the AI allowance with the brainstormer (keep LIMITS in step with supabase/functions/brainstorm).
+import Anthropic from 'npm:@anthropic-ai/sdk';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const LIMITS = { free: { n: 3, days: 7 }, premium: { n: 30, days: 1 } } as const;
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+const schema = {
+  type: 'object', additionalProperties: false, required: ['answer', 'suggestions'],
+  properties: {
+    answer: { type: 'string', description: 'Short, friendly answer. A few sentences or a short list. No markdown headings.' },
+    suggestions: {
+      type: 'array', description: 'Things the app can add in one tap. Empty if the question does not call for any.',
+      items: {
+        type: 'object', additionalProperties: false,
+        required: ['kind', 'title', 'note', 'stop_name', 'after_stop', 'country', 'country_code', 'lat', 'lon', 'nights'],
+        properties: {
+          kind: { type: 'string', enum: ['stop', 'idea'], description: 'stop = a new city/town on the route; idea = a thing to do, eat or see at a stop' },
+          title: { type: 'string', description: 'For a stop: the city or town name only. For an idea: a short name like "Sunrise hike up Cerro Tusa"' },
+          note: { type: 'string', description: 'One sentence on why' },
+          stop_name: { type: 'string', description: 'For an idea: the exact name of the existing stop it belongs to, or "" if none. For a stop: ""' },
+          after_stop: { type: 'string', description: 'For a stop: the exact name of the existing stop it should come right after, or "" to put it first. For an idea: ""' },
+          country: { type: 'string', description: 'For a stop: country name. For an idea: ""' },
+          country_code: { type: 'string', description: 'For a stop: ISO 3166-1 alpha-2 lowercase. For an idea: ""' },
+          lat: { type: 'number', description: 'For a stop: latitude. For an idea: 0' },
+          lon: { type: 'number', description: 'For a stop: longitude. For an idea: 0' },
+          nights: { type: 'integer', description: 'For a stop: suggested nights. For an idea: 0' },
+        },
+      },
+    },
+  },
+};
+
+const SYSTEM = `You are the travel assistant inside a group trip planning app. You see the trip the person is planning and answer their question about it.
+Be specific and practical: real places, realistic travel times, honest opinions (say so if a route is rushed or a detour isn't worth it).
+When your answer recommends new stops or things to do, also return them as suggestions so the person can add them in one tap. Use exact stop names from the trip for stop_name and after_stop. Suggest at most 5.
+Keep the answer short: it shows in a small panel on a phone. Write in the language you are told to use.`;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return reply('ok');
+  if (req.method !== 'POST') return reply({ error: 'method' }, 405);
+
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+  });
+  const { data: u } = await sb.auth.getUser();
+  if (!u?.user) return reply({ error: 'auth' }, 401);
+
+  const { data: ent } = await sb.from('entitlements').select('plan').maybeSingle();
+  const plan = ent?.plan === 'premium' ? 'premium' : 'free';
+  const lim = LIMITS[plan];
+  const since = new Date(Date.now() - lim.days * 86400000).toISOString();
+  const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
+  if ((count ?? 0) >= lim.n) return reply({ error: plan === 'free' ? 'limit_free' : 'limit', plan, limit: lim.n }, 429);
+
+  const key = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!key) return reply({ error: 'setup' }, 503);
+
+  let input: Record<string, unknown>;
+  try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
+  const tripId = typeof input.trip_id === 'string' ? input.trip_id : '';
+  const question = typeof input.question === 'string' ? input.question.slice(0, 600).trim() : '';
+  if (!tripId || !question) return reply({ error: 'bad_input' }, 400);
+  const where = ['route', 'days', 'ideas'].includes(input.where as string) ? input.where : 'route';
+  const lang = input.lang === 'es' ? 'Spanish' : 'English';
+
+  // Row Level Security means this only works for people on the trip.
+  const [t, l, p, i, m] = await Promise.all([
+    sb.from('trips').select('name,start_date,end_date,party_size').eq('id', tripId).single(),
+    sb.from('legs').select('id,name,country,nights,position').eq('trip_id', tripId).order('position'),
+    sb.from('places').select('leg_id,name,day_index').eq('trip_id', tripId),
+    sb.from('ideas').select('leg_id,title').eq('trip_id', tripId),
+    sb.from('trip_members').select('user_id', { count: 'exact', head: true }).eq('trip_id', tripId),
+  ]);
+  if (t.error || !t.data) return reply({ error: 'not_found' }, 404);
+  const legs = l.data ?? [];
+  const nameOf = new Map(legs.map((x) => [x.id, x.name]));
+  const people = Math.max(t.data.party_size ?? 1, m.count ?? 1);
+
+  const ctx = [
+    `Trip: ${t.data.name}`,
+    `Dates: ${t.data.start_date} to ${t.data.end_date ?? 'open'}`,
+    `Travelers: ${people}${people === 1 ? ' (solo)' : ''}`,
+    `Route, in order: ${legs.length ? legs.map((x) => `${x.name}${x.country ? `, ${x.country}` : ''} (${x.nights} nights)`).join(' -> ') : 'no stops yet'}`,
+    `Planned places: ${(p.data ?? []).slice(0, 60).map((x) => `${x.name} @ ${nameOf.get(x.leg_id) ?? '?'}${x.day_index != null ? ` day ${x.day_index + 1}` : ''}`).join('; ') || 'none'}`,
+    `Ideas pinned: ${(i.data ?? []).slice(0, 60).map((x) => `${x.title}${x.leg_id ? ` @ ${nameOf.get(x.leg_id) ?? '?'}` : ''}`).join('; ') || 'none'}`,
+    `They're asking from the ${where} section of the app.`,
+    `Language: ${lang}`,
+  ].join('\n');
+
+  const client = new Anthropic({ apiKey: key });
+  try {
+    const res = await client.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+      system: SYSTEM,
+      messages: [{ role: 'user', content: `${ctx}\n\nQuestion: ${question}` }],
+    } as any);
+    if (res.stop_reason === 'refusal') return reply({ error: 'refused' }, 422);
+    const text = res.content.find((b: any) => b.type === 'text') as any;
+    if (!text) return reply({ error: 'empty' }, 502);
+    const out = JSON.parse(text.text);
+    await sb.from('ai_usage').insert({ kind: 'trip_ask' });
+    return reply(out);
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return reply({ error: 'setup' }, 503);
+    if (e instanceof Anthropic.RateLimitError) return reply({ error: 'busy' }, 503);
+    console.error(e);
+    return reply({ error: 'failed' }, 502);
+  }
+});
