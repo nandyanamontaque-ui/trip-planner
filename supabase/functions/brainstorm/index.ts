@@ -3,7 +3,8 @@
 import Anthropic from 'npm:@anthropic-ai/sdk';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const DAILY_LIMIT = 15;
+// Free: a few per week to try it. Premium: a fair-use cap so one account can't run up the bill.
+const LIMITS = { free: { n: 3, days: 7 }, premium: { n: 30, days: 1 } } as const;
 const MODES = ['flight', 'bus', 'car', 'train', 'ferry'];
 
 const cors = {
@@ -68,9 +69,12 @@ Deno.serve(async (req) => {
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return reply({ error: 'auth' }, 401);
 
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { data: ent } = await sb.from('entitlements').select('plan').maybeSingle();
+  const plan = ent?.plan === 'premium' ? 'premium' : 'free';
+  const lim = LIMITS[plan];
+  const since = new Date(Date.now() - lim.days * 24 * 3600 * 1000).toISOString();
   const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
-  if ((count ?? 0) >= DAILY_LIMIT) return reply({ error: 'limit', limit: DAILY_LIMIT }, 429);
+  if ((count ?? 0) >= lim.n) return reply({ error: plan === 'free' ? 'limit_free' : 'limit', plan, limit: lim.n }, 429);
 
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return reply({ error: 'setup' }, 503);
@@ -95,8 +99,6 @@ Deno.serve(async (req) => {
     `Language for all text: ${lang}`,
   ].join('\n');
 
-  await sb.from('ai_usage').insert({ kind: 'brainstorm' });
-
   const client = new Anthropic({ apiKey: key });
   try {
     const res = await client.beta.messages.create({
@@ -112,6 +114,8 @@ Deno.serve(async (req) => {
     const text = res.content.find((b: any) => b.type === 'text') as any;
     if (!text) return reply({ error: 'empty' }, 502);
     const out = JSON.parse(text.text);
+    // Only successful brainstorms count toward the limit.
+    await sb.from('ai_usage').insert({ kind: 'brainstorm' });
     return reply(out);
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) return reply({ error: 'setup' }, 503);

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { DateField } from '@/components/date-field';
 import { Btn, Card, Chip, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { brainstorm, createTripFromIdea, type TripIdea } from '@/lib/brainstorm';
+import { brainstorm, createTripFromIdea, getAllowance, type Allowance, type TripIdea } from '@/lib/brainstorm';
 import { addDays, fmtDate, parseDay, toDay } from '@/lib/dates';
 import { flagFor } from '@/lib/flags';
 import { partyMode } from '@/lib/party';
@@ -68,6 +68,9 @@ function Brainstorm() {
   const [err, setErr] = useState<string | null>(null);
   const [ideas, setIdeas] = useState<TripIdea[] | null>(null);
   const [saving, setSaving] = useState<number | null>(null);
+  const [allow, setAllow] = useState<Allowance | null>(null);
+  const refreshAllow = useCallback(() => { getAllowance().then(setAllow); }, []);
+  useEffect(() => { refreshAllow(); }, [refreshAllow]);
 
   const toggleVibe = (v: string) => setVibes((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
 
@@ -81,6 +84,7 @@ function Brainstorm() {
       setErr((e as Error).message);
     } finally {
       setBusy(false);
+      refreshAllow();
     }
   };
 
@@ -96,7 +100,8 @@ function Brainstorm() {
     }
   };
 
-  const errText = err && (['limit', 'setup', 'credits', 'busy', 'refused', 'save'].includes(err) ? t(`brain.err.${err}`) : t('common.error'));
+  const shown = err ?? (allow?.plan === 'free' && allow.left === 0 ? 'limit_free' : null);
+  const errText = shown && (['limit', 'limit_free', 'setup', 'credits', 'busy', 'refused', 'save'].includes(shown) ? t(`brain.err.${shown}`) : t('common.error'));
 
   return (
     <Screen header={
@@ -134,7 +139,12 @@ function Brainstorm() {
           <Field placeholder={t('brain.wherePh')} accessibilityLabel={t('brain.where')} value={where} onChangeText={setWhere} />
           <Field placeholder={t('brain.notesPh')} accessibilityLabel={t('brain.notes')} value={notes} onChangeText={setNotes} multiline
             style={{ minHeight: 70, paddingTop: 12, textAlignVertical: 'top' }} />
-          <Btn title={busy ? t('brain.thinking') : ideas ? t('brain.again') : t('brain.go')} onPress={go} disabled={busy} />
+          <Btn title={busy ? t('brain.thinking') : ideas ? t('brain.again') : t('brain.go')} onPress={go} disabled={busy || (allow?.plan === 'free' && allow.left === 0)} />
+          {allow && !busy && (
+            <T variant="small" style={{ color: c.mute, textAlign: 'center' }}>
+              {allow.plan === 'premium' ? t('brain.premium') : t('brain.left', { n: allow.left, of: allow.limit })}
+            </T>
+          )}
           {busy && (
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' }}>
               <ActivityIndicator color={c.mute} />

@@ -101,7 +101,7 @@ const es: Dict = {
   },
   brain: {
     title: 'Ideas de viaje', sub: 'Cuéntame el plan y te propongo 3 viajes. Elige uno y se convierte en un plan real que tu grupo puede votar.',
-    open: '✨ Ideas de viaje con IA', openSub: '¿No sabes a dónde ir? Recibe 3 ideas en unos 20 segundos.',
+    open: '✨ Ideas de viaje con IA', openSub: '¿No sabes a dónde ir? Recibe 3 ideas de viaje en menos de un minuto.',
     nights: 'Duración', lessNight: 'Una noche menos', moreNight: 'Una noche más', start: 'Salida aproximada',
     budget: 'Presupuesto por persona (sin contar vuelos de ida)',
     budgets: { low: 'Menos de $1,000', mid: '$1,000 a $2,500', high: '$2,500+', any: 'Aún no sé' },
@@ -114,7 +114,9 @@ const es: Dict = {
     cost: '~${{n}} por persona', use: 'Planear este viaje', saving: 'Preparándolo…',
     useHelp: 'Crea el viaje desde el {{date}} con cada parada, los traslados y los imperdibles como ideas para votar. Puedes cambiar todo después.',
     disclaimer: 'Las ideas y precios de la IA son aproximados. Confirma los detalles antes de reservar.',
+    premium: '✨ Premium: genera todas las ideas que quieras', left: 'Te quedan {{n}} de {{of}} ideas gratis esta semana',
     err: {
+      limit_free: 'Ya usaste tus 3 ideas gratis de esta semana. Pronto llega Premium con ideas ilimitadas.',
       limit: 'Llegaste al límite de ideas de hoy. Vuelve mañana.',
       setup: 'Las ideas con IA aún no están activadas. Vuelve pronto.',
       credits: 'Las ideas con IA se quedaron sin crédito por ahora. Vuelve pronto.',

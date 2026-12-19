@@ -63,3 +63,19 @@ export async function createTripFromIdea(idea: TripIdea, start: string, people: 
   }
   return trip_id;
 }
+
+// Keep in step with LIMITS in supabase/functions/brainstorm/index.ts (the server is what enforces them).
+const LIMITS = { free: { n: 3, days: 7 }, premium: { n: 30, days: 1 } } as const;
+export type Allowance = { plan: 'free' | 'premium'; left: number; limit: number };
+
+/** How many brainstorms this person has left in the current window. */
+export async function getAllowance(): Promise<Allowance | null> {
+  const { data: ent, error: e1 } = await supabase.from('entitlements').select('plan').maybeSingle();
+  if (e1) return null;
+  const plan = ent?.plan === 'premium' ? 'premium' : 'free';
+  const lim = LIMITS[plan];
+  const since = new Date(Date.now() - lim.days * 86400000).toISOString();
+  const { count, error: e2 } = await supabase.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
+  if (e2) return null;
+  return { plan, limit: lim.n, left: Math.max(0, lim.n - (count ?? 0)) };
+}

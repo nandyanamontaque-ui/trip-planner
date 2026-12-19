@@ -98,7 +98,7 @@ const en = {
   },
   brain: {
     title: 'Brainstorm a trip', sub: "Tell me the vibe and I'll pitch 3 trips. Pick one and it becomes a real plan your crew can vote on.",
-    open: '✨ Brainstorm a trip with AI', openSub: 'Not sure where to go? Get 3 ideas in about 20 seconds.',
+    open: '✨ Brainstorm a trip with AI', openSub: 'Not sure where to go? Get 3 trip ideas in under a minute.',
     nights: 'How long', lessNight: 'One fewer night', moreNight: 'One more night', start: 'Leaving around',
     budget: 'Budget per person (not counting flights there)',
     budgets: { low: 'Under $1,000', mid: '$1,000 to $2,500', high: '$2,500+', any: 'Not sure yet' },
@@ -111,7 +111,9 @@ const en = {
     cost: '~${{n}} per person', use: 'Plan this trip', saving: 'Setting it up…',
     useHelp: "Creates the trip starting {{date}} with every stop, the travel between them, and the highlights as ideas to vote on. You can change anything after.",
     disclaimer: 'AI ideas and prices are rough guesses. Double-check details before you book.',
+    premium: '✨ Premium: brainstorm as much as you like', left: '{{n}} of {{of}} free brainstorms left this week',
     err: {
+      limit_free: "You've used your 3 free brainstorms this week. Premium with unlimited brainstorms is coming soon.",
       limit: "You've hit today's brainstorm limit. Try again tomorrow.",
       setup: "The brainstormer isn't switched on yet. Check back soon.",
       credits: 'The brainstormer is out of credit for now. Check back soon.',
