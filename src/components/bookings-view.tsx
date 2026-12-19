@@ -19,6 +19,7 @@ import { CURRENCIES, fmtMoney } from '@/lib/money';
 import { TimeField } from './time-field';
 import { Btn, Card, Field, IconBtn, T } from './ui';
 import { PackingList } from './packing-list';
+import { TodoList } from './todo-list';
 import { DocsWarning } from './travel-docs';
 
 type Api = ReturnType<typeof useTrip>;
@@ -82,6 +83,7 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
     <View style={{ gap: 12 }}>
       <T variant="small" style={{ color: c.mute }}>{t('bookings.help')}</T>
       <DocsWarning d={d} />
+      <TodoList d={d} api={api} />
       <PackingList d={d} api={api} />
       {toCheck > 0 && (
         <View style={{ backgroundColor: tint(c.accent, '22'), borderLeftWidth: 4, borderLeftColor: c.accent, borderRadius: 12, padding: 12 }}>

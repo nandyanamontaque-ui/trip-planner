@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /** Sendera's own tab icons: 24px line drawings with round ends, like the dotted trail in the logo. */
-export type TabIcon = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map' | 'crew' | 'spark' | 'recap' | 'photo';
+export type TabIcon = 'route' | 'days' | 'ideas' | 'bookings' | 'money' | 'map' | 'crew' | 'spark' | 'recap' | 'photo' | 'todo';
 
 export function TabGlyph({ name, color, accent, size = 22 }: { name: TabIcon; color: string; accent: string; size?: number }) {
   const p = { stroke: color, strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -17,6 +17,12 @@ export function TabGlyph({ name, color, accent, size = 22 }: { name: TabIcon; co
         <Rect x={3.5} y={5} width={17} height={15.5} rx={3} {...p} />
         <Path d="M3.5 10h17M8 3v4M16 3v4" {...p} />
         <Circle cx={12} cy={15} r={2} fill={accent} stroke={color} strokeWidth={1.4} />
+      </>}
+      {name === 'todo' && <>
+        {/* a clipboard with one ticked line */}
+        <Rect x={4.5} y={4.5} width={15} height={16.5} rx={3} {...p} />
+        <Path d="M9 3.5h6v2.5H9Z" {...p} fill={accent} />
+        <Path d="M8 11.5l1.6 1.6 2.9-3M14.5 12h2M8 17h8.5" {...p} />
       </>}
       {name === 'ideas' && <>
         <Path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z" {...p} fill={accent} />

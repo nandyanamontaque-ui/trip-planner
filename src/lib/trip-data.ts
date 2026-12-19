@@ -22,9 +22,17 @@ export type TripData = {
   notes: Record<number, string>;
   /** Shared items (owner_id null) and this person's own. */
   packing: PackingItem[];
+  /** Trip to-dos: shared ones and this person's own. */
+  todos: Todo[];
   /** True when this is the copy saved on the device because the internet is down. */
   offline?: boolean;
 };
+
+export type Todo = {
+  id: string; trip_id: string; owner_id: string | null; assignee_id: string | null; title: string;
+  due_date: string | null; done: boolean; done_by: string | null; created_at: string;
+};
+export type TodoInput = { title: string; due_date: string | null; personal: boolean; assignee_id: string | null };
 
 export type PackingItem = { id: string; trip_id: string; owner_id: string | null; label: string; done: boolean; created_at: string };
 
@@ -46,7 +54,7 @@ export function useTrip(id: string) {
   const seq = useRef(0);
   const load = useCallback(async () => {
     const mySeq = ++seq.current;
-    const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib, dn, pk, gs] = await Promise.all([
+    const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib, dn, pk, gs, td] = await Promise.all([
       supabase.from('trips').select('*').eq('id', id).single(),
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
@@ -63,13 +71,14 @@ export function useTrip(id: string) {
       supabase.from('day_notes').select('day_index,body').eq('trip_id', id),
       supabase.from('packing_items').select('*').eq('trip_id', id).order('created_at'),
       supabase.from('trip_guests').select('*').eq('trip_id', id).is('claimed_by', null).order('created_at'),
+      supabase.from('trip_todos').select('*').eq('trip_id', id).order('due_date', { nullsFirst: false }).order('created_at'),
     ]);
     if (mySeq !== seq.current) return;
     const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error || b.error || ex.error || sh.error || st.error;
     if (err) {
       // No connection: fall back to the copy saved on this device.
       const saved = await AsyncStorage.getItem(cacheKey(id)).catch(() => null);
-      if (saved) { setData({ guests: [], ...JSON.parse(saved), offline: true }); setError(null); return; }
+      if (saved) { setData({ guests: [], todos: [], ...JSON.parse(saved), offline: true }); setError(null); return; }
       setError(err.message); return;
     }
     setError(null);
@@ -83,6 +92,7 @@ export function useTrip(id: string) {
       inbox: (ib.data ?? []) as InboundEmail[],
       notes: Object.fromEntries((dn.data ?? []).map((x: any) => [x.day_index, x.body])),
       packing: (pk.data ?? []) as PackingItem[],
+      todos: (td.data ?? []) as Todo[],
     };
     setData(next);
     AsyncStorage.setItem(cacheKey(id), JSON.stringify(next)).catch(() => {});
@@ -95,7 +105,7 @@ export function useTrip(id: string) {
   useEffect(() => {
     const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
     const ch = supabase.channel(`trip:${id}`);
-    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails', 'day_notes', 'packing_items', 'trip_guests']) {
+    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails', 'day_notes', 'packing_items', 'trip_guests', 'trip_todos']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
     }
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${id}` }, bump);
@@ -163,6 +173,19 @@ export function useTrip(id: string) {
       run(null, () => supabase.from('packing_items').insert({ trip_id: id, label: label.trim().slice(0, 120), owner_id: personal ? data?.me ?? null : null })),
     togglePacking: (itemId: string, done: boolean) =>
       run((d) => ({ ...d, packing: d.packing.map((x) => (x.id === itemId ? { ...x, done } : x)) }), () => supabase.from('packing_items').update({ done }).eq('id', itemId)),
+    addTodo: (x: TodoInput) =>
+      run(null, () => supabase.from('trip_todos').insert({
+        trip_id: id, title: x.title.trim().slice(0, 160), due_date: x.due_date || null,
+        owner_id: x.personal ? data?.me ?? null : null, assignee_id: x.personal ? null : x.assignee_id,
+      })),
+    editTodo: (todoId: string, x: TodoInput) =>
+      run((d) => ({ ...d, todos: d.todos.map((y) => (y.id === todoId ? { ...y, title: x.title.trim().slice(0, 160), due_date: x.due_date || null, assignee_id: x.personal ? null : x.assignee_id, owner_id: x.personal ? d.me : null } : y)) }),
+        () => supabase.from('trip_todos').update({ title: x.title.trim().slice(0, 160), due_date: x.due_date || null, assignee_id: x.personal ? null : x.assignee_id, owner_id: x.personal ? data?.me ?? null : null }).eq('id', todoId)),
+    toggleTodo: (todoId: string, done: boolean) =>
+      run((d) => ({ ...d, todos: d.todos.map((y) => (y.id === todoId ? { ...y, done, done_by: done ? d.me : null } : y)) }),
+        () => supabase.from('trip_todos').update({ done, done_by: done ? data?.me ?? null : null, done_at: done ? new Date().toISOString() : null }).eq('id', todoId)),
+    removeTodo: (todoId: string) =>
+      run((d) => ({ ...d, todos: d.todos.filter((y) => y.id !== todoId) }), () => supabase.from('trip_todos').delete().eq('id', todoId)),
     removePacking: (itemId: string) =>
       run((d) => ({ ...d, packing: d.packing.filter((x) => x.id !== itemId) }), () => supabase.from('packing_items').delete().eq('id', itemId)),
     renameTrip: (name: string) =>
