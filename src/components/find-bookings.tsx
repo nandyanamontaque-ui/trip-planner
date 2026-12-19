@@ -90,8 +90,8 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
   if (!open) {
     return (
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 14, minHeight: 40 }}>
-        <T variant="label">{t('bookAi.open')}</T>
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, borderWidth: 1, borderColor: c.accent, backgroundColor: c.card, paddingVertical: 12, paddingHorizontal: 14, opacity: pressed ? 0.8 : 1 })}>
+        <T variant="bold" style={{ flex: 1, fontSize: 15 }}>{t('bookAi.open')}</T>
         <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
           <T variant="label" style={{ color: c.accentInk, fontSize: 11 }}>{t('bookAi.premium')}</T>
         </View>

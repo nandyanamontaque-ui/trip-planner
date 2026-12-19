@@ -144,12 +144,12 @@ export type AiSuggestion = {
   kind: 'stop' | 'idea'; title: string; note: string; stop_name: string; after_stop: string;
   country: string; country_code: string; lat: number; lon: number; nights: number;
 };
-export type AiAnswer = { answer: string; suggestions: AiSuggestion[] };
+export type AiAnswer = { answer: string; suggestions: AiSuggestion[]; order: string[] };
 
 /** Asks the AI a question about one trip. */
-export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas', lang: string, onProgress?: (p: Progress) => void): Promise<AiAnswer> {
+export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas' | 'money', lang: string, onProgress?: (p: Progress) => void): Promise<AiAnswer> {
   const data = await streamAI<AiAnswer>('trip-ai', { trip_id, question, where, lang }, onProgress);
-  return { answer: data?.answer ?? '', suggestions: data?.suggestions ?? [] };
+  return { answer: data?.answer ?? '', suggestions: data?.suggestions ?? [], order: data?.order ?? [] };
 }
 
 export type SavedIdea = { id: string; batch: string; idea: TripIdea; starred: boolean; created_at: string };

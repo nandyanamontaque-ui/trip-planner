@@ -118,6 +118,10 @@ export function useTrip(id: string) {
       return run((d) => ({ ...d, legs: legs.map((l, i) => ({ ...l, position: i })) }),
         () => supabase.rpc('reorder_legs', { p_trip: id, p_ids: legs.map((l) => l.id) }));
     },
+    /** Put the stops in this exact order (ids of every stop). */
+    setLegOrder: (ids: string[]) =>
+      run((d) => ({ ...d, legs: ids.map((x, i) => ({ ...d.legs.find((l) => l.id === x)!, position: i })) }),
+        () => supabase.rpc('reorder_legs', { p_trip: id, p_ids: ids })),
     removeLeg: (legId: string) =>
       run((d) => ({ ...d, legs: d.legs.filter((l) => l.id !== legId) }), () => supabase.from('legs').delete().eq('id', legId)),
     addPlace: (legId: string, g: GeoResult | { name: string }, dayIndex: number | null = null) => {

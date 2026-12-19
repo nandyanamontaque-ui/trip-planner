@@ -158,13 +158,15 @@ const en = {
     writing: 'Writing it up…', thinkingNow: 'Thinking…', searching: 'Searching the web…', lookedAt: 'Looking at: {{list}}',
     title: 'Ask AI about this trip', close: 'Close', ask: 'Ask', placeholder: 'Ask anything about your trip…',
     thinking: 'Looking at your trip… about 15 to 30 seconds.',
-    open: { route: 'Ask AI: what else fits this route?', days: 'Ask AI to help plan your days', ideas: 'Ask AI for ideas' },
+    open: { route: 'Ask AI: what else fits this route?', days: 'Ask AI to help plan your days', ideas: 'Ask AI for ideas', money: '✨ Ask AI to help budget this trip' },
     prompts: {
-      route: ['What other stops make sense on this route?', 'Is my route too rushed?', 'Best way to get between my stops?'],
+      route: ['Put my stops in the best order', 'What other stops make sense on this route?', 'Is my route too rushed?', 'Best way to get between my stops?'],
       days: ['Plan a perfect first day', 'Any day trips I should add?', 'Is any day too packed?'],
       ideas: ['Must-dos we are missing', 'Best local food to try', 'Fun things for a group'],
+      money: ['Help me budget this trip', 'How much will this trip cost me?', 'Where can we save money?'],
     },
     addStop: 'Add stop', pinIdea: 'Pin idea', added: 'Added', after: '(after {{stop}})',
+    order: 'Suggested order', useOrder: 'Use this order', ordered: 'Stops reordered', premium: 'Premium', moneyLock: 'Budget help from AI is part of Premium: cost estimates for your route, a budget per person, and ways to save.',
   },
   money: {
     pendingTitle: 'Waiting for confirmation', confirm: 'Yes, I got it', notReceived: "Didn't get it", waiting: 'Waiting for {{name}} to confirm', cancel: 'Cancel', gotPaid: 'I got paid', gotCash: 'I got cash', takesCash: '{{name}} takes cash', cashOk: 'I take cash',     ratesBy: 'Rates by exchangerate-api.com, updated daily.',     converter: 'Local money', swap: 'Swap currencies', 

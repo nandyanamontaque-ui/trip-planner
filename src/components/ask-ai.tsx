@@ -1,19 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
-import { askTrip, type AiAnswer, type AiSuggestion, type Progress } from '@/lib/brainstorm';
+import { askTrip, getAllowance, type AiAnswer, type AiSuggestion, type Progress } from '@/lib/brainstorm';
 
 import { AiProgress } from './ai-progress';
 import { flagFor } from '@/lib/flags';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import { useColors } from '@/lib/theme';
 
+import { PremiumLink } from './premium';
 import { Btn, Card, Field, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
-type Where = 'route' | 'days' | 'ideas';
+type Where = 'route' | 'days' | 'ideas' | 'money';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -28,17 +29,23 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
   const [res, setRes] = useState<AiAnswer | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<number>>(new Set());
+  const [ordered, setOrdered] = useState(false);
+  // Budget help (Money tab) is Premium only.
+  const [premium, setPremium] = useState<boolean | null>(where === 'money' ? null : true);
+  useEffect(() => { if (open && premium === null) getAllowance().then((a) => setPremium(a?.plan === 'premium')); }, [open, premium]);
 
   const prompts: string[] = t(`ai.prompts.${where}`, { returnObjects: true }) as string[];
   const legByName = (name: string) => d.legs.find((l) => norm(l.name) === norm(name)) ?? null;
 
   const ask = async (question: string) => {
     if (!question.trim() || busy) return;
-    setQ(question); setBusy(true); setErr(null); setRes(null); setAdded(new Set()); setProg(null);
+    setQ(question); setBusy(true); setErr(null); setRes(null); setAdded(new Set()); setOrdered(false); setProg(null);
     try {
       setRes(await askTrip(d.trip.id, question.trim(), where, i18n.language, setProg));
     } catch (e) {
-      setErr((e as Error).message);
+      const m = (e as Error).message;
+      if (m === 'premium_only') setPremium(false);
+      setErr(m);
     } finally {
       setBusy(false);
     }
@@ -59,13 +66,31 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
     setAdded((x) => new Set(x).add(i));
   };
 
-  const errText = err && (['limit', 'limit_free', 'setup', 'busy', 'refused'].includes(err) ? t(`brain.err.${err}`) : t('common.error'));
+  // A suggested new order for the stops: only when it names every stop exactly once and actually changes something.
+  const newOrder = (() => {
+    const names = res?.order ?? [];
+    if (names.length !== d.legs.length || d.legs.length < 2) return null;
+    // Match names to stops one by one, so a trip that visits the same city twice still works.
+    const used = new Set<string>();
+    const legs = names.map((n) => { const l = d.legs.find((x) => !used.has(x.id) && norm(x.name) === norm(n)); if (l) used.add(l.id); return l; });
+    if (legs.some((l) => !l) || new Set(legs.map((l) => l!.id)).size !== d.legs.length) return null;
+    return legs.every((l, i) => l!.id === d.legs[i].id) ? null : (legs as NonNullable<(typeof legs)[number]>[]);
+  })();
+
+  const errText = err && err !== 'premium_only' && (['limit', 'limit_free', 'setup', 'busy', 'refused'].includes(err) ? t(`brain.err.${err}`) : t('common.error'));
 
   if (!open) {
     return (
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button"
         style={({ pressed }) => ({ marginBottom: 14, borderRadius: 14, borderWidth: 1, borderColor: c.accent, backgroundColor: c.card, paddingVertical: 12, paddingHorizontal: 14, opacity: pressed ? 0.8 : 1 })}>
-        <Text style={{ color: c.ink, fontFamily: fonts.bodyBold, fontSize: 15 }}>✨ {t(`ai.open.${where}`)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ flex: 1, color: c.ink, fontFamily: fonts.bodyBold, fontSize: 15 }}>{where === 'money' ? t('ai.open.money') : `✨ ${t(`ai.open.${where}`)}`}</Text>
+          {where === 'money' && (
+            <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+              <T variant="label" style={{ color: c.accentInk, fontSize: 11 }}>{t('ai.premium')}</T>
+            </View>
+          )}
+        </View>
       </Pressable>
     );
   }
@@ -76,6 +101,12 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
         <T variant="bold" style={{ flex: 1 }}>✨ {t('ai.title')}</T>
         <Btn small kind="quiet" title="✕" label={t('ai.close')} onPress={() => setOpen(false)} />
       </View>
+      {premium === false ? (
+        <View style={{ gap: 8 }}>
+          <T variant="small">{t('ai.moneyLock')}</T>
+          <PremiumLink />
+        </View>
+      ) : <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {prompts.map((p) => (
           <Pressable key={p} onPress={() => ask(p)} disabled={busy}
@@ -93,6 +124,14 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
       {res && (
         <View style={{ gap: 10 }}>
           <T>{res.answer}</T>
+          {newOrder && (
+            <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: c.soft }}>
+              <T variant="label" style={{ color: c.mute }}>{t('ai.order')}</T>
+              <T variant="bold">{newOrder.map((l) => l.name).join(' → ')}</T>
+              <Btn small kind={ordered ? 'ghost' : 'primary'} title={ordered ? `✓ ${t('ai.ordered')}` : t('ai.useOrder')} disabled={ordered} style={{ alignSelf: 'flex-start' }}
+                onPress={async () => { await api.setLegOrder(newOrder.map((l) => l.id)); setOrdered(true); }} />
+            </View>
+          )}
           {res.suggestions.map((s, i) => {
             const done = added.has(i);
             return (
@@ -116,6 +155,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
           <T variant="small" style={{ color: c.mute }}>{t('brain.disclaimer')}</T>
         </View>
       )}
+      </>}
     </Card>
   );
 }

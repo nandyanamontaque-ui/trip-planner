@@ -14,9 +14,13 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const schema = {
-  type: 'object', additionalProperties: false, required: ['answer', 'suggestions'],
+  type: 'object', additionalProperties: false, required: ['answer', 'suggestions', 'order'],
   properties: {
     answer: { type: 'string', description: 'Short, friendly answer. A few sentences or a short list. No markdown headings.' },
+    order: {
+      type: 'array', items: { type: 'string' },
+      description: 'Only when they ask to reorder, optimize or fix the order of their route: every existing stop name exactly as given, each once, in the order you recommend. Otherwise an empty list.',
+    },
     suggestions: {
       type: 'array', description: 'Things the app can add in one tap. Empty if the question does not call for any.',
       items: {
@@ -42,6 +46,8 @@ const schema = {
 const SYSTEM = `You are the travel assistant inside a group trip planning app. You see the trip the person is planning and answer their question about it.
 Be specific and practical: real places, realistic travel times, honest opinions (say so if a route is rushed or a detour isn't worth it).
 When your answer recommends new stops or things to do, also return them as suggestions so the person can add them in one tap. Use exact stop names from the trip for stop_name and after_stop. Suggest at most 5.
+When asked to put the stops in the best order, think about geography, how you get between them (flights, buses, roads), and where they likely fly in and out. Explain the new order briefly and return it in order. Keep repeated stops (like starting and ending in the same city) where they make sense.
+When they ask from the money section, help them budget: give realistic estimates per person in the trip currency for stays, food, getting around and activities on this route and dates, a total range, how that compares with what they have logged so far, and a few specific ways to save. Say these are estimates. No suggestions are needed there unless they ask for cheaper things to do.
 Keep the answer short: it shows in a small panel on a phone. Write in the language you are told to use.`;
 
 Deno.serve(async (req) => {
@@ -54,8 +60,13 @@ Deno.serve(async (req) => {
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return reply({ error: 'auth' }, 401);
 
+  let input: Record<string, unknown>;
+  try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
+
   const { data: ent } = await sb.from('entitlements').select('plan').maybeSingle();
   const plan = ent?.plan === 'premium' ? 'premium' : 'free';
+  // Budget help on the Money tab is a Premium feature.
+  if (input.where === 'money' && plan !== 'premium') return reply({ error: 'premium_only' }, 403);
   const lim = LIMITS[plan];
   const since = new Date(Date.now() - lim.days * 86400000).toISOString();
   const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
@@ -64,21 +75,20 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) return reply({ error: 'setup' }, 503);
 
-  let input: Record<string, unknown>;
-  try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
   const tripId = typeof input.trip_id === 'string' ? input.trip_id : '';
   const question = typeof input.question === 'string' ? input.question.slice(0, 600).trim() : '';
   if (!tripId || !question) return reply({ error: 'bad_input' }, 400);
-  const where = ['route', 'days', 'ideas'].includes(input.where as string) ? input.where : 'route';
+  const where = ['route', 'days', 'ideas', 'money'].includes(input.where as string) ? input.where : 'route';
   const lang = input.lang === 'es' ? 'Spanish' : 'English';
 
   // Row Level Security means this only works for people on the trip.
-  const [t, l, p, i, m] = await Promise.all([
-    sb.from('trips').select('name,start_date,end_date,party_size').eq('id', tripId).single(),
+  const [t, l, p, i, m, ex] = await Promise.all([
+    sb.from('trips').select('name,start_date,end_date,party_size,currency').eq('id', tripId).single(),
     sb.from('legs').select('id,name,country,nights,position').eq('trip_id', tripId).order('position'),
     sb.from('places').select('leg_id,name,day_index').eq('trip_id', tripId),
     sb.from('ideas').select('leg_id,title').eq('trip_id', tripId),
     sb.from('trip_members').select('user_id', { count: 'exact', head: true }).eq('trip_id', tripId),
+    where === 'money' ? sb.from('expenses').select('title,category,amount,rate,paid_by').eq('trip_id', tripId).limit(400) : Promise.resolve({ data: [] as any[] }),
   ]);
   if (t.error || !t.data) return reply({ error: 'not_found' }, 404);
   const legs = l.data ?? [];
@@ -92,6 +102,17 @@ Deno.serve(async (req) => {
     `Route, in order: ${legs.length ? legs.map((x) => `${x.name}${x.country ? `, ${x.country}` : ''} (${x.nights} nights)`).join(' -> ') : 'no stops yet'}`,
     `Planned places: ${(p.data ?? []).slice(0, 60).map((x) => `${x.name} @ ${nameOf.get(x.leg_id) ?? '?'}${x.day_index != null ? ` day ${x.day_index + 1}` : ''}`).join('; ') || 'none'}`,
     `Ideas pinned: ${(i.data ?? []).slice(0, 60).map((x) => `${x.title}${x.leg_id ? ` @ ${nameOf.get(x.leg_id) ?? '?'}` : ''}`).join('; ') || 'none'}`,
+    ...(where === 'money' ? (() => {
+      const cur = t.data.currency ?? 'USD';
+      const rows = (ex.data ?? []) as { title: string; category: string; amount: number; rate: number; paid_by: string }[];
+      const by = new Map<string, number>();
+      let total = 0, mine = 0;
+      for (const e of rows) { const v = Number(e.amount) * Number(e.rate); total += v; by.set(e.category, (by.get(e.category) ?? 0) + v); if (e.paid_by === u!.user!.id) mine += v; }
+      return [
+        `Trip currency: ${cur}`,
+        `Logged so far: ${rows.length ? `${total.toFixed(0)} ${cur} total (${[...by].map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')}); this person paid ${mine.toFixed(0)} ${cur}` : 'nothing yet'}`,
+      ];
+    })() : []),
     `They're asking from the ${where} section of the app.`,
     `Language: ${lang}`,
   ].join('\n');

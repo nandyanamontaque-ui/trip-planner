@@ -137,7 +137,7 @@ function TripInner({ id }: { id: string }) {
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
-      {(tab === 'route' || tab === 'days' || tab === 'ideas') && <AskAI key={tab} d={d} api={trip} where={tab} />}
+      {(tab === 'route' || tab === 'days' || tab === 'ideas' || tab === 'money') && <AskAI key={tab} d={d} api={trip} where={tab} />}
       {tab === 'route' && <RouteView d={d} api={trip} />}
       {tab === 'days' && <DaysView d={d} api={trip} />}
       {tab === 'ideas' && <IdeasView d={d} api={trip} />}

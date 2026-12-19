@@ -161,13 +161,15 @@ const es: Dict = {
     writing: 'Escribiendo…', thinkingNow: 'Pensando…', searching: 'Buscando en la web…', lookedAt: 'Revisando: {{list}}',
     title: 'Pregúntale a la IA sobre este viaje', close: 'Cerrar', ask: 'Preguntar', placeholder: 'Pregunta lo que quieras sobre tu viaje…',
     thinking: 'Revisando tu viaje… entre 15 y 30 segundos.',
-    open: { route: 'Pregúntale a la IA: ¿qué más va con esta ruta?', days: 'Pídele a la IA ayuda con tus días', ideas: 'Pídele ideas a la IA' },
+    open: { route: 'Pregúntale a la IA: ¿qué más va con esta ruta?', days: 'Pídele a la IA ayuda con tus días', ideas: 'Pídele ideas a la IA', money: '✨ Pídele a la IA ayuda con el presupuesto' },
     prompts: {
-      route: ['¿Qué otras paradas tienen sentido en esta ruta?', '¿Mi ruta va muy apurada?', '¿Cómo moverme entre mis paradas?'],
+      route: ['Ordena mis paradas de la mejor forma', '¿Qué otras paradas tienen sentido en esta ruta?', '¿Mi ruta va muy apurada?', '¿Cómo moverme entre mis paradas?'],
       days: ['Planea un primer día perfecto', '¿Qué excursiones de un día agrego?', '¿Algún día está muy lleno?'],
       ideas: ['Imperdibles que nos faltan', 'Comida local que hay que probar', 'Planes divertidos en grupo'],
+      money: ['Ayúdame con el presupuesto', '¿Cuánto me va a costar este viaje?', '¿Dónde podemos ahorrar?'],
     },
     addStop: 'Agregar parada', pinIdea: 'Guardar idea', added: 'Agregado', after: '(después de {{stop}})',
+    order: 'Orden sugerido', useOrder: 'Usar este orden', ordered: 'Paradas reordenadas', premium: 'Premium', moneyLock: 'La ayuda de la IA con el presupuesto es parte de Premium: costos estimados para tu ruta, un presupuesto por persona y formas de ahorrar.',
   },
   money: {
     pendingTitle: 'Esperando confirmación', confirm: 'Sí, lo recibí', notReceived: 'No lo recibí', waiting: 'Esperando que {{name}} confirme', cancel: 'Cancelar', gotPaid: 'Me pagaron', gotCash: 'Me pagaron en efectivo', takesCash: '{{name}} acepta efectivo', cashOk: 'Acepto efectivo',     ratesBy: 'Tipos de cambio de exchangerate-api.com, actualizados a diario.',     converter: 'Moneda local', swap: 'Invertir monedas', 
