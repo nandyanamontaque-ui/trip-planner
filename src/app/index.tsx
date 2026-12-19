@@ -1,3 +1,5 @@
+import { useTripPhoto } from '@/lib/trip-photo';
+import type { Leg } from '@/lib/types';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { LegalLinks } from '@/components/legal-page';
 import { legFlag } from '@/lib/flags';
@@ -140,11 +142,7 @@ function Trips() {
                     // A trip looks like a ticket: the stub shows how long until you go.
                     <View style={{ flexDirection: 'row', borderRadius: 18, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.85 : isPast ? 0.8 : 1 }}>
                       <View style={{ width: 84, backgroundColor: band, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, overflow: 'hidden' }}>
-                        {r.cover_url ? <>
-                          {/* The trip's cover photo, darkened so the countdown stays readable. */}
-                          <Image source={{ uri: r.cover_url }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityIgnoresInvertColors />
-                          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(14,28,22,0.5)' }} />
-                        </> : null}
+                        <StubPhoto cover={r.cover_url ?? null} legs={legs as unknown as Leg[]} />
                         {r.dates_set === false
                           ? <>
                             <T style={{ fontSize: 26 }}>🗓️</T>
@@ -246,4 +244,15 @@ function SignedOut() {
   const [form, setForm] = useState<null | 'up' | 'in'>(null);
   if (form) return <AuthScreen key={form} start={form} onBack={() => setForm(null)} />;
   return <Welcome onStart={() => setForm('up')} onSignIn={() => setForm('in')} />;
+}
+
+/** The trip's cover photo (or the automatic one of its main stop) behind the countdown, darkened so it stays readable. */
+function StubPhoto({ cover, legs }: { cover: string | null; legs: Leg[] }) {
+  const auto = useTripPhoto(cover ? [] : legs);
+  const uri = cover ?? auto?.uri.replace(/\/\d+px-/, '/330px-');
+  if (!uri) return null;
+  return <>
+    <Image source={{ uri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityIgnoresInvertColors />
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(14,28,22,0.5)' }} />
+  </>;
 }
