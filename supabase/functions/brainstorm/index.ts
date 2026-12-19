@@ -1,0 +1,123 @@
+// AI trip brainstormer: turns vibes, budget, group and length into 3 trip ideas.
+// Runs on Supabase Edge Functions. Needs the ANTHROPIC_API_KEY secret.
+import Anthropic from 'npm:@anthropic-ai/sdk';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const DAILY_LIMIT = 15;
+const MODES = ['flight', 'bus', 'car', 'train', 'ferry'];
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+const stop = {
+  type: 'object', additionalProperties: false,
+  required: ['name', 'country', 'country_code', 'lat', 'lon', 'nights', 'arrive_by', 'why', 'highlights'],
+  properties: {
+    name: { type: 'string', description: 'City or town name only, e.g. "Medellín"' },
+    country: { type: 'string' },
+    country_code: { type: 'string', description: 'ISO 3166-1 alpha-2, lowercase, e.g. "co"' },
+    lat: { type: 'number' }, lon: { type: 'number' },
+    nights: { type: 'integer' },
+    arrive_by: { type: 'string', enum: ['start', ...MODES], description: '"start" for the first stop, else how you get here from the previous stop' },
+    why: { type: 'string', description: 'One sentence on why this stop fits them' },
+    highlights: { type: 'array', items: { type: 'string' }, description: '3 to 5 specific things to do or eat there' },
+  },
+};
+const schema = {
+  type: 'object', additionalProperties: false, required: ['ideas'],
+  properties: {
+    ideas: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false,
+        required: ['title', 'pitch', 'cost_per_person', 'cost_note', 'best_time', 'stops'],
+        properties: {
+          title: { type: 'string', description: 'Short, fun trip name' },
+          pitch: { type: 'string', description: 'Two sentences that sell the trip' },
+          cost_per_person: { type: 'integer', description: 'Rough total per person in USD, excluding flights from home' },
+          cost_note: { type: 'string', description: 'What the estimate covers, one short line' },
+          best_time: { type: 'string', description: 'Weather or season note for their dates, one short line' },
+          stops: { type: 'array', items: stop },
+        },
+      },
+    },
+  },
+};
+
+const SYSTEM = `You are the trip brainstormer inside a group travel planning app.
+Suggest exactly 3 distinct trips that fit what the travelers asked for. Make them genuinely different from each other (different regions or styles), not three versions of one idea.
+Each trip's stop nights must add up to the total nights requested. Keep the route realistic: don't cram in more stops than the length allows (roughly one stop per 3 or more nights unless they asked for a fast pace), and order stops so the travel between them makes geographic sense.
+Highlights must be specific, real places, dishes or activities, not generic advice.
+Budget estimates are rough, in USD per person, and exclude flights from home. Say if a trip is a stretch for their budget instead of hiding it.
+Tailor to the group: solo travelers want safe, social places; couples like romantic touches; groups need things that work for many people and lodging that fits a crowd.
+Write all text in the language you are told to use.`;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return reply('ok');
+  if (req.method !== 'POST') return reply({ error: 'method' }, 405);
+
+  const auth = req.headers.get('Authorization') ?? '';
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: auth } },
+  });
+  const { data: u } = await sb.auth.getUser();
+  if (!u?.user) return reply({ error: 'auth' }, 401);
+
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count } = await sb.from('ai_usage').select('id', { count: 'exact', head: true }).gte('created_at', since);
+  if ((count ?? 0) >= DAILY_LIMIT) return reply({ error: 'limit', limit: DAILY_LIMIT }, 429);
+
+  const key = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!key) return reply({ error: 'setup' }, 503);
+
+  let input: Record<string, unknown>;
+  try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
+  const clip = (v: unknown, n = 300) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const people = Math.max(1, Math.min(200, Number(input.people) || 1));
+  const nights = Math.max(1, Math.min(60, Number(input.nights) || 7));
+  const vibes = Array.isArray(input.vibes) ? input.vibes.slice(0, 12).map((v) => clip(v, 40)).filter(Boolean) : [];
+  const lang = input.lang === 'es' ? 'Spanish' : 'English';
+
+  const ask = [
+    `Travelers: ${people} ${people === 1 ? 'person (solo trip)' : 'people'}`,
+    `Length: ${nights} nights`,
+    `When: ${clip(input.when, 60) || 'flexible'}`,
+    `Budget per person (USD, excluding flights from home): ${clip(input.budget, 60) || 'not set'}`,
+    `Vibes: ${vibes.join(', ') || 'open to anything'}`,
+    `Traveling from: ${clip(input.from, 80) || 'not given'}`,
+    `Region or places they're considering: ${clip(input.where, 120) || 'anywhere'}`,
+    `Anything else: ${clip(input.notes, 500) || 'nothing'}`,
+    `Language for all text: ${lang}`,
+  ].join('\n');
+
+  await sb.from('ai_usage').insert({ kind: 'brainstorm' });
+
+  const client = new Anthropic({ apiKey: key });
+  try {
+    const res = await client.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+      system: SYSTEM,
+      messages: [{ role: 'user', content: ask }],
+    } as any);
+    if (res.stop_reason === 'refusal') return reply({ error: 'refused' }, 422);
+    const text = res.content.find((b: any) => b.type === 'text') as any;
+    if (!text) return reply({ error: 'empty' }, 502);
+    const out = JSON.parse(text.text);
+    return reply(out);
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return reply({ error: 'setup' }, 503);
+    if (e instanceof Anthropic.RateLimitError) return reply({ error: 'busy' }, 503);
+    if (e instanceof Anthropic.BadRequestError && /credit/i.test(e.message)) return reply({ error: 'credits' }, 503);
+    console.error(e);
+    return reply({ error: 'failed' }, 502);
+  }
+});

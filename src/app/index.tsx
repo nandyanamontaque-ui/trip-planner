@@ -63,6 +63,14 @@ function Trips() {
       </Hero>
     }>
       <View style={{ gap: 12, marginTop: 20 }}>
+        <Pressable onPress={() => router.push('/brainstorm')} accessibilityRole="link">
+          {({ pressed }) => (
+            <Card style={{ backgroundColor: c.accent, borderColor: c.accent, gap: 2, opacity: pressed ? 0.85 : 1 }}>
+              <T variant="h3" style={{ color: c.accentInk }}>{t('brain.open')}</T>
+              <T variant="small" style={{ color: c.accentInk }}>{t('brain.openSub')}</T>
+            </Card>
+          )}
+        </Pressable>
         {err && <T style={{ color: c.danger }}>{t('common.error')} ({err})</T>}
         {rows === null ? <T variant="small" style={{ color: c.mute }}>{t('common.loading')}</T>
           : rows.length === 0 ? <T style={{ color: c.mute }}>{t('trips.empty')}</T>
