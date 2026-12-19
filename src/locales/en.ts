@@ -369,6 +369,7 @@ const en = {
     short: 'Only 1 night in {{name}} after about {{h}} hours of travel. You may spend most of it getting there.',
   },
   friends: {
+    countBtn_one: '{{count}} friend', countBtn_other: '{{count}} friends', 
     title: 'Friends', sub: 'Add the people you travel with, then put them on a trip in one tap.',
     find: 'Find a friend', findPh: 'Search by username, like @sunny.traveler', noOne: 'Nobody with that username yet. Check the spelling, or send them your link below.',
     shareMine: 'Share my link (@{{user}}) so friends can add me', pickName: 'Pick a username first so friends can find you',

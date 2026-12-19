@@ -12,6 +12,7 @@ import { flagFor } from '@/lib/flags';
 import { loadProfile, MAP_COLORS, pastTripCountries, pickAvatar, saveProfile, setVisited, setWish, type TravelProfile } from '@/lib/profile';
 import { useColors } from '@/lib/theme';
 import { useWebTitle } from '@/lib/web-title';
+import { myPeople } from '@/lib/friends';
 
 /** Your travel profile: photo, name, bio, home country and every country you've been to. */
 export default function ProfileScreen() {
@@ -23,6 +24,7 @@ export default function ProfileScreen() {
   const [p, setP] = useState<TravelProfile | null>(null);
   const [countries, setCountries] = useState<string[]>([]);
   const [wishes, setWishes] = useState<string[]>([]);
+  const [friendCount, setFriendCount] = useState<number | null>(null);
   const [suggest, setSuggest] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export default function ProfileScreen() {
     if (!uid) return;
     loadProfile(uid).then((r) => { if (r) { setP(r.profile); setCountries(r.countries); setWishes(r.wishes); } });
     pastTripCountries().then(setSuggest).catch(() => {});
+    myPeople().then((ps) => setFriendCount(ps.filter((x) => x.status === 'accepted').length)).catch(() => {});
   }, [uid, ready, session]);
 
   if (!p || !uid) return <Loading />;
@@ -91,7 +94,7 @@ export default function ProfileScreen() {
         ) : (
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Btn kind="ghost" small title={t('profile.editAbout')} onPress={() => setEditing(true)} />
-            <Btn kind="ghost" small title={t('friends.title')} onPress={() => router.push('/friends')} />
+            <Btn kind="ghost" small title={friendCount == null ? t('friends.title') : t('friends.countBtn', { count: friendCount })} onPress={() => router.push('/friends')} />
           </View>
         )}
         <Card style={{ gap: 12 }}>

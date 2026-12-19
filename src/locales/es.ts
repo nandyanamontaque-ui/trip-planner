@@ -372,6 +372,7 @@ const es: Dict = {
     short: 'Solo 1 noche en {{name}} después de unas {{h}} horas de viaje. Puede que la pases casi toda llegando.',
   },
   friends: {
+    countBtn_one: '{{count}} amigo', countBtn_other: '{{count}} amigos', 
     title: 'Amigos', sub: 'Agrega a las personas con quienes viajas y súmalas a un viaje con un toque.',
     find: 'Buscar a un amigo', findPh: 'Busca por usuario, como @viajera.feliz', noOne: 'Nadie con ese usuario todavía. Revisa cómo se escribe o mándale tu enlace de abajo.',
     shareMine: 'Compartir mi enlace (@{{user}}) para que me agreguen', pickName: 'Elige un usuario primero para que te encuentren',
