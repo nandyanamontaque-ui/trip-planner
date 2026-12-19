@@ -9,7 +9,7 @@ export type IdeaStop = {
 };
 export type TripIdea = { title: string; pitch: string; cost_per_person: number; cost_note: string; best_time: string; stops: IdeaStop[] };
 export type BrainstormInput = {
-  people: number; nights: number; when: string; budget: string; vibes: string[];
+  people: number; length: string; when: string; avoid: string[]; budget: string; vibes: string[];
   from: string; where: string; notes: string; lang: string;
 };
 
@@ -148,4 +148,27 @@ export type AiAnswer = { answer: string; suggestions: AiSuggestion[] };
 export async function askTrip(trip_id: string, question: string, where: 'route' | 'days' | 'ideas', lang: string, onProgress?: (p: Progress) => void): Promise<AiAnswer> {
   const data = await streamAI<AiAnswer>('trip-ai', { trip_id, question, where, lang }, onProgress);
   return { answer: data?.answer ?? '', suggestions: data?.suggestions ?? [] };
+}
+
+export type SavedIdea = { id: string; batch: string; idea: TripIdea; starred: boolean; created_at: string };
+
+const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+  const r = (Math.random() * 16) | 0;
+  return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+});
+
+/** This person's recent brainstorm results (newest first), so they don't vanish when you leave the screen. */
+export async function loadSavedIdeas(): Promise<SavedIdea[]> {
+  const { data } = await supabase.from('brainstorm_ideas').select('*').order('created_at', { ascending: false }).limit(60);
+  return (data ?? []) as SavedIdea[];
+}
+
+export async function saveBatch(ideas: TripIdea[]): Promise<SavedIdea[]> {
+  const batch = uuid();
+  const { data } = await supabase.from('brainstorm_ideas').insert(ideas.map((idea) => ({ batch, idea }))).select('*');
+  return ((data ?? []) as SavedIdea[]);
+}
+
+export async function setStarred(id: string, starred: boolean) {
+  await supabase.from('brainstorm_ideas').update({ starred }).eq('id', id);
 }

@@ -52,7 +52,7 @@ const schema = {
 
 const SYSTEM = `You are the trip brainstormer inside a group travel planning app.
 Suggest exactly 3 distinct trips that fit what the travelers asked for. Make them genuinely different from each other (different regions or styles), not three versions of one idea.
-Each trip's stop nights must add up to the total nights requested. Keep the route realistic: don't cram in more stops than the length allows (roughly one stop per 3 or more nights unless they asked for a fast pace), and order stops so the travel between them makes geographic sense.
+Each trip's stop nights must add up to a total that fits the requested length (if it's a range or vague, pick a total that fits it; if open, pick what suits the trip). Keep the route realistic: don't cram in more stops than the length allows (roughly one stop per 3 or more nights unless they asked for a fast pace), and order stops so the travel between them makes geographic sense.
 Highlights must be specific, real places, dishes or activities, not generic advice.
 Budget estimates are rough, in USD per person, and exclude flights from home. Say if a trip is a stretch for their budget instead of hiding it.
 Tailor to the group: solo travelers want safe, social places; couples like romantic touches; groups need things that work for many people and lodging that fits a crowd.
@@ -83,21 +83,21 @@ Deno.serve(async (req) => {
   try { input = await req.json(); } catch { return reply({ error: 'bad_input' }, 400); }
   const clip = (v: unknown, n = 300) => (typeof v === 'string' ? v.slice(0, n) : '');
   const people = Math.max(1, Math.min(200, Number(input.people) || 1));
-  const nights = Math.max(1, Math.min(60, Number(input.nights) || 7));
   const vibes = Array.isArray(input.vibes) ? input.vibes.slice(0, 12).map((v) => clip(v, 40)).filter(Boolean) : [];
   const lang = input.lang === 'es' ? 'Spanish' : 'English';
+  const avoid = Array.isArray(input.avoid) ? input.avoid.slice(0, 30).map((v) => clip(v, 80)).filter(Boolean) : [];
 
   const ask = [
     `Travelers: ${people} ${people === 1 ? 'person (solo trip)' : 'people'}`,
-    `Length: ${nights} nights`,
-    `When: ${clip(input.when, 60) || 'flexible'}`,
+    `Length: ${clip(input.length, 80) || 'not sure, suggest what fits'}`,
+    `When: ${clip(input.when, 200) || 'flexible'}`,
     `Budget per person (USD, excluding flights from home): ${clip(input.budget, 60) || 'not set'}`,
     `Vibes: ${vibes.join(', ') || 'open to anything'}`,
     `Traveling from: ${clip(input.from, 80) || 'not given'}`,
     `Region or places they're considering: ${clip(input.where, 120) || 'anywhere'}`,
     `Anything else: ${clip(input.notes, 500) || 'nothing'}`,
     `Language for all text: ${lang}`,
-  ].join('\n');
+  ].join('\n') + (avoid.length ? `\nAlready suggested to them, so give 3 different trips: ${avoid.join('; ')}` : '');
 
   // Streams newline-delimited JSON so the app can show progress live:
   // {"type":"think","text"} reasoning summaries, {"type":"text","text"} output as it's written, then {"type":"done","data"} or {"type":"error","error"}.

@@ -9,7 +9,7 @@ import { DateField } from '@/components/date-field';
 import { Btn, Card, Chip, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { brainstorm, createTripFromIdea, getAllowance, type Allowance, type Progress, type TripIdea } from '@/lib/brainstorm';
+import { brainstorm, createTripFromIdea, getAllowance, loadSavedIdeas, saveBatch, setStarred, type Allowance, type Progress, type SavedIdea, type TripIdea } from '@/lib/brainstorm';
 import { addDays, fmtDate, parseDay, toDay } from '@/lib/dates';
 import { flagFor } from '@/lib/flags';
 import { partyMode } from '@/lib/party';
@@ -20,6 +20,12 @@ const VIBES = ['beach', 'nature', 'food', 'nightlife', 'culture', 'relax', 'adve
 const BUDGETS = ['low', 'mid', 'high', 'any', 'custom'] as const;
 const BUDGET_TEXT: Record<(typeof BUDGETS)[number], string> = {
   low: 'under $1,000', mid: '$1,000 to $2,500', high: 'over $2,500', any: 'not sure yet', custom: '',
+};
+const LENGTHS = ['weekend', 'week', 'twoWeeks', 'month', 'exact', 'range', 'unsure'] as const;
+type Length = (typeof LENGTHS)[number];
+const LENGTH_TEXT: Record<Length, string> = {
+  weekend: 'a weekend (2 to 3 nights)', week: 'about a week (6 to 8 nights)', twoWeeks: 'about two weeks (12 to 16 nights)',
+  month: 'about a month (25 to 31 nights)', exact: '', range: '', unsure: 'not sure, suggest what fits the trip',
 };
 const WHEN = ['anytime', 'year', 'season', 'month', 'date'] as const;
 type When = (typeof WHEN)[number];
@@ -65,21 +71,32 @@ function Brainstorm() {
   const params = useLocalSearchParams<{ people?: string }>();
   const [people, setPeople] = useState(Math.max(1, Number(params.people) || 1));
   const [nights, setNights] = useState(7);
+  const [lengthKind, setLengthKind] = useState<Length>('week');
+  const [lo, setLo] = useState(4);
+  const [hi, setHi] = useState(5);
+  const lengthText = lengthKind === 'exact' ? `${nights} nights` : lengthKind === 'range' ? `${lo} to ${hi} nights` : LENGTH_TEXT[lengthKind];
   const [start, setStart] = useState(toDay(addDays(new Date(), 60)));
   const years = [0, 1, 2].map((k) => new Date().getFullYear() + 1 + k);
   const [whenKind, setWhenKind] = useState<When>('anytime');
-  const [year, setYear] = useState(years[0]);
-  const [month, setMonth] = useState(new Date().getMonth());
-  const [season, setSeason] = useState<(typeof SEASONS)[number]>('summer');
+  // Seasons, months and years are all multi-select.
+  const [yearSel, setYearSel] = useState<number[]>([years[0]]);
+  const [monthSel, setMonthSel] = useState<number[]>([]);
+  const [seasonSel, setSeasonSel] = useState<(typeof SEASONS)[number][]>([]);
+  const flip = <X,>(xs: X[], x: X) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+  const ys = [...yearSel].sort();
+  const yearWords = ys.length ? ys.join(' or ') : 'any year';
+  const ms = [...monthSel].sort((a, b) => a - b);
+  const ss = SEASONS.filter((x) => seasonSel.includes(x));
   // What the AI hears, and the start date a trip made from an idea gets (changeable after).
   const whenText = whenKind === 'date' ? fmtDate(parseDay(start), 'en', { month: 'long', day: 'numeric', year: 'numeric' })
-    : whenKind === 'month' ? `sometime in ${MONTHS_EN[month]} ${year}`
-    : whenKind === 'season' ? `${season} ${year} (northern hemisphere seasons)`
-    : whenKind === 'year' ? `sometime in ${year}, flexible on the month` : 'flexible, anytime';
+    : whenKind === 'month' ? (ms.length ? `sometime in ${ms.map((m) => MONTHS_EN[m]).join(', ')} (${yearWords})` : `any month in ${yearWords}`)
+    : whenKind === 'season' ? (ss.length ? `${ss.join(' or ')} (${yearWords}, northern hemisphere seasons)` : `any season in ${yearWords}`)
+    : whenKind === 'year' ? `sometime in ${yearWords}, flexible on the month` : 'flexible, anytime';
+  const y0 = ys[0] ?? years[0];
   const tripStart = whenKind === 'date' ? start
-    : whenKind === 'month' ? toDay(new Date(year, month, 1))
-    : whenKind === 'season' ? toDay(new Date(season === 'winter' ? year : year, SEASON_MONTH[season], season === 'winter' ? 21 : 20))
-    : whenKind === 'year' ? toDay(new Date(year, 5, 1)) : toDay(addDays(new Date(), 60));
+    : whenKind === 'month' ? toDay(new Date(y0, ms[0] ?? 5, 1))
+    : whenKind === 'season' ? toDay(new Date(y0, SEASON_MONTH[ss[0] ?? 'summer'], 20))
+    : whenKind === 'year' ? toDay(new Date(y0, 5, 1)) : toDay(addDays(new Date(), 60));
   const [budget, setBudget] = useState<(typeof BUDGETS)[number]>('any');
   const [vibes, setVibes] = useState<string[]>([]);
   const [customBudget, setCustomBudget] = useState('');
@@ -91,8 +108,16 @@ function Brainstorm() {
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState<Progress | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [ideas, setIdeas] = useState<TripIdea[] | null>(null);
-  const [saving, setSaving] = useState<number | null>(null);
+  const [rows, setRows] = useState<SavedIdea[]>([]);
+  const [saving, setSaving] = useState<string | null>(null);
+  useEffect(() => { loadSavedIdeas().then(setRows); }, []);
+  const latest = rows[0]?.batch;
+  const starred = rows.filter((r) => r.starred);
+  const fresh = rows.filter((r) => !r.starred && r.batch === latest);
+  const star = (r: SavedIdea) => {
+    setRows((xs) => xs.map((x) => (x.id === r.id ? { ...x, starred: !x.starred } : x)));
+    setStarred(r.id, !r.starred);
+  };
   const [allow, setAllow] = useState<Allowance | null>(null);
   const refreshAllow = useCallback(() => { getAllowance().then(setAllow); }, []);
   useEffect(() => { refreshAllow(); }, [refreshAllow]);
@@ -100,10 +125,11 @@ function Brainstorm() {
   const toggleVibe = (v: string) => setVibes((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
 
   const go = async () => {
-    setBusy(true); setErr(null); setIdeas(null); setProg(null);
+    setBusy(true); setErr(null); setProg(null);
     try {
-      const when = `${whenText}, ${nights} nights`;
-      setIdeas(await brainstorm({ people, nights, when, budget: budget === 'custom' ? (customBudget ? `about $${customBudget} per person` : 'not sure yet') : BUDGET_TEXT[budget], vibes: other && otherVibe.trim() ? [...vibes, otherVibe.trim()] : vibes, from, where, notes, lang: i18n.language }, setProg));
+      const ideas = await brainstorm({ people, length: lengthText, when: whenText, avoid: rows.slice(0, 30).map((r) => r.idea.title), budget: budget === 'custom' ? (customBudget ? `about $${customBudget} per person` : 'not sure yet') : BUDGET_TEXT[budget], vibes: other && otherVibe.trim() ? [...vibes, otherVibe.trim()] : vibes, from, where, notes, lang: i18n.language }, setProg);
+      const saved = await saveBatch(ideas);
+      setRows((xs) => [...saved, ...xs]);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -112,11 +138,10 @@ function Brainstorm() {
     }
   };
 
-  const use = async (i: number) => {
-    if (!ideas) return;
-    setSaving(i); setErr(null);
+  const use = async (r: SavedIdea) => {
+    setSaving(r.id); setErr(null);
     try {
-      const id = await createTripFromIdea(ideas[i], tripStart, people);
+      const id = await createTripFromIdea(r.idea, tripStart, people);
       router.replace(`/trip/${id}`);
     } catch {
       setErr('save');
@@ -141,28 +166,46 @@ function Brainstorm() {
             <Stepper value={people} set={setPeople} min={1} max={200} less={t('party.less')} more={t('party.more')} />
             <T variant="small" style={{ color: c.mute }}>{t(`party.${partyMode(people)}`, { n: people })}</T>
           </Row>
-          <Row label={t('brain.nights')}>
-            <Stepper value={nights} set={setNights} min={1} max={60} less={t('brain.lessNight')} more={t('brain.moreNight')} />
-          </Row>
+          <View style={{ gap: 8 }}>
+            <T variant="label" style={{ color: c.mute }}>{t('brain.nights')}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {LENGTHS.map((l) => <Pill key={l} on={lengthKind === l} text={t(`brain.lengths.${l}`)} onPress={() => setLengthKind(l)} />)}
+            </View>
+            {lengthKind === 'exact' && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Stepper value={nights} set={setNights} min={1} max={60} less={t('brain.lessNight')} more={t('brain.moreNight')} />
+                <T variant="small" style={{ color: c.mute }}>{t('brain.nightsWord', { count: nights })}</T>
+              </View>
+            )}
+            {lengthKind === 'range' && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Stepper value={lo} set={(n) => { setLo(n); if (hi < n) setHi(n); }} min={1} max={60} less={t('brain.lessNight')} more={t('brain.moreNight')} />
+                <T variant="small" style={{ color: c.mute }}>{t('brain.to')}</T>
+                <Stepper value={hi} set={(n) => { setHi(n); if (lo > n) setLo(n); }} min={1} max={60} less={t('brain.lessNight')} more={t('brain.moreNight')} />
+                <T variant="small" style={{ color: c.mute }}>{t('brain.nightsWord', { count: hi })}</T>
+              </View>
+            )}
+          </View>
           <View style={{ gap: 8 }}>
             <T variant="label" style={{ color: c.mute }}>{t('brain.start')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {WHEN.map((w) => <Pill key={w} on={whenKind === w} text={t(`brain.when.${w}`)} onPress={() => setWhenKind(w)} />)}
             </View>
+            {(whenKind === 'month' || whenKind === 'season' || whenKind === 'year') && <T variant="small" style={{ color: c.mute }}>{t('brain.pickAny')}</T>}
             {whenKind === 'date' && <DateField value={start} onChange={setStart} label={t('brain.start')} />}
             {whenKind === 'season' && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {SEASONS.map((x) => <Pill key={x} on={season === x} text={t(`brain.seasons.${x}`)} onPress={() => setSeason(x)} />)}
+                {SEASONS.map((x) => <Pill key={x} on={seasonSel.includes(x)} text={t(`brain.seasons.${x}`)} onPress={() => setSeasonSel(flip(seasonSel, x))} />)}
               </View>
             )}
             {whenKind === 'month' && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {MONTHS_EN.map((_, m) => <Pill key={m} on={month === m} text={fmtDate(new Date(2027, m, 1), i18n.language, { month: 'short' })} onPress={() => setMonth(m)} />)}
+                {MONTHS_EN.map((_, m) => <Pill key={m} on={monthSel.includes(m)} text={fmtDate(new Date(2027, m, 1), i18n.language, { month: 'short' })} onPress={() => setMonthSel(flip(monthSel, m))} />)}
               </View>
             )}
             {(whenKind === 'month' || whenKind === 'season' || whenKind === 'year') && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {years.map((y) => <Pill key={y} on={year === y} text={String(y)} onPress={() => setYear(y)} />)}
+                {years.map((y) => <Pill key={y} on={yearSel.includes(y)} text={String(y)} onPress={() => setYearSel(flip(yearSel, y))} />)}
               </View>
             )}
           </View>
@@ -195,7 +238,7 @@ function Brainstorm() {
           <Field placeholder={t('brain.wherePh')} accessibilityLabel={t('brain.where')} value={where} onChangeText={setWhere} />
           <Field placeholder={t('brain.notesPh')} accessibilityLabel={t('brain.notes')} value={notes} onChangeText={setNotes} multiline
             style={{ minHeight: 70, paddingTop: 12, textAlignVertical: 'top' }} />
-          <Btn title={busy ? t('brain.thinking') : ideas ? t('brain.again') : t('brain.go')} onPress={go} disabled={busy || (allow?.plan === 'free' && allow.left === 0)} />
+          <Btn title={busy ? t('brain.thinking') : rows.length ? t('brain.again') : t('brain.go')} onPress={go} disabled={busy || (allow?.plan === 'free' && allow.left === 0)} />
           {allow && !busy && (
             <T variant="small" style={{ color: c.mute, textAlign: 'center' }}>
               {allow.plan === 'premium' ? t('brain.premium') : t('brain.left', { n: allow.left, of: allow.limit })}
@@ -205,9 +248,14 @@ function Brainstorm() {
           {errText && <T style={{ color: c.danger }}>{errText}</T>}
         </Card>
 
-        {ideas?.map((idea, i) => (
-          <Card key={i} style={{ gap: 10 }}>
-            <T variant="h2">{idea.title}</T>
+        {starred.length > 0 && <T variant="h3" style={{ marginTop: 6 }}>⭐ {t('brain.savedTitle')}</T>}
+        {(() => { const list = starred; return (<>
+        {list.map((r) => { const idea = r.idea; return (
+          <Card key={r.id} style={{ gap: 10, borderColor: r.starred ? c.accent : c.line }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+              <T variant="h2" style={{ flex: 1 }}>{idea.title}</T>
+              <Btn small kind={r.starred ? 'primary' : 'ghost'} title={r.starred ? `⭐ ${t('brain.saved')}` : `☆ ${t('brain.save')}`} label={r.starred ? t('brain.unsave') : t('brain.save')} onPress={() => star(r)} />
+            </View>
             <T>{idea.pitch}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Chip tone="accent" text={t('brain.cost', { n: idea.cost_per_person.toLocaleString(i18n.language === 'es' ? 'es' : 'en-US') })} />
@@ -234,10 +282,49 @@ function Brainstorm() {
               })}
             </View>
             <T variant="small" style={{ color: c.mute }}>{t('brain.useHelp', { date: fmtDate(parseDay(tripStart), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) })}</T>
-            <Btn title={saving === i ? t('brain.saving') : t('brain.use')} onPress={() => use(i)} disabled={saving !== null} />
+            <Btn title={saving === r.id ? t('brain.saving') : t('brain.use')} onPress={() => use(r)} disabled={saving !== null} />
           </Card>
-        ))}
-        {ideas && <T variant="small" style={{ color: c.mute, textAlign: 'center' }}>{t('brain.disclaimer')}</T>}
+        ); })}
+        </>); })()}
+        {fresh.length > 0 && <T variant="h3" style={{ marginTop: 6 }}>{t('brain.latestTitle')}</T>}
+        {(() => { const list = fresh; return (<>
+        {list.map((r) => { const idea = r.idea; return (
+          <Card key={r.id} style={{ gap: 10, borderColor: r.starred ? c.accent : c.line }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+              <T variant="h2" style={{ flex: 1 }}>{idea.title}</T>
+              <Btn small kind={r.starred ? 'primary' : 'ghost'} title={r.starred ? `⭐ ${t('brain.saved')}` : `☆ ${t('brain.save')}`} label={r.starred ? t('brain.unsave') : t('brain.save')} onPress={() => star(r)} />
+            </View>
+            <T>{idea.pitch}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Chip tone="accent" text={t('brain.cost', { n: idea.cost_per_person.toLocaleString(i18n.language === 'es' ? 'es' : 'en-US') })} />
+              <Chip tone="sage" text={t('trips.nights', { count: idea.stops.reduce((s, x) => s + x.nights, 0) })} />
+            </View>
+            <T variant="small" style={{ color: c.mute }}>{idea.cost_note}</T>
+            <T variant="small" style={{ color: c.mute }}>☀️ {idea.best_time}</T>
+            <View style={{ gap: 10, marginTop: 4 }}>
+              {idea.stops.map((s, j) => {
+                const col = STOP_COLORS[j % STOP_COLORS.length];
+                return (
+                  <View key={j} style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ width: 4, borderRadius: 2, backgroundColor: col }} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <T variant="bold">
+                        {MODE_ICON[s.arrive_by] ?? '📍'} {s.name} {flagFor(s.country_code)}
+                        <Text style={{ color: c.mute, fontFamily: fonts.body }}>  ·  {t('trips.nights', { count: s.nights })}</Text>
+                      </T>
+                      <T variant="small" style={{ color: c.mute }}>{s.why}</T>
+                      <T variant="small">{s.highlights.map((h) => `• ${h}`).join('\n')}</T>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+            <T variant="small" style={{ color: c.mute }}>{t('brain.useHelp', { date: fmtDate(parseDay(tripStart), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) })}</T>
+            <Btn title={saving === r.id ? t('brain.saving') : t('brain.use')} onPress={() => use(r)} disabled={saving !== null} />
+          </Card>
+        ); })}
+        </>); })()}
+        {rows.length > 0 && <T variant="small" style={{ color: c.mute, textAlign: 'center' }}>{t('brain.disclaimer')}</T>}
       </View>
     </Screen>
   );
