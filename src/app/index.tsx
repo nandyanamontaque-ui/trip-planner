@@ -1,3 +1,5 @@
+import { legFlag } from '@/lib/flags';
+import { legColor } from '@/lib/stop-colors';
 import { partyMode } from '@/lib/party';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -14,7 +16,7 @@ import { addDays, fmtDate, isValidDay, nightsBetween, parseDay, toDay, today } f
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 
-type Row = { id: string; name: string; start_date: string; end_date: string | null; legs: { name: string; nights: number; position: number }[] };
+type Row = { id: string; name: string; start_date: string; end_date: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
 
 export default function Home() {
   const { session, ready } = useAuth();
@@ -35,7 +37,7 @@ function Trips() {
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('trips').select('id,name,start_date,end_date,legs(name,nights,position)').order('start_date');
+    const { data, error } = await supabase.from('trips').select('id,name,start_date,end_date,legs(id,name,nights,position,country,country_code)').order('start_date');
     if (error) setErr(error.message); else setRows(data as Row[]);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -75,7 +77,12 @@ function Trips() {
                     <T variant="small" style={{ color: c.mute }}>
                       {fmtDate(s, i18n.language)} – {fmtDate(addDays(s, nights), i18n.language)} · {t('trips.nights', { count: nights })} · {legs.length ? t('trips.stops', { count: legs.length }) : t('trips.noStops')}
                     </T>
-                    {legs.length > 0 && <T variant="label" numberOfLines={1}>{legs.map((l) => l.name).join('  →  ')}</T>}
+                    {legs.length > 0 && <T variant="label" numberOfLines={1}>{legs.map((l, i) => `${l.name}${legFlag(l) && (i === 0 || legFlag(legs[i - 1]) !== legFlag(l)) ? ` ${legFlag(l)}` : ''}`).join('  →  ')}</T>}
+                    {legs.length > 0 && (
+                      <View style={{ flexDirection: 'row', gap: 3, marginTop: 6, height: 8 }}>
+                        {legs.map((l) => <View key={l.id} style={{ flexGrow: Math.max(1, l.nights), flexBasis: 0, borderRadius: 4, backgroundColor: legColor(legs, l.id) ?? c.sage }} />)}
+                      </View>
+                    )}
                   </Card>
                 )}
               </Pressable>

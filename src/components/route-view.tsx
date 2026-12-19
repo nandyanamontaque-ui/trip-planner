@@ -1,3 +1,4 @@
+import { legColor, tint } from '@/lib/stop-colors';
 import { legFlag } from '@/lib/flags';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -90,10 +91,11 @@ function LegCard({ leg, i, n, d, api, dates, handle, dragging }: { leg: Leg; i: 
   // In time order: by day, then the order they were added. Places not on a day yet go last.
   const places = d.places.filter((p) => p.leg_id === leg.id)
     .sort((a, b) => (a.day_index ?? 1e9) - (b.day_index ?? 1e9) || a.position - b.position);
+  const col = legColor(d.legs, leg.id) ?? c.hero;
   const near = leg.lat != null && leg.lon != null ? { lat: leg.lat, lon: leg.lon } : null;
 
   return (
-    <Card style={{ gap: 10 }}>
+    <Card style={{ gap: 10, borderLeftWidth: 6, borderLeftColor: col }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {n > 1 && (
           <View {...handle} accessibilityRole="adjustable" accessibilityLabel={t('route.drag')}
@@ -102,8 +104,8 @@ function LegCard({ leg, i, n, d, api, dates, handle, dragging }: { leg: Leg; i: 
             <T style={{ color: c.mute, fontSize: 20, lineHeight: 22 }}>⠿</T>
           </View>
         )}
-        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.hero, alignItems: 'center', justifyContent: 'center' }}>
-          <T style={{ color: c.heroInk, fontFamily: fonts.bodyBold }}>{i + 1}</T>
+        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: col, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ color: '#fff', fontFamily: fonts.bodyBold }}>{i + 1}</T>
         </View>
         <View style={{ flex: 1 }}>
           <T variant="h3" numberOfLines={1}>{leg.name}</T>
@@ -126,9 +128,9 @@ function LegCard({ leg, i, n, d, api, dates, handle, dragging }: { leg: Leg; i: 
       </View>
       <View style={{ gap: 6, paddingLeft: 42 }}>
         {places.map((p) => (
-          <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.soft, borderRadius: 10, paddingLeft: 12 }}>
+          <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: tint(col), borderRadius: 10, paddingLeft: 12 }}>
             <T style={{ flex: 1, paddingVertical: 8 }}>{p.name}</T>
-            {p.day_index != null && <Chip tone="sage" text={t('days.day', { n: dayNumber(d, leg.id, p.day_index) })} />}
+            {p.day_index != null && <Chip color={col} text={t('days.day', { n: dayNumber(d, leg.id, p.day_index) })} />}
             <Pressable onPress={() => api.removePlace(p.id)} accessibilityRole="button" accessibilityLabel={`${t('common.delete')} ${p.name}`}
               style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <T style={{ color: c.mute }}>✕</T>

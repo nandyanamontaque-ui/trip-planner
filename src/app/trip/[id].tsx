@@ -1,3 +1,4 @@
+import { legColor } from '@/lib/stop-colors';
 import { partyMode, partySize } from '@/lib/party';
 import { legFlag } from '@/lib/flags';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -92,8 +93,8 @@ function TripInner({ id }: { id: string }) {
             {d.legs.map((l, i) => (
               <View key={l.id} style={{ flexGrow: Math.max(1, l.nights), flexBasis: 0, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c.heroInk, borderWidth: 4, borderColor: c.accent }} />
-                  <View style={{ flex: 1, height: 3, backgroundColor: c.sage, opacity: 0.7 }} />
+                  <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: legColor(d.legs, l.id) ?? c.accent, borderWidth: 3, borderColor: c.heroInk }} />
+                  <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: legColor(d.legs, l.id) ?? c.sage, opacity: 0.85 }} />
                 </View>
                 <T variant="bold" numberOfLines={1} style={{ color: c.heroInk, marginTop: 6, paddingRight: 6, fontFamily: fonts.displayMed }}>{l.name}{legFlag(l) ? ` ${legFlag(l)}` : ''}</T>
                 <T variant="small" numberOfLines={1} style={{ color: c.heroMute, paddingRight: 6 }}>{fmtDate(r[i].start, i18n.language)} · {t('trips.nights', { count: l.nights })}</T>

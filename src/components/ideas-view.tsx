@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 import { partyMode, partySize } from '@/lib/party';
+import { legColor } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import type { Idea } from '@/lib/types';
@@ -113,7 +114,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
               <View style={{ flex: 1 }}>
                 <T variant="h3">{i.title}</T>
-                <T variant="small" style={{ color: c.mute }}>{legName(i.leg_id)} · {t('ideas.pinnedBy', { n: memberName(d, i.created_by) })}</T>
+                <T variant="small" style={{ color: c.mute }}><T variant="small" style={{ color: legColor(d.legs, i.leg_id) ?? c.mute, fontFamily: fonts.bodyBold }}>● {legName(i.leg_id)}</T> · {t('ideas.pinnedBy', { n: memberName(d, i.created_by) })}</T>
               </View>
               {i.created_by === d.me && (
                 <Pressable onPress={() => api.removeIdea(i.id)} accessibilityRole="button" accessibilityLabel={t('ideas.remove')} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>

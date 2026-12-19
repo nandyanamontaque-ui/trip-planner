@@ -93,8 +93,8 @@ export function Segmented<K extends string>({ value, options, onChange }: { valu
         const on = o.key === value;
         return (
           <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
-            style={[s.segBtn, on && { backgroundColor: c.card, borderColor: c.line }]}>
-            <Text style={{ fontFamily: on ? fonts.bodyBold : fonts.bodyMed, color: on ? c.ink : c.mute, fontSize: 15 }}>{o.label}</Text>
+            style={[s.segBtn, on && { backgroundColor: c.hero, borderColor: c.hero }]}>
+            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.bodyBold : fonts.bodyMed, color: on ? c.heroInk : c.mute, fontSize: options.length > 4 ? 14 : 15 }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -102,10 +102,10 @@ export function Segmented<K extends string>({ value, options, onChange }: { valu
   );
 }
 
-export function Chip({ text, tone = 'soft' }: { text: string; tone?: 'soft' | 'accent' | 'sage' }) {
+export function Chip({ text, tone = 'soft', color }: { text: string; tone?: 'soft' | 'accent' | 'sage'; color?: string | null }) {
   const c = useColors();
-  const bg = tone === 'accent' ? c.accent : tone === 'sage' ? c.sage : c.soft;
-  const fg = tone === 'accent' ? c.accentInk : tone === 'sage' ? c.sageInk : c.mute;
+  const bg = color ?? (tone === 'accent' ? c.accent : tone === 'sage' ? c.sage : c.soft);
+  const fg = color ? '#fff' : tone === 'accent' ? c.accentInk : tone === 'sage' ? c.sageInk : c.mute;
   return <View style={[s.chip, { backgroundColor: bg, alignSelf: 'center' }]}><Text style={{ color: fg, fontSize: 13, fontFamily: fonts.bodyBold }}>{text}</Text></View>;
 }
 

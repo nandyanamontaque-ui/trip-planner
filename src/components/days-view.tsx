@@ -1,3 +1,4 @@
+import { legColor, tint } from '@/lib/stop-colors';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
@@ -40,11 +41,11 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
           ...d.bookings.filter((b) => b.kind === 'stay' && b.end_date === day && b.end_date !== b.start_date).map((b) => ({ b, time: b.end_time, text: t('bookings.checkOut', { t: b.title }) })),
         ].sort((x, y) => (x.time ?? '').localeCompare(y.time ?? ''));
         return (
-          <Card key={k} style={{ gap: 8 }}>
+          <Card key={k} style={{ gap: 8, borderLeftWidth: 6, borderLeftColor: (leg && legColor(d.legs, leg.id)) || c.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
               <T variant="h3">{t('days.day', { n: k + 1 })}</T>
               <T variant="label" style={{ color: c.mute }}>{fmtDate(addDays(start, k), i18n.language, long)}</T>
-              <View style={{ marginLeft: 'auto' }}><Chip tone={leg ? 'sage' : 'soft'} text={leg?.name ?? t('days.noStop')} /></View>
+              <View style={{ marginLeft: 'auto' }}><Chip color={leg ? legColor(d.legs, leg.id) : null} text={leg?.name ?? t('days.noStop')} /></View>
             </View>
             {travel && <T variant="small" style={{ color: c.mute }}>{t('days.travel', { from: travel.name, to: leg.name })}</T>}
             {books.map(({ b, time, text }, j) => (
@@ -55,7 +56,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
               </View>
             ))}
             {items.length === 0 && books.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.nothing')}</T> : items.map((p) => (
-              <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.soft, borderRadius: 10, paddingLeft: 12 }}>
+              <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: tint(legColor(d.legs, p.leg_id) ?? '#888888'), borderRadius: 10, paddingLeft: 12 }}>
                 <T style={{ flex: 1, paddingVertical: 8 }}>{p.name}</T>
                 <Pressable onPress={() => api.setPlaceDay(p.id, null)} accessibilityRole="button" accessibilityLabel={t('days.clear')}
                   style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>

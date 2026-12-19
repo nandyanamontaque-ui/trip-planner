@@ -4,6 +4,7 @@ import { Linking, Platform, Pressable, Share, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 import { fmtDate, legRanges, nightsBetween, parseDay, toDay, addDays } from '@/lib/dates';
+import { legColor, tint } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import { BOOKING_KINDS, type Booking, type BookingInput, type BookingKind } from '@/lib/types';
@@ -128,9 +129,11 @@ function BookingCard({ b, d, onEdit, onRemove }: { b: Booking; d: TripData; onEd
   const route = b.from_place || b.to_place ? `${b.from_place ?? '?'} → ${b.to_place ?? '?'}` : '';
 
   return (
-    <Card style={{ gap: 6 }}>
+    <Card style={{ gap: 6, borderLeftWidth: 6, borderLeftColor: legColor(d.legs, b.leg_id) ?? c.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-        <T style={{ fontSize: 22, lineHeight: 28 }}>{KIND_ICON[b.kind]}</T>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: tint(legColor(d.legs, b.leg_id) ?? '#888888', '26'), alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontSize: 20, lineHeight: 26 }}>{KIND_ICON[b.kind]}</T>
+        </View>
         <View style={{ flex: 1, gap: 2 }}>
           <T variant="bold">{b.title}</T>
           <T variant="small" style={{ color: c.mute }}>{[t(`bookings.kinds.${b.kind}`), leg?.name].filter(Boolean).join(' · ')}</T>
