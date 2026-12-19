@@ -200,6 +200,10 @@ export function useTrip(id: string) {
       if (end_date && end_date < start_date) end_date = start_date;
       return run((d) => ({ ...d, trip: { ...d.trip, start_date, end_date, dates_set: true } }), () => supabase.from('trips').update({ start_date, end_date, dates_set: true }).eq('id', id));
     },
+    /** Back to "dates not set yet": stops keep their nights, but no calendar dates show anywhere. */
+    clearDates: () =>
+      run((d) => ({ ...d, trip: { ...d.trip, end_date: null, dates_set: false, rough_month: null } }),
+        () => supabase.from('trips').update({ end_date: null, dates_set: false, rough_month: null }).eq('id', id)),
     addLeg: (g: GeoResult | { name: string }) => {
       const position = (data?.legs.at(-1)?.position ?? -1) + 1;
       // A new stop fills the nights the trip still has open (or 2 if the trip has no end date).

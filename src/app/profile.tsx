@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { Avatar, rememberPhotos } from '@/components/avatar';
 import { MyBucketList } from '@/components/bucket-list';
+import { TravelCalendar } from '@/components/travel-calendar';
 import { CountryPicker, FlagList, TravelStats, UsernameField } from '@/components/profile-parts';
 import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -121,6 +122,10 @@ export default function ProfileScreen() {
               })}
             </View>
           </View>
+        </Card>
+        <Card style={{ gap: 10 }}>
+          <T variant="h3">{t('travelCal.title')}</T>
+          <TravelCalendar />
         </Card>
         <Card style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -137,6 +137,9 @@ function TripInner({ id }: { id: string }) {
               <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.ends')}</T>
               <DateField dark value={d.trip.end_date ?? ''} label={t('trips.ends')} onChange={(v) => isValidDay(v) && trip.setDates(d.trip.start_date, v)} />
             </View>
+            {d.trip.dates_set !== false && (
+              <Btn small kind="ghost" color={c.heroInk} title={`🤷 ${t('trips.clearDates')}`} onPress={() => { trip.clearDates(); setEditDates(false); }} />
+            )}
           </View>
         )}
         {tripNights != null && used !== tripNights && (
