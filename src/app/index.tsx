@@ -1,3 +1,4 @@
+import { LegalLinks } from '@/components/legal-page';
 import { legFlag } from '@/lib/flags';
 import { legColor } from '@/lib/stop-colors';
 import { partyMode } from '@/lib/party';
@@ -110,6 +111,7 @@ function Trips() {
           </View>
         </Card>
       </View>
+      <LegalLinks />
     </Screen>
   );
 }

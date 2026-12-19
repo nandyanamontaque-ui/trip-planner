@@ -6,6 +6,7 @@ import { fonts } from '@/constants/theme';
 
 import { Btn, Card, Field, Hero, Screen, T } from '@/components/ui';
 import { LangSwitch } from '@/components/lang-switch';
+import { LegalLinks } from '@/components/legal-page';
 import { APP_NAME } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -70,6 +71,7 @@ export function AuthScreen({ note }: { note?: string } = {}) {
         <Btn title={mode === 'up' ? t('auth.signUp') : t('auth.signIn')} onPress={submit} disabled={busy || !email || !password} />
         <Btn kind="quiet" title={mode === 'up' ? t('auth.toSignIn') : t('auth.toSignUp')} onPress={() => { setMode(mode === 'up' ? 'in' : 'up'); setMsg(null); }} />
       </Card>
+      <LegalLinks />
     </Screen>
   );
 }
