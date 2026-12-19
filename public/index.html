@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="theme-color" content="#16324a" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      body { overflow: hidden; margin: 0; background: #f6efe2; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+    <style>
+      /* Shown until the app has loaded, so the first visit is never a blank white page. */
+      #splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: #16324a; color: #f6efe2; font-family: Georgia, 'Times New Roman', serif; }
+      #splash .name { font-size: 40px; letter-spacing: 0.5px; }
+      #splash .trail { display: flex; gap: 10px; }
+      #splash .trail i { width: 9px; height: 9px; border-radius: 50%; background: #f1d77a; opacity: 0.25; animation: hop 1.2s infinite ease-in-out; }
+      #splash .trail i:nth-child(2) { animation-delay: 0.2s; }
+      #splash .trail i:nth-child(3) { animation-delay: 0.4s; }
+      @keyframes hop { 0%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-5px); } }
+      @media (prefers-color-scheme: dark) { body { background: #0b1620; } #splash { background: #0b1620; } }
+    </style>
+    <script>
+      // After an update, a page that was already open can ask for files that no longer exist and go blank.
+      // When that happens, reload once to pick up the new version.
+      (function () {
+        function stale(msg) { return /Loading (module|chunk)|AsyncRequireError|ChunkLoadError|Failed to fetch dynamically imported module/i.test(String(msg || '')); }
+        function recover(msg) {
+          if (!stale(msg)) return;
+          var k = 'sendera-reloaded', last = Number(sessionStorage.getItem(k) || 0);
+          if (Date.now() - last < 30000) return;
+          sessionStorage.setItem(k, String(Date.now()));
+          location.reload();
+        }
+        window.addEventListener('error', function (e) { recover((e.error && (e.error.name + ' ' + e.error.message)) || e.message); });
+        window.addEventListener('unhandledrejection', function (e) { var r = e.reason; recover(r && (r.name + ' ' + r.message)); });
+      })();
+    </script>
+  </head>
+
+  <body>
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="root"><div id="splash" aria-label="Loading"><div class="name">Sendera</div><div class="trail"><i></i><i></i><i></i></div></div></div>
+  </body>
+</html>
