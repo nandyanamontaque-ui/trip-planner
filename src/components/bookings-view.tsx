@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, Share, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
+import { INBOX_DOMAIN } from '@/lib/config';
 import { fmtDate, legRanges, nightsBetween, parseDay, toDay, addDays } from '@/lib/dates';
 import { legColor, tint } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
@@ -60,15 +61,23 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
   const undated = d.bookings.filter((b) => !b.start_date);
   const days = [...new Set(dated.map((b) => b.start_date!))].sort();
   const long = { weekday: 'long', month: 'short', day: 'numeric' } as const;
+  const toCheck = d.bookings.filter((b) => b.status === 'pending').length;
 
   return (
     <View style={{ gap: 12 }}>
       <T variant="small" style={{ color: c.mute }}>{t('bookings.help')}</T>
+      {toCheck > 0 && (
+        <View style={{ backgroundColor: tint(c.accent, '22'), borderLeftWidth: 4, borderLeftColor: c.accent, borderRadius: 12, padding: 12 }}>
+          <T variant="label">📬 {t('bookings.inbox.toCheck', { count: toCheck })}</T>
+        </View>
+      )}
       {d.legs.length > 0 && (
         <View style={{ backgroundColor: c.soft, borderLeftWidth: 4, borderLeftColor: noStay.length ? c.accent : c.sage, borderRadius: 12, padding: 12 }}>
           <T variant="label">{noStay.length ? `🛏️ ${t('bookings.staysMissing', { list: noStay.map((l) => l.name).join(', ') })}` : `✓ ${t('bookings.staysOk')}`}</T>
         </View>
       )}
+
+      <Inbox d={d} />
 
       <FindBookings d={d} api={api} />
 
@@ -83,7 +92,7 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
           <T variant="label" style={{ color: c.mute, marginTop: 6 }}>{fmtDate(parseDay(day), i18n.language, long)}</T>
           {dated.filter((b) => b.start_date === day).map((b) => editing?.id === b.id
             ? <BookingForm key={b.id} d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(x) => { api.saveBooking(x, b.id); setEditing(null); }} />
-            : <BookingCard key={b.id} b={b} d={d} onEdit={() => setEditing({ id: b.id, b: toInput(b) })} onRemove={() => api.removeBooking(b.id)} />)}
+            : <BookingCard key={b.id} b={b} d={d} onEdit={() => setEditing({ id: b.id, b: toInput(b) })} onRemove={() => api.removeBooking(b.id)} onConfirm={() => api.confirmBooking(b.id)} />)}
         </View>
       ))}
       {undated.length > 0 && (
@@ -91,7 +100,7 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
           <T variant="label" style={{ color: c.mute, marginTop: 6 }}>{t('bookings.noDate')}</T>
           {undated.map((b) => editing?.id === b.id
             ? <BookingForm key={b.id} d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(x) => { api.saveBooking(x, b.id); setEditing(null); }} />
-            : <BookingCard key={b.id} b={b} d={d} onEdit={() => setEditing({ id: b.id, b: toInput(b) })} onRemove={() => api.removeBooking(b.id)} />)}
+            : <BookingCard key={b.id} b={b} d={d} onEdit={() => setEditing({ id: b.id, b: toInput(b) })} onRemove={() => api.removeBooking(b.id)} onConfirm={() => api.confirmBooking(b.id)} />)}
         </View>
       )}
     </View>
@@ -103,13 +112,14 @@ function toInput(b: Booking): BookingInput {
   return rest;
 }
 
-function BookingCard({ b, d, onEdit, onRemove }: { b: Booking; d: TripData; onEdit: () => void; onRemove: () => void }) {
+function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: TripData; onEdit: () => void; onRemove: () => void; onConfirm: () => void }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [arm, setArm] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
   const leg = d.legs.find((l) => l.id === b.leg_id);
+  const pending = b.status === 'pending';
   const when = (day: string | null, time: string | null) =>
     [day ? fmtDate(parseDay(day), i18n.language, { weekday: 'short', month: 'short', day: 'numeric' }) : '', fmtTime(time, i18n.language)].filter(Boolean).join(', ');
   const everyone = d.members.length > 1 && d.members.every((m) => b.travelers.includes(m.user_id));
@@ -132,7 +142,16 @@ function BookingCard({ b, d, onEdit, onRemove }: { b: Booking; d: TripData; onEd
   const route = b.from_place || b.to_place ? `${b.from_place ?? '?'} → ${b.to_place ?? '?'}` : '';
 
   return (
-    <Card style={{ gap: 6, borderLeftWidth: 6, borderLeftColor: legColor(d.legs, b.leg_id) ?? c.line }}>
+    <Card style={{ gap: 6, borderLeftWidth: 6, borderLeftColor: legColor(d.legs, b.leg_id) ?? c.line, ...(pending ? { borderColor: c.accent, borderStyle: 'dashed' as const } : null) }}>
+      {pending && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <View style={{ backgroundColor: tint(c.accent, '26'), borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+            <T variant="label">📬 {t('bookings.inbox.pending')}</T>
+          </View>
+          <View style={{ flex: 1 }} />
+          <Btn small title={`✓ ${t('bookings.inbox.confirm')}`} onPress={onConfirm} />
+        </View>
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: tint(legColor(d.legs, b.leg_id) ?? '#888888', '26'), alignItems: 'center', justifyContent: 'center' }}>
           <T style={{ fontSize: 20, lineHeight: 26 }}>{KIND_ICON[b.kind]}</T>
@@ -251,6 +270,38 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
         <Btn title={t('common.save')} onPress={save} />
         <Btn kind="ghost" title={t('common.cancel')} onPress={onCancel} />
       </View>
+    </Card>
+  );
+}
+
+/** The trip's own email address: forward a confirmation there and the booking shows up here. */
+function Inbox({ d }: { d: TripData }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const [copied, setCopied] = useState(false);
+  const [now] = useState(() => Date.now());
+  if (!d.trip.inbox_code) return null;
+  const address = `${d.trip.inbox_code}@${INBOX_DOMAIN}`;
+  const copy = async () => {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) await navigator.clipboard.writeText(address);
+    else await Share.share({ message: address });
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  };
+  // Only the latest email, and only for two days, so old news doesn't linger.
+  const last = d.inbox[0];
+  const fresh = last && now - new Date(last.created_at).getTime() < 2 * 86400000 ? last : null;
+  const subj = fresh?.subject || t('bookings.inbox.noSubject');
+  const note = fresh && (fresh.status === 'added' ? t('bookings.inbox.added', { count: fresh.added, s: subj }) : t(`bookings.inbox.${fresh.status}`, { s: subj }));
+  return (
+    <Card style={{ gap: 8 }}>
+      <T variant="bold">📬 {t('bookings.inbox.title')}</T>
+      <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel={t('bookings.inbox.copy')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.soft, borderRadius: 10, paddingHorizontal: 12, minHeight: 44 }}>
+        <T variant="small" style={{ flex: 1, fontFamily: fonts.bodyBold, paddingVertical: 8 }}>{address}</T>
+        <T variant="label" style={{ color: c.hero }}>{copied ? t('bookings.inbox.copied') : t('bookings.inbox.copy')}</T>
+      </Pressable>
+      <T variant="small" style={{ color: c.mute }}>{t('bookings.inbox.sub')}</T>
+      {!!note && <T variant="small" style={{ color: fresh!.status === 'added' ? c.ink : c.danger }}>{note}</T>}
     </Card>
   );
 }

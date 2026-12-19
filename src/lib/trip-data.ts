@@ -3,12 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { nightsBetween } from './dates';
 import type { Expense, Settlement, Share } from './money';
 import { supabase } from './supabase';
-import type { Booking, BookingInput, GeoResult, Idea, PlaceInfo, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
+import type { Booking, BookingInput, GeoResult, Idea, InboundEmail, PlaceInfo, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
 
 export type TripData = {
   trip: Trip; legs: Leg[]; places: Place[]; segments: Segment[];
   members: Member[]; ideas: Idea[]; votes: Vote[]; bookings: Booking[]; me: string;
   expenses: Expense[]; shares: Share[]; settlements: Settlement[];
+  /** The last few emails forwarded to the trip's inbox address. */
+  inbox: InboundEmail[];
 };
 
 /** The real-place details worth saving with a place or idea. */
@@ -22,7 +24,7 @@ export function useTrip(id: string) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [t, l, p, s, m, i, v, b, u, ex, sh, st] = await Promise.all([
+    const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib] = await Promise.all([
       supabase.from('trips').select('*').eq('id', id).single(),
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
@@ -35,6 +37,7 @@ export function useTrip(id: string) {
       supabase.from('expenses').select('*').eq('trip_id', id).order('spent_on', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }),
       supabase.from('expense_shares').select('*').eq('trip_id', id),
       supabase.from('settlements').select('*').eq('trip_id', id).order('created_at', { ascending: false }),
+      supabase.from('inbound_emails').select('*').eq('trip_id', id).order('created_at', { ascending: false }).limit(5),
     ]);
     const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error || b.error || ex.error || sh.error || st.error;
     if (err) { setError(err.message); return; }
@@ -46,6 +49,7 @@ export function useTrip(id: string) {
       expenses: (ex.data ?? []).map((e: any) => ({ ...e, amount: Number(e.amount), rate: Number(e.rate) })),
       shares: (sh.data ?? []).map((x: any) => ({ ...x, amount: Number(x.amount) })),
       settlements: (st.data ?? []).map((x: any) => ({ ...x, amount: Number(x.amount) })),
+      inbox: (ib.data ?? []) as InboundEmail[],
     });
   }, [id]);
 
@@ -56,7 +60,7 @@ export function useTrip(id: string) {
   useEffect(() => {
     const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
     const ch = supabase.channel(`trip:${id}`);
-    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements']) {
+    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
     }
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${id}` }, bump);
@@ -202,9 +206,13 @@ export function useTrip(id: string) {
       const row = { ...b, title: b.title.trim() };
       return bookingId
         ? run((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === bookingId ? { ...x, ...row } : x)) }),
-          () => supabase.from('bookings').update({ ...row, updated_at: new Date().toISOString() }).eq('id', bookingId))
+          () => supabase.from('bookings').update({ ...row, status: 'confirmed', updated_at: new Date().toISOString() }).eq('id', bookingId))
         : run(null, () => supabase.from('bookings').insert({ ...row, trip_id: id }));
     },
+    /** An imported booking looks right: it stops asking to be checked. */
+    confirmBooking: (bookingId: string) =>
+      run((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === bookingId ? { ...x, status: 'confirmed' as const } : x)) }),
+        () => supabase.from('bookings').update({ status: 'confirmed', updated_at: new Date().toISOString() }).eq('id', bookingId)),
     removeBooking: (bookingId: string) =>
       run((d) => ({ ...d, bookings: d.bookings.filter((x) => x.id !== bookingId) }), () => supabase.from('bookings').delete().eq('id', bookingId)),
     setJoinMode: (join_mode: 'open' | 'approve' | 'off') =>

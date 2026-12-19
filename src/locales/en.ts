@@ -44,6 +44,7 @@ const en = {
     fairIn: 'Got one in', fairWait: 'Waiting', fairNone: 'No must-dos yet', say: '{{n}} of their ideas in the plan', remove: 'Remove idea', stopFor: 'Stop for this idea',
   },
   bookings: {
+    inbox: { title: 'Forward confirmations here', sub: 'Forward flight, hotel, Airbnb or tour emails from the address you use for Sendera. They show up here for you to check.', copy: 'Copy address', copied: 'Copied', toCheck_one: '{{count}} booking from email to check', toCheck_other: '{{count}} bookings from email to check', pending: 'From email, check it', confirm: 'Looks right', added_one: 'Added {{count}} booking from "{{s}}"', added_other: 'Added {{count}} bookings from "{{s}}"', nothing: 'No booking found in "{{s}}"', failed: 'Could not read "{{s}}". Try forwarding it again, or add it by hand.', limit: 'Too many emails today. "{{s}}" was skipped.', noSubject: 'an email' },
     help: "Flights, places to stay, trains, tickets. Add who each one is for, so everyone knows who's where.",
     add: 'Add a booking', edit: 'Edit booking', empty: 'No bookings yet. Add your first flight or stay.',
     kinds: { flight: 'Flight', stay: 'Stay', transport: 'Train, bus or car', activity: 'Tickets or tour', other: 'Other' },

@@ -11,3 +11,6 @@ export const WEB_URL = 'https://nandyanamontaque-ui.github.io/trip-planner';
 
 // Where people reach us for help or bug reports.
 export const SUPPORT_EMAIL = 'getsendera@gmail.com';
+
+// Each trip's booking inbox is <trip inbox_code>@INBOX_DOMAIN (Cloudflare Email Routing -> email-in function).
+export const INBOX_DOMAIN = 'trips.getsendera.com';

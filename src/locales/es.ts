@@ -47,6 +47,7 @@ const es: Dict = {
     fairIn: 'Ya tiene uno', fairWait: 'Esperando', fairNone: 'Sin imprescindibles', say: '{{n}} de sus ideas en el plan', remove: 'Quitar idea', stopFor: 'Parada para esta idea',
   },
   bookings: {
+    inbox: { title: 'Reenvía tus confirmaciones aquí', sub: 'Reenvía correos de vuelos, hoteles, Airbnb o tours desde el correo que usas en Sendera. Aparecen aquí para que los revises.', copy: 'Copiar dirección', copied: 'Copiada', toCheck_one: '{{count}} reserva del correo por revisar', toCheck_other: '{{count}} reservas del correo por revisar', pending: 'Del correo, revísala', confirm: 'Está bien', added_one: 'Se añadió {{count}} reserva de "{{s}}"', added_other: 'Se añadieron {{count}} reservas de "{{s}}"', nothing: 'No encontramos una reserva en "{{s}}"', failed: 'No pudimos leer "{{s}}". Reenvíalo otra vez o añádela a mano.', limit: 'Demasiados correos hoy. Se saltó "{{s}}".', noSubject: 'un correo' },
     help: 'Vuelos, hospedaje, trenes, entradas. Indica para quién es cada uno, así todos saben quién está dónde.',
     add: 'Agregar reserva', edit: 'Editar reserva', empty: 'Aún no hay reservas. Agrega tu primer vuelo o alojamiento.',
     kinds: { flight: 'Vuelo', stay: 'Alojamiento', transport: 'Tren, bus o auto', activity: 'Entradas o tour', other: 'Otro' },

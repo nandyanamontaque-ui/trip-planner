@@ -1,7 +1,7 @@
 export type Mode = 'flight' | 'bus' | 'car' | 'train' | 'ferry';
 export const MODES: Mode[] = ['flight', 'bus', 'car', 'train', 'ferry'];
 
-export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; created_by: string; created_at: string };
+export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; inbox_code?: string; created_by: string; created_at: string };
 export type Leg = {
   id: string; trip_id: string; position: number; name: string; country: string | null; country_code?: string | null;
   lat: number | null; lon: number | null; nights: number;
@@ -37,6 +37,7 @@ export type Booking = {
   start_date: string | null; start_time: string | null; end_date: string | null; end_time: string | null;
   from_place: string | null; to_place: string | null; address: string | null;
   confirmation: string | null; link: string | null; notes: string | null;
-  travelers: string[]; source: 'manual' | 'email'; created_by: string; created_at: string;
+  travelers: string[]; source: 'manual' | 'email'; status?: 'confirmed' | 'pending'; created_by: string; created_at: string;
 };
-export type BookingInput = Omit<Booking, 'id' | 'trip_id' | 'source' | 'created_by' | 'created_at'>;
+export type InboundEmail = { id: string; trip_id: string; sender: string | null; subject: string | null; status: 'added' | 'nothing' | 'failed' | 'limit'; added: number; created_at: string };
+export type BookingInput = Omit<Booking, 'id' | 'trip_id' | 'source' | 'status' | 'created_by' | 'created_at'>;
