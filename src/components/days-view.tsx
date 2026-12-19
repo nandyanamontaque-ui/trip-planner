@@ -151,7 +151,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
                 {Array.from({ length: leg.nights }, (_, di) => (
                   <Pressable key={di} onPress={() => api.setPlaceDay(p.id, di)} accessibilityRole="button" accessibilityLabel={`${t('days.pickDay')}: ${t('days.day', { n: r[li].firstDay + di + 1 })}`}
                     style={({ pressed }) => ({ borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? c.accent : c.card, borderRadius: 20, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' })}>
-                    <T variant="label">{t('days.day', { n: r[li].firstDay + di + 1 })} · {fmtDate(addDays(start, r[li].firstDay + di), i18n.language)}</T>
+                    <T variant="label">{t('days.day', { n: r[li].firstDay + di + 1 })}{d.trip.dates_set === false ? '' : ` · ${fmtDate(addDays(start, r[li].firstDay + di), i18n.language)}`}</T>
                   </Pressable>
                 ))}
               </View>

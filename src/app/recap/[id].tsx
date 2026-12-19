@@ -105,7 +105,7 @@ function Recap({ id }: { id: string }) {
       <Mark size={56} />
       <View style={{ height: 28 }} />
       {big(d.trip.name, c.heroInk, 46)}
-      {line(`${fmtDate(s.start, i18n.language, { month: 'long', day: 'numeric', year: 'numeric' })} · ${t('trips.nights', { count: s.nights })}`, c.heroMute)}
+      {line(d.trip.dates_set === false ? t('trips.nights', { count: s.nights }) : `${fmtDate(s.start, i18n.language, { month: 'long', day: 'numeric', year: 'numeric' })} · ${t('trips.nights', { count: s.nights })}`, c.heroMute)}
       <View style={{ height: 24 }} />
       {line(s.over ? t('recap.coverOver') : t('recap.coverPreview'), c.heroInk)}
     </>,
@@ -148,7 +148,7 @@ function Recap({ id }: { id: string }) {
         {d.ideas.length > 0 && line(t('recap.ideasMade', { ideas: d.ideas.length, planned: s.planned }), c.sunInk)}
         {s.busiest && <View style={{ marginTop: 22, padding: 16, borderRadius: 18, backgroundColor: '#ffffff40' }}>
           <T style={{ fontSize: 14, color: '#4a2a1e' }}>{t('recap.busiest')}</T>
-          <T style={{ fontFamily: fonts.display, fontSize: 28, color: c.sunInk }}>{t('days.day', { n: s.busiest[0] + 1 })} · {day(s.busiest[0])}</T>
+          <T style={{ fontFamily: fonts.display, fontSize: 28, color: c.sunInk }}>{t('days.day', { n: s.busiest[0] + 1 })}{d.trip.dates_set === false ? '' : ` · ${day(s.busiest[0])}`}</T>
           <T style={{ fontSize: 16, color: c.sunInk }}>{t('recap.busiestN', { count: s.busiest[1] })}</T>
         </View>}
       </>,

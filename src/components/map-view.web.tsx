@@ -245,7 +245,7 @@ export function MapView({ d, api }: { d: TripData; api: Api }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 2 }}>
         {chip(day == null, t('map.wholeTrip'), () => setDay(null), 'all')}
-        {Array.from({ length: total > 0 ? total + 1 : 0 }, (_, k) => chip(day === k, `${k === total ? '🧳 ' : ''}${t('days.day', { n: k + 1 })} · ${fmtDate(addDays(start, k), i18n.language)}`, () => setDay(k), String(k)))}
+        {Array.from({ length: total > 0 ? total + 1 : 0 }, (_, k) => chip(day === k, `${k === total ? '🧳 ' : ''}${t('days.day', { n: k + 1 })}${d.trip.dates_set === false ? '' : ` · ${fmtDate(addDays(start, k), i18n.language)}`}`, () => setDay(k), String(k)))}
       </ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Pressable onPress={() => setShowIdeas(!showIdeas)} accessibilityRole="switch" accessibilityState={{ checked: showIdeas }}

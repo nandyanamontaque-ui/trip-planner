@@ -77,7 +77,9 @@ export function RouteView({ d, api }: { d: TripData; api: Api }) {
             ? { transform: [{ translateY: drag.dy }], zIndex: 10, opacity: 0.95, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }
             : { transform: [{ translateY: shiftFor(i) }] }}>
           <LegCard leg={l} i={i} n={d.legs.length} d={d} api={api} handle={responders[i]?.panHandlers} dragging={drag?.from === i}
-            dates={`${fmtDate(ranges[i].start, i18n.language, long)} – ${fmtDate(ranges[i].end, i18n.language, long)}`} />
+            dates={d.trip.dates_set === false
+              ? t('route.dayRange', { a: ranges[i].firstDay + 1, b: ranges[i].firstDay + l.nights + 1 })
+              : `${fmtDate(ranges[i].start, i18n.language, long)} – ${fmtDate(ranges[i].end, i18n.language, long)}`} />
           {i < d.legs.length - 1 && <TravelRow a={l} b={d.legs[i + 1]} d={d} api={api} />}
         </View>
       ))}

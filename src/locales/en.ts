@@ -103,7 +103,7 @@ const en = {
     staysPlanned: 'Stay planned, not booked yet: {{list}}', staysOk: 'Every stop has a place to stay.', staysMissing: 'No stay yet: {{list}}', needTitle: 'Give it a name first.',
     nights_one: '{{count}} night', nights_other: '{{count}} nights', checkIn: 'Check in: {{t}}', checkOut: 'Check out: {{t}}',
   },
-  route: { google: 'Google', realRoad: 'Google says {{time}} by road, {{km}} km.', realTransit: 'Google says {{time}} by transit.', busNote: 'Buses usually take a bit longer, so we added some time.', noRoute: 'Google found no road route, so this is a rough guess.', 
+  route: { dayRange: 'Day {{a}} to day {{b}}', google: 'Google', realRoad: 'Google says {{time}} by road, {{km}} km.', realTransit: 'Google says {{time}} by transit.', busNote: 'Buses usually take a bit longer, so we added some time.', noRoute: 'Google found no road route, so this is a rough guess.', 
     help: 'Stops go in the order you visit them. Dates follow the order, and travel times are rough guesses you can change.',
     addStop: 'Add a stop', addStopPh: 'Search a city or place, like Oaxaca',
     nights: 'Nights', drag: 'Drag to reorder', moveUp: 'Move up', moveDown: 'Move down', remove: 'Remove stop', removeSure: 'Tap again to remove',
