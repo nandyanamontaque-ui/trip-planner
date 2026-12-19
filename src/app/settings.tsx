@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, View } from 'react-native';
 
-import { PremiumCard } from '@/components/premium';
+import { PremiumCard, PremiumLink } from '@/components/premium';
 import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { getAllowance, type Allowance } from '@/lib/brainstorm';
@@ -110,6 +110,7 @@ export default function Settings() {
               </T>
             )}
             <PremiumCard isPremium={allow?.plan === 'premium'} />
+            <PremiumLink />
           </View>
 
           {section(t('money.handlesTitle'), <>

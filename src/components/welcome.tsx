@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Animated, Easing, Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -29,6 +30,8 @@ export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
             <Text style={{ color: c.heroInk, fontFamily: fonts.wordmark, fontSize: 26, lineHeight: 32 }}>{APP_NAME}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {wide && <Btn kind="quiet" small title={t('pages.features')} color={c.heroInk} onPress={() => router.push('/features')} />}
+            {wide && <Btn kind="quiet" small title={t('pages.pricing')} color={c.heroInk} onPress={() => router.push('/pricing')} />}
             <Btn kind="quiet" small title={t('welcome.signIn')} color={c.heroInk} onPress={onSignIn} />
             <LangSwitch />
           </View>
@@ -64,7 +67,11 @@ export function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: 
         <View style={{ backgroundColor: c.hero, borderRadius: 20, padding: wide ? 32 : 22, gap: 12, alignItems: 'flex-start', marginTop: 8 }}>
           <Text style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: 28, lineHeight: 34 }}>{t('welcome.endT')}</Text>
           <T style={{ color: c.heroMute }}>{t('welcome.endB')}</T>
-          <Btn title={t('welcome.start')} onPress={onStart} style={{ marginTop: 4 }} />
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+            <Btn title={t('welcome.start')} onPress={onStart} />
+            <Btn kind="ghost" title={t('pages.seeFeatures')} color={c.heroInk} onPress={() => router.push('/features')} style={{ borderColor: 'rgba(250,246,238,0.35)' }} />
+            <Btn kind="ghost" title={t('pages.seePricing')} color={c.heroInk} onPress={() => router.push('/pricing')} style={{ borderColor: 'rgba(250,246,238,0.35)' }} />
+          </View>
         </View>
       </View>
       <LegalLinks />

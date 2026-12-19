@@ -1,0 +1,159 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+
+import { fonts } from '@/constants/theme';
+import { APP_NAME } from '@/lib/config';
+import { useColors } from '@/lib/theme';
+
+import { LangSwitch } from './lang-switch';
+import { LegalLinks } from './legal-page';
+import { PRICES } from './premium';
+import { Btn, Hero, Mark, Screen, T } from './ui';
+
+const goHome = () => router.replace('/');
+
+/** Header and footer shared by the public Features and Pricing pages. */
+function Shell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <Screen header={
+      <Hero>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Pressable onPress={goHome} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Mark size={32} />
+            <Text style={{ color: c.heroInk, fontFamily: fonts.wordmark, fontSize: 24, lineHeight: 30 }}>{APP_NAME}</Text>
+          </Pressable>
+          <LangSwitch />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 18, marginTop: 18 }}>
+          <NavLink to="/features" label={t('pages.features')} />
+          <NavLink to="/pricing" label={t('pages.pricing')} />
+        </View>
+        <View style={{ marginTop: 26, marginBottom: 28, gap: 10, maxWidth: 640 }}>
+          <Text accessibilityRole="header" style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: 40, lineHeight: 46 }}>{title}</Text>
+          <T style={{ color: c.heroMute, fontSize: 17, lineHeight: 26 }}>{sub}</T>
+        </View>
+      </Hero>
+    }>
+      <View style={{ gap: 22, marginTop: 8 }}>{children}</View>
+      <View style={{ backgroundColor: c.hero, borderRadius: 20, padding: 22, gap: 12, alignItems: 'flex-start', marginTop: 28 }}>
+        <Text style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: 26, lineHeight: 32 }}>{t('welcome.endT')}</Text>
+        <T style={{ color: c.heroMute }}>{t('welcome.endB')}</T>
+        <Btn title={t('welcome.start')} onPress={goHome} style={{ marginTop: 4 }} />
+      </View>
+      <LegalLinks />
+    </Screen>
+  );
+}
+
+function NavLink({ to, label }: { to: '/features' | '/pricing'; label: string }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={() => router.push(to)} accessibilityRole="link">
+      <T variant="label" style={{ color: c.heroInk, textDecorationLine: 'underline' }}>{label}</T>
+    </Pressable>
+  );
+}
+
+/** Every feature, grouped. Add new ones here as they ship. */
+const GROUPS: { key: string; icon: string; items: { key: string; premium?: boolean }[] }[] = [
+  { key: 'plan', icon: '🗺️', items: [{ key: 'route' }, { key: 'days' }, { key: 'places' }, { key: 'map' }, { key: 'order' }] },
+  { key: 'together', icon: '👯', items: [{ key: 'invite' }, { key: 'ideas' }, { key: 'fair' }, { key: 'wishlist' }, { key: 'live' }] },
+  { key: 'money', icon: '💸', items: [{ key: 'split' }, { key: 'currency' }, { key: 'settle' }, { key: 'cash' }, { key: 'converter' }] },
+  { key: 'bookings', icon: '📬', items: [{ key: 'bookings' }, { key: 'email' }] },
+  { key: 'ai', icon: '✨', items: [{ key: 'brainstorm' }, { key: 'ask' }, { key: 'budget', premium: true }, { key: 'find', premium: true }] },
+  { key: 'after', icon: '🎞️', items: [{ key: 'recap' }] },
+];
+
+export function FeaturesPage() {
+  const { t } = useTranslation();
+  const c = useColors();
+  const wide = useWindowDimensions().width >= 760;
+  return (
+    <Shell title={t('pages.featuresTitle')} sub={t('pages.featuresSub')}>
+      {GROUPS.map((g) => (
+        <View key={g.key} style={{ gap: 12 }}>
+          <T variant="h2">{g.icon} {t(`pages.g.${g.key}`)}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {g.items.map((it) => (
+              <View key={it.key} style={{ flexBasis: wide ? '31%' : '100%', flexGrow: 1, backgroundColor: c.card, borderRadius: 16, borderWidth: 1, borderColor: c.line, padding: 16, gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <T variant="bold" style={{ flex: 1 }}>{t(`pages.f.${it.key}`)}</T>
+                  {it.premium && <Pill text={t('pages.premiumTag')} />}
+                </View>
+                <T variant="small" style={{ color: c.mute, lineHeight: 20 }}>{t(`pages.f.${it.key}Sub`)}</T>
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+      <Btn kind="ghost" title={t('pages.seePricing')} onPress={() => router.push('/pricing')} style={{ alignSelf: 'flex-start' }} />
+    </Shell>
+  );
+}
+
+function Pill({ text }: { text: string }) {
+  const c = useColors();
+  return (
+    <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 }}>
+      <T variant="label" style={{ color: c.accentInk, fontSize: 12 }}>{text}</T>
+    </View>
+  );
+}
+
+// Premium Plus prices are Claude's proposal (2026-12-19), not final until Dyana confirms.
+const PLUS = { month: '$9.99', year: '$69.99' };
+
+export function PricingPage() {
+  const { t } = useTranslation();
+  const c = useColors();
+  const wide = useWindowDimensions().width >= 860;
+  const plans = [
+    { key: 'free', price: '$0', per: t('pages.forever'), alt: '', perks: ['free1', 'free2', 'free3', 'free4', 'free5'], hot: false },
+    { key: 'premium', price: PRICES.month, per: t('premium.perMonth'), alt: t('pages.premiumAlt', { year: PRICES.year, pass: PRICES.pass }), perks: ['prem1', 'prem2', 'prem3', 'prem4', 'prem5'], hot: true },
+    { key: 'plus', price: PLUS.month, per: t('premium.perMonth'), alt: t('pages.plusAlt', { year: PLUS.year }), perks: ['plus1', 'plus2', 'plus3', 'plus4'], hot: false },
+  ];
+  return (
+    <Shell title={t('pages.pricingTitle')} sub={t('pages.pricingSub')}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14, alignItems: 'stretch' }}>
+        {plans.map((p) => {
+          const dark = p.hot;
+          const ink = dark ? c.heroInk : c.ink, mute = dark ? c.heroMute : c.mute;
+          return (
+            <View key={p.key} style={{ flex: 1, backgroundColor: dark ? c.hero : c.card, borderRadius: 22, borderWidth: dark ? 0 : 1, borderColor: c.line, padding: 22, gap: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <T variant="h3" style={{ color: ink }}>{t(`pages.plan.${p.key}`)}</T>
+                {p.hot && <Pill text={t('pages.popular')} />}
+              </View>
+              <View style={{ gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+                  <Text style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 44, color: ink }}>{p.price}</Text>
+                  <T variant="small" style={{ color: mute, marginBottom: 6 }}>{p.per}</T>
+                </View>
+                {!!p.alt && <T variant="small" style={{ color: mute }}>{p.alt}</T>}
+              </View>
+              <T variant="small" style={{ color: mute }}>{t(`pages.plan.${p.key}Sub`)}</T>
+              <View style={{ gap: 10 }}>
+                {p.perks.map((k) => (
+                  <View key={k} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+                    <T variant="bold" style={{ color: dark ? c.accent : c.hero }}>✓</T>
+                    <T style={{ flex: 1, color: ink }}>{t(`pages.perk.${k}`)}</T>
+                  </View>
+                ))}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+      <T variant="small" style={{ color: c.mute }}>{t('pages.soon')}</T>
+      <View style={{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.line, padding: 18, gap: 6 }}>
+        <T variant="bold">{t('pages.passT')}</T>
+        <T variant="small" style={{ color: c.mute }}>{t('pages.passB', { pass: PRICES.pass })}</T>
+      </View>
+      <Btn kind="ghost" title={t('pages.seeFeatures')} onPress={() => router.push('/features')} style={{ alignSelf: 'flex-start' }} />
+    </Shell>
+  );
+}

@@ -73,7 +73,7 @@ export function PremiumLink() {
   const { t } = useTranslation();
   const c = useColors();
   return (
-    <Pressable onPress={() => router.push('/settings')} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
+    <Pressable onPress={() => router.push('/pricing')} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
       <T variant="label" style={{ color: c.hero, textDecorationLine: 'underline' }}>{t('premium.see')}</T>
     </Pressable>
   );
