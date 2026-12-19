@@ -9,6 +9,7 @@ import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Btn, Card, Field, T } from './ui';
 import { TabGlyph } from './tab-icons';
+import { CoverAi } from './cover-ai';
 
 type Api = ReturnType<typeof useTrip>;
 type Hit = { thumb: string; full: string; page: string };
@@ -103,6 +104,7 @@ export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClos
         <Btn small kind="ghost" title={t('cover.upload')} onPress={upload} disabled={busy} />
         {(d.trip.cover_url) && <Btn small kind="quiet" title={t('cover.auto')} onPress={() => { api.setCover(null, null); onClose(); }} />}
       </View>
+      <CoverAi tripId={d.trip.id} place={main?.name ?? ''} onUse={(url) => { api.setCover(url, null); onClose(); }} />
       {msg && <T variant="small" style={{ color: c.danger }}>{msg}</T>}
       {busy && <T variant="small" style={{ color: c.mute }}>{t('common.loading')}</T>}
       {hits && hits.length === 0 && <T variant="small" style={{ color: c.mute }}>{t('cover.none')}</T>}
