@@ -43,7 +43,7 @@ export function useTrip(id: string) {
   useEffect(() => {
     const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
     const ch = supabase.channel(`trip:${id}`);
-    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings']) {
+    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
     }
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${id}` }, bump);
@@ -171,6 +171,23 @@ export function useTrip(id: string) {
     },
     removeBooking: (bookingId: string) =>
       run((d) => ({ ...d, bookings: d.bookings.filter((x) => x.id !== bookingId) }), () => supabase.from('bookings').delete().eq('id', bookingId)),
+    setJoinMode: (join_mode: 'open' | 'approve' | 'off') =>
+      run((d) => ({ ...d, trip: { ...d.trip, join_mode } }), () => supabase.from('trips').update({ join_mode }).eq('id', id)),
+    /** A new invite link: the old one stops working. */
+    resetInvite: () => {
+      const rand = globalThis.crypto?.randomUUID?.() ?? Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+      const invite_code = rand.replace(/-/g, '').slice(0, 10);
+      return run((d) => ({ ...d, trip: { ...d.trip, invite_code } }), () => supabase.from('trips').update({ invite_code }).eq('id', id));
+    },
+    removeMember: (userId: string) =>
+      run((d) => ({ ...d, members: d.members.filter((m) => m.user_id !== userId) }),
+        () => supabase.from('trip_members').delete().eq('trip_id', id).eq('user_id', userId)),
+    joinRequests: async (): Promise<{ user_id: string; display_name: string | null }[]> => {
+      const { data: r } = await supabase.rpc('trip_join_requests', { p_trip: id });
+      return (r as any[]) ?? [];
+    },
+    approveJoin: (userId: string) => run(null, () => supabase.rpc('approve_join', { p_trip: id, p_user: userId })),
+    declineJoin: (userId: string) => run(null, () => supabase.from('join_requests').delete().eq('trip_id', id).eq('user_id', userId)),
     leaveTrip: () => supabase.from('trip_members').delete().eq('trip_id', id).eq('user_id', data?.me ?? ''),
   };
 

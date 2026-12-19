@@ -14,13 +14,14 @@ export default function Join() {
   const { session, ready } = useAuth();
   const { t } = useTranslation();
   const c = useColors();
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState<null | 'bad' | 'pending' | 'closed'>(null);
 
   useEffect(() => {
     if (!session || !code) return;
-    supabase.rpc('join_trip', { p_code: code }).then(({ data, error }) => {
-      if (error || !data) setBad(true);
-      else router.replace(`/trip/${data}`);
+    supabase.rpc('request_join', { p_code: code }).then(({ data, error }) => {
+      const r = data as { status: string; trip?: string } | null;
+      if (!error && r?.status === 'joined' && r.trip) router.replace(`/trip/${r.trip}`);
+      else setBad(r?.status === 'pending' ? 'pending' : r?.status === 'closed' ? 'closed' : 'bad');
     });
   }, [session, code]);
 
@@ -29,7 +30,7 @@ export default function Join() {
   return (
     <Screen>
       <View style={{ marginTop: 60, gap: 16 }}>
-        <T variant="h2">{bad ? t('join.bad') : t('join.title')}</T>
+        <T variant="h2">{bad ? t(`join.${bad}`) : t('join.title')}</T>
         {bad && <Btn title={t('trips.title')} onPress={() => router.replace('/')} />}
         {!bad && <T style={{ color: c.mute }}>…</T>}
       </View>

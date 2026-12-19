@@ -27,8 +27,14 @@ const es: Dict = {
   people: {
     invite: 'Invitar amigos', inviteHelp: 'Envía este enlace. Quien lo abra e inicie sesión se une al viaje.',
     copy: 'Copiar enlace', copied: 'Copiado', share: 'Compartir', shareMsg: 'Únete a mi viaje "{{trip}}" en {{app}} para planearlo juntos:', you: 'tú', owner: 'organiza', leave: 'Salir de este viaje', leaveSure: 'Toca de nuevo para salir',
+    inviteHelpApprove: 'Envía este enlace. Quien lo abra pide unirse, y tú lo apruebas aquí.',
+    linkOff: 'El enlace de invitación está apagado. Nadie nuevo puede unirse hasta que lo vuelvas a activar.',
+    whoCanJoin: 'Quién puede unirse con el enlace', mode: { open: 'Cualquiera con el enlace', approve: 'Pedirme primero', off: 'Enlace apagado' },
+    reset: 'Nuevo enlace', resetSure: 'Toca de nuevo: el enlace viejo deja de funcionar',
+    requestsTitle: 'Quieren unirse', requestsBadge_one: '{{count}} quiere unirse', requestsBadge_other: '{{count}} quieren unirse',
+    approve: 'Aprobar', decline: 'Rechazar', onTrip: 'En este viaje', remove: 'Quitar', removeSure: 'Toca de nuevo para quitar',
   },
-  join: { title: 'Uniéndote al viaje…', bad: 'Ese enlace de invitación no funciona. Pide uno nuevo.', signInFirst: 'Inicia sesión o crea una cuenta para unirte al viaje.' },
+  join: { title: 'Uniéndote al viaje…', bad: 'Ese enlace de invitación no funciona. Pide uno nuevo.', pending: 'Le pedimos al organizador que te deje entrar. El viaje aparecerá en tu lista cuando te apruebe.', closed: 'Este viaje no está aceptando gente nueva ahora. Pídele al organizador que active el enlace.', signInFirst: 'Inicia sesión o crea una cuenta para unirte al viaje.' },
   ideas: {
     helpSolo: 'Tu lista de deseos para este viaje. Guarda todo lo que quieras hacer y agrega lo mejor al plan.',
     helpDuo: 'Los dos agregan ideas y votan. Cuando ambos votan por algo, aparece como coincidencia.', both: 'Los dos lo quieren',

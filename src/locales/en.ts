@@ -24,8 +24,14 @@ const en = {
   people: {
     invite: 'Invite friends', inviteHelp: 'Send this link. Anyone who opens it and signs in joins this trip.',
     copy: 'Copy link', copied: 'Copied', share: 'Share', shareMsg: 'Join my trip "{{trip}}" on {{app}} so we can plan it together:', you: 'you', owner: 'planner', leave: 'Leave this trip', leaveSure: 'Tap again to leave',
+    inviteHelpApprove: 'Send this link. People who open it ask to join, and you approve them here.',
+    linkOff: 'The invite link is off. Nobody new can join until you turn it back on.',
+    whoCanJoin: 'Who can join with the link', mode: { open: 'Anyone with the link', approve: 'Ask me first', off: 'Link off' },
+    reset: 'Reset link', resetSure: 'Tap again: the old link stops working',
+    requestsTitle: 'Asking to join', requestsBadge_one: '{{count}} wants to join', requestsBadge_other: '{{count}} want to join',
+    approve: 'Approve', decline: 'Decline', onTrip: 'On this trip', remove: 'Remove', removeSure: 'Tap again to remove',
   },
-  join: { title: 'Joining the trip…', bad: "That invite link doesn't work. Ask for a new one.", signInFirst: 'Sign in or create an account to join the trip.' },
+  join: { title: 'Joining the trip…', bad: "That invite link doesn't work. Ask for a new one.", pending: "We asked the planner to let you in. The trip shows up in your list once they approve.", closed: "This trip isn't taking new people right now. Ask the planner to turn the link back on.", signInFirst: 'Sign in or create an account to join the trip.' },
   ideas: {
     helpSolo: 'Your wishlist for this trip. Save everything you want to do, then add the best ones to the plan.',
     helpDuo: 'You both pin ideas and vote. When you both vote for something, it shows as a match.', both: 'You both want this',
