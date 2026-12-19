@@ -21,8 +21,9 @@ export const tint = (hex: string, alpha = '1f') => `${hex}${alpha}`;
 
 // Calm brand colors for the trip ticket stubs on the home page, one per trip.
 const STUB_COLORS = ['#2f5d4a', '#16324a', '#1f8a8a', '#8e4585'];
-export function tripColor(id: string): string {
+export function tripColor(id: string, avoid?: string): string {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return STUB_COLORS[h % STUB_COLORS.length];
+  const pick = STUB_COLORS[h % STUB_COLORS.length];
+  return pick === avoid ? STUB_COLORS[(h + 1) % STUB_COLORS.length] : pick;
 }

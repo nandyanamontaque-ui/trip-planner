@@ -6,7 +6,7 @@ import { partyMode } from '@/lib/party';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 import { AuthScreen } from '@/components/auth-screen';
 import { Avatar } from '@/components/avatar';
@@ -24,7 +24,7 @@ import { useWebTitle } from '@/lib/web-title';
 import { myPeople } from '@/lib/friends';
 import { TabGlyph } from '@/components/tab-icons';
 
-type Row = { id: string; name: string; start_date: string; end_date: string | null; dates_set?: boolean; rough_month?: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
+type Row = { id: string; name: string; start_date: string; end_date: string | null; dates_set?: boolean; rough_month?: string | null; cover_url?: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
 
 export default function Home() {
   useWebTitle(null);
@@ -48,7 +48,7 @@ function Trips() {
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('trips').select('id,name,start_date,end_date,dates_set,rough_month,legs(id,name,nights,position,country,country_code)').order('start_date');
+    const { data, error } = await supabase.from('trips').select('id,name,start_date,end_date,dates_set,rough_month,cover_url,legs(id,name,nights,position,country,country_code)').order('start_date');
     if (error) setErr(error.message); else setRows(data as Row[]);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -122,18 +122,29 @@ function Trips() {
             const endOf = (r: Row) => r.end_date ?? toDay(addDays(parseDay(r.start_date), r.legs.reduce((s, l) => s + l.nights, 0)));
             const upcoming = rows.filter((r) => endOf(r) >= now);
             const past = rows.filter((r) => endOf(r) < now).reverse();
+            // Stub colors: each trip keeps its own, but two neighbors never share one.
+            const bandOf = new Map<string, string>();
+            [...upcoming, ...past].forEach((r, i, all) => {
+              const prev = i > 0 ? bandOf.get(all[i - 1].id) : undefined;
+              bandOf.set(r.id, tripColor(r.id, prev));
+            });
             const card = (r: Row, isPast: boolean) => {
               const legs = [...r.legs].sort((a, b) => a.position - b.position);
               const nights = r.end_date ? nightsBetween(r.start_date, r.end_date) : legs.reduce((s, l) => s + l.nights, 0);
               const s = parseDay(r.start_date);
               const away = nightsBetween(now, r.start_date);
-              const band = tripColor(r.id);
+              const band = bandOf.get(r.id) ?? tripColor(r.id);
               return (
                 <Pressable key={r.id} onPress={() => router.push(`/trip/${r.id}`)} accessibilityRole="link">
                   {({ pressed }) => (
                     // A trip looks like a ticket: the stub shows how long until you go.
                     <View style={{ flexDirection: 'row', borderRadius: 18, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.85 : isPast ? 0.8 : 1 }}>
-                      <View style={{ width: 84, backgroundColor: band, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 }}>
+                      <View style={{ width: 84, backgroundColor: band, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, overflow: 'hidden' }}>
+                        {r.cover_url ? <>
+                          {/* The trip's cover photo, darkened so the countdown stays readable. */}
+                          <Image source={{ uri: r.cover_url }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} accessibilityIgnoresInvertColors />
+                          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(14,28,22,0.5)' }} />
+                        </> : null}
                         {r.dates_set === false
                           ? <>
                             <T style={{ fontSize: 26 }}>🗓️</T>
