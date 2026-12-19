@@ -1,7 +1,7 @@
 export type Mode = 'flight' | 'bus' | 'car' | 'train' | 'ferry';
 export const MODES: Mode[] = ['flight', 'bus', 'car', 'train', 'ferry'];
 
-export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; inbox_code?: string; budget?: number | null; dates_set?: boolean; cover_url?: string | null; cover_credit?: string | null; rough_month?: string | null; created_by: string; created_at: string };
+export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; inbox_code?: string; budget?: number | null; budget_split?: Record<string, number> | null; dates_set?: boolean; cover_url?: string | null; cover_credit?: string | null; rough_month?: string | null; created_by: string; created_at: string };
 export type Leg = {
   id: string; trip_id: string; position: number; name: string; country: string | null; country_code?: string | null;
   lat: number | null; lon: number | null; nights: number;

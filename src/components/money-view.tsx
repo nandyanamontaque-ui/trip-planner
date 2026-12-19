@@ -5,7 +5,7 @@ import { Linking, Platform, Pressable, Share as RNShare, View } from 'react-nati
 import { fonts } from '@/constants/theme';
 import { fmtDate, parseDay, today } from '@/lib/dates';
 import {
-  balances, CATEGORIES, CATEGORY_ICON, CURRENCIES, decimals, fetchRates, fmtMoney, payLink, round, settlePlan, splitEven, splitItems,
+  balances, CATEGORIES, CATEGORY_ICON, CURRENCIES, TYPICAL_SPLIT, decimals, fetchRates, fmtMoney, payLink, round, settlePlan, splitEven, splitItems,
   currencyFor, EXPENSE_STATUSES, type Category, type Expense, type ExpenseStatus, type PayMethod, type ReceiptItem,
 } from '@/lib/money';
 import { guestInUse, personName, tripPeople } from '@/lib/people';
@@ -601,47 +601,93 @@ function Converter({ d }: { d: TripData }) {
   );
 }
 
-/** The trip's money goal: what's paid, booked and planned against it, and what's left. */
+/** The trip's money goal, optionally split by category (flights, stays, food...), against what's paid, booked and planned. */
 function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; paid: number; booked: number; planned: number }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const cur = d.trip.currency ?? 'USD';
+  const split = d.trip.budget_split ?? {};
   const goal = d.trip.budget ? Number(d.trip.budget) : null;
   const [edit, setEdit] = useState(false);
-  const [val, setVal] = useState(goal ? String(goal) : '');
+  const [val, setVal] = useState('');
+  const [parts, setParts] = useState<Record<string, string>>({});
   const money = (n: number) => fmtMoney(n, cur, i18n.language);
-  if (edit || !goal) {
-    if (!edit) {
-      return (
-        <Pressable onPress={() => setEdit(true)} accessibilityRole="button" style={{ padding: 4 }}>
-          <T variant="label">🎯 {t('money.budgetSet')}</T>
-        </Pressable>
-      );
-    }
+  const startEdit = () => {
+    setVal(goal ? String(goal) : '');
+    setParts(Object.fromEntries(Object.entries(split).map(([k, v]) => [k, String(v)])));
+    setEdit(true);
+  };
+
+  if (edit) {
+    const nums = Object.fromEntries(CATEGORIES.map((k) => [k, parseAmount(parts[k] ?? '')]).filter(([, v]) => (v as number) > 0)) as Record<string, number>;
+    const assigned = round(Object.values(nums).reduce((x, y) => x + y, 0), cur);
+    const typed = parseAmount(val);
+    const total = typed > 0 ? typed : assigned;
+    const suggest = () => {
+      if (!(typed > 0)) return;
+      setParts(Object.fromEntries(Object.entries(TYPICAL_SPLIT).map(([k, f]) => [k, String(round(typed * (f as number), cur))])));
+    };
+    const save = () => {
+      const has = Object.keys(nums).length > 0;
+      api.setBudget(total > 0 ? total : null, has ? nums : null);
+      setEdit(false);
+    };
     return (
-      <Card style={{ gap: 8 }}>
+      <Card style={{ gap: 10 }}>
         <T variant="bold">🎯 {t('money.budgetTitle')}</T>
         <T variant="small" style={{ color: c.mute }}>{t('money.budgetHelp')}</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Field value={val} onChangeText={setVal} placeholder="2000" keyboardType="decimal-pad" accessibilityLabel={t('money.budgetTitle')} style={{ flex: 1, minWidth: 0 }} />
+          <Field value={val} onChangeText={setVal} placeholder={t('money.budgetTotalPh')} keyboardType="decimal-pad" accessibilityLabel={t('money.budgetTitle')} style={{ flex: 1, minWidth: 0 }} />
           <T variant="bold">{cur}</T>
         </View>
+        <View style={{ gap: 4, marginTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <T variant="bold" style={{ flex: 1, minWidth: 160 }}>{t('money.budgetSplit')}</T>
+            {typed > 0 && <Btn small kind="ghost" title={t('money.budgetSuggest')} onPress={suggest} />}
+          </View>
+          <T variant="small" style={{ color: c.mute }}>{t('money.budgetSplitHelp')}</T>
+        </View>
+        {CATEGORIES.map((k) => (
+          <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T style={{ fontSize: 18, width: 26 }}>{CATEGORY_ICON[k]}</T>
+            <T variant="small" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{t(`money.cat.${k}`)}</T>
+            <Field value={parts[k] ?? ''} onChangeText={(v) => setParts((p) => ({ ...p, [k]: v }))} placeholder="0" keyboardType="decimal-pad"
+              accessibilityLabel={t(`money.cat.${k}`)} style={{ width: 110 }} />
+          </View>
+        ))}
+        {assigned > 0 && (
+          <T variant="small" style={{ color: typed > 0 && assigned > typed ? c.danger : c.mute }}>
+            {typed > 0 && assigned > typed ? t('money.budgetOverAssigned', { amount: money(round(assigned - typed, cur)) })
+              : typed > 0 && assigned < typed ? `${t('money.budgetAssigned', { a: money(assigned), b: money(typed) })}. ${t('money.budgetUnassigned', { amount: money(round(typed - assigned, cur)) })}`
+              : t('money.budgetAssigned', { a: money(assigned), b: money(total) })}
+          </T>
+        )}
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <Btn title={t('common.save')} onPress={() => { const n = parseAmount(val); api.setBudget(n > 0 ? n : null); setEdit(false); }} />
+          <Btn title={t('common.save')} onPress={save} />
           <Btn kind="ghost" title={t('common.cancel')} onPress={() => setEdit(false)} />
-          {!!goal && <Btn kind="quiet" title={t('money.budgetRemove')} onPress={() => { api.setBudget(null); setVal(''); setEdit(false); }} />}
+          {!!goal && <Btn kind="quiet" title={t('money.budgetRemove')} onPress={() => { api.setBudget(null, null); setEdit(false); }} />}
         </View>
       </Card>
+    );
+  }
+  if (!goal) {
+    return (
+      <Pressable onPress={startEdit} accessibilityRole="button" style={{ padding: 4 }}>
+        <T variant="label">🎯 {t('money.budgetSet')}</T>
+      </Pressable>
     );
   }
   const used = paid + booked + planned;
   const left = round(goal - used, cur);
   const seg = (v: number, color: string, key: string) => (v > 0 ? <View key={key} style={{ flex: v, backgroundColor: color }} /> : null);
+  const usedBy = (k: string) => round(d.expenses.filter((e) => e.category === k).reduce((s2, e) => s2 + e.amount * e.rate, 0), cur);
+  const rows = CATEGORIES.map((k) => ({ k, plan: Number(split[k] ?? 0), used: usedBy(k) })).filter((r) => r.plan > 0 || r.used > 0);
+  const hasSplit = Object.keys(split).length > 0;
   return (
     <Card style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T variant="bold" style={{ flex: 1 }}>🎯 {t('money.budgetOf', { amount: money(goal) })}</T>
-        <IconBtn glyph="✎" label={t('money.edit')} onPress={() => { setVal(String(goal)); setEdit(true); }} />
+        <IconBtn glyph="✎" label={t('money.edit')} onPress={startEdit} />
       </View>
       <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: c.soft }}>
         {seg(paid, c.hero, 'p')}{seg(booked, '#e0b94a', 'b')}{seg(planned, '#bccbd6', 'pl')}{seg(Math.max(0, left), 'transparent', 'l')}
@@ -654,6 +700,40 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
       <T variant="small" style={{ color: left < 0 ? c.danger : c.sage }}>
         {left >= 0 ? t('money.budgetLeft', { amount: money(left) }) : t('money.budgetOver', { amount: money(-left) })}
       </T>
+      {hasSplit ? (
+        <View style={{ gap: 10, marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line }}>
+          <T variant="label" style={{ color: c.mute }}>{t('money.budgetByCat')}</T>
+          {rows.map((r) => {
+            const over = r.plan > 0 && r.used > r.plan;
+            const pct = r.plan > 0 ? Math.min(1, r.used / r.plan) : 0;
+            return (
+              <View key={r.k} style={{ gap: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <T style={{ fontSize: 16, width: 24 }}>{CATEGORY_ICON[r.k]}</T>
+                  <T variant="bold" style={{ flex: 1, minWidth: 0, fontSize: 14 }} numberOfLines={1}>{t(`money.cat.${r.k}`)}</T>
+                  <T variant="small" style={{ color: over ? c.danger : c.mute }}>
+                    {r.plan > 0 ? t('money.budgetCatUsed', { used: money(r.used), plan: money(r.plan) }) : t('money.budgetNoPlan', { used: money(r.used) })}
+                  </T>
+                </View>
+                {r.plan > 0 && (
+                  <View style={{ marginLeft: 32, gap: 2 }}>
+                    <View style={{ height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: c.soft }}>
+                      <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: over ? c.danger : c.sage }} />
+                    </View>
+                    <T variant="label" style={{ color: over ? c.danger : c.mute, fontSize: 11 }}>
+                      {over ? t('money.budgetCatOver', { amount: money(round(r.used - r.plan, cur)) }) : t('money.budgetCatLeft', { amount: money(round(r.plan - r.used, cur)) })}
+                    </T>
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      ) : (
+        <Pressable onPress={startEdit} accessibilityRole="button" style={{ paddingVertical: 4 }}>
+          <T variant="label" style={{ color: c.hero, textDecorationLine: 'underline' }}>{t('money.budgetSplit')}</T>
+        </Pressable>
+      )}
     </Card>
   );
 }

@@ -17,9 +17,11 @@ export type Settlement = {
 export type PayMethod = 'venmo' | 'cashapp' | 'paypal' | 'zelle' | 'applecash' | 'cash' | 'other';
 export type PayHandles = { pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_applecash?: string | null; pay_cash?: boolean };
 
-export const CATEGORIES = ['food', 'stay', 'transport', 'activity', 'shopping', 'other'] as const;
+export const CATEGORIES = ['flight', 'stay', 'food', 'transport', 'activity', 'shopping', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];
-export const CATEGORY_ICON: Record<Category, string> = { food: '🍽️', stay: '🛏️', transport: '🚕', activity: '🎟️', shopping: '🛍️', other: '📌' };
+/** A typical trip budget split, used for "Suggest a split" (shares add up to 1). */
+export const TYPICAL_SPLIT: Partial<Record<Category, number>> = { flight: 0.3, stay: 0.3, food: 0.2, activity: 0.1, transport: 0.05, other: 0.05 };
+export const CATEGORY_ICON: Record<Category, string> = { flight: '✈️', food: '🍽️', stay: '🛏️', transport: '🚕', activity: '🎟️', shopping: '🛍️', other: '📌' };
 
 /** Common travel currencies first; anything else can be typed. */
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'MXN', 'COP', 'CAD', 'JPY', 'BRL', 'PEN', 'ARS', 'CLP', 'CRC', 'DOP', 'AUD', 'CHF', 'THB'];
