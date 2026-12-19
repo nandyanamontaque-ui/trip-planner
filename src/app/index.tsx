@@ -1,7 +1,7 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 import { LegalLinks } from '@/components/legal-page';
 import { legFlag } from '@/lib/flags';
-import { legColor } from '@/lib/stop-colors';
+import { legColor, tripColor } from '@/lib/stop-colors';
 import { partyMode } from '@/lib/party';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -127,7 +127,7 @@ function Trips() {
               const nights = r.end_date ? nightsBetween(r.start_date, r.end_date) : legs.reduce((s, l) => s + l.nights, 0);
               const s = parseDay(r.start_date);
               const away = nightsBetween(now, r.start_date);
-              const band = legColor(legs, legs[0]?.id ?? null) ?? c.hero;
+              const band = tripColor(r.id);
               return (
                 <Pressable key={r.id} onPress={() => router.push(`/trip/${r.id}`)} accessibilityRole="link">
                   {({ pressed }) => (
