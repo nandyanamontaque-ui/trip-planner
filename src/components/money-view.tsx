@@ -44,7 +44,7 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
   const myBal = bal[d.me] ?? 0;
   const byCat = CATEGORIES.map((k) => ({ k, v: d.expenses.filter((e) => e.category === k).reduce((s, e) => s + e.amount * e.rate, 0) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const me = d.members.find((m) => m.user_id === d.me)?.profiles;
-  const noHandles = !me?.pay_venmo && !me?.pay_cashapp && !me?.pay_paypal && !me?.pay_zelle && !me?.pay_cash;
+  const noHandles = !me?.pay_venmo && !me?.pay_cashapp && !me?.pay_paypal && !me?.pay_zelle && !me?.pay_applecash && !me?.pay_cash;
 
   const days = [...new Set(d.expenses.map((e) => e.spent_on ?? ''))].sort().reverse();
 
@@ -401,11 +401,19 @@ function SettleRow({ d, api, p, cur }: { d: TripData; api: Api; p: { from: strin
   const amount = fmtMoney(p.amount, cur, i18n.language);
   const note = `${d.trip.name} · Sendera`;
   const done = (method: PayMethod | null) => api.recordSettlement({ from_user: p.from, to_user: p.to, amount: p.amount, currency: cur, method });
-  const copyZelle = async () => {
-    if (!to?.pay_zelle) return;
-    if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(to.pay_zelle);
-    else await RNShare.share({ message: to.pay_zelle });
-    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  const [copiedApple, setCopiedApple] = useState(false);
+  const copy = async (text: string, mark: (v: boolean) => void) => {
+    if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(text);
+    else await RNShare.share({ message: text });
+    mark(true); setTimeout(() => mark(false), 2000);
+  };
+  const copyZelle = () => to?.pay_zelle && copy(to.pay_zelle, setCopied);
+  // Apple Cash has no payment link, so on an iPhone open Messages to them (Apple Cash lives there), elsewhere copy their number or email.
+  const appleCash = () => {
+    const h = to?.pay_applecash;
+    if (!h) return;
+    if (Platform.OS === 'ios') Linking.openURL(`sms:${h.replace(/[^\d+@.\w-]/g, '')}&body=${encodeURIComponent(`${amount} · ${note}`)}`);
+    else copy(h, setCopiedApple);
   };
   const apps = cur === 'USD'
     ? (['venmo', 'cashapp', 'paypal'] as const).filter((m) => to?.[`pay_${m}`])
@@ -426,7 +434,8 @@ function SettleRow({ d, api, p, cur }: { d: TripData; api: Api; p: { from: strin
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {apps.map((m) => <Btn key={m} small title={`${t(`money.method.${m}`)} ↗`} onPress={() => Linking.openURL(payLink(m, to![`pay_${m}`]!, p.amount, cur, note))} />)}
           {!!to?.pay_zelle && <Btn small kind="ghost" title={copied ? t('money.copied') : `Zelle: ${to.pay_zelle}`} onPress={copyZelle} />}
-          {!apps.length && !to?.pay_zelle && <T variant="small" style={{ color: c.mute }}>{t('money.noHandles', { name: nameOf(d, p.to) })}</T>}
+          {!!to?.pay_applecash && cur === 'USD' && <Btn small kind="ghost" title={copiedApple ? t('money.copied') : Platform.OS === 'ios' ? `${t('money.method.applecash')} ↗` : `${t('money.method.applecash')}: ${to.pay_applecash}`} onPress={appleCash} />}
+          {!apps.length && !to?.pay_zelle && !to?.pay_applecash && <T variant="small" style={{ color: c.mute }}>{t('money.noHandles', { name: nameOf(d, p.to) })}</T>}
         </View>
       )}
       {to?.pay_cash && iPay && <T variant="small" style={{ color: c.mute }}>💵 {t('money.takesCash', { name: nameOf(d, p.to) })}</T>}
@@ -447,7 +456,7 @@ function PayHandles({ d, api, nudge }: { d: TripData; api: Api; nudge: boolean }
   const c = useColors();
   const me = d.members.find((m) => m.user_id === d.me)?.profiles;
   const [open, setOpen] = useState(false);
-  const [h, setH] = useState({ pay_venmo: me?.pay_venmo ?? '', pay_cashapp: me?.pay_cashapp ?? '', pay_zelle: me?.pay_zelle ?? '', pay_paypal: me?.pay_paypal ?? '' });
+  const [h, setH] = useState({ pay_venmo: me?.pay_venmo ?? '', pay_cashapp: me?.pay_cashapp ?? '', pay_zelle: me?.pay_zelle ?? '', pay_paypal: me?.pay_paypal ?? '', pay_applecash: me?.pay_applecash ?? '' });
   const [cash, setCash] = useState(!!me?.pay_cash);
   const [saved, setSaved] = useState(false);
   if (!open) {
@@ -472,6 +481,7 @@ function PayHandles({ d, api, nudge }: { d: TripData; api: Api; nudge: boolean }
       {row('pay_cashapp', 'Cash App', '$yourtag')}
       {row('pay_zelle', 'Zelle', t('money.zellePh'))}
       {row('pay_paypal', 'PayPal', 'paypal.me/yourname')}
+      {row('pay_applecash', 'Apple Cash', t('money.applePh'))}
       <Pressable onPress={() => { setCash(!cash); setSaved(false); }} accessibilityRole="checkbox" accessibilityState={{ checked: cash }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
         <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: cash ? c.hero : c.line, backgroundColor: cash ? c.hero : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
@@ -482,7 +492,7 @@ function PayHandles({ d, api, nudge }: { d: TripData; api: Api; nudge: boolean }
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Btn title={saved ? `✓ ${t('money.saved')}` : t('common.save')} onPress={() => {
           const v = (s: string) => s.trim().replace(/^https?:\/\/(www\.)?paypal\.me\//i, '').replace(/^paypal\.me\//i, '') || null;
-          api.savePayHandles({ pay_venmo: v(h.pay_venmo), pay_cashapp: v(h.pay_cashapp), pay_zelle: v(h.pay_zelle), pay_paypal: v(h.pay_paypal), pay_cash: cash });
+          api.savePayHandles({ pay_venmo: v(h.pay_venmo), pay_cashapp: v(h.pay_cashapp), pay_zelle: v(h.pay_zelle), pay_paypal: v(h.pay_paypal), pay_applecash: v(h.pay_applecash), pay_cash: cash });
           setSaved(true);
         }} />
         <Btn kind="ghost" title={t('ai.close')} onPress={() => setOpen(false)} />

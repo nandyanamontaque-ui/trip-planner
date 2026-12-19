@@ -21,7 +21,7 @@ export type PlaceInfo = { address?: string | null; rating?: number | null; ratin
 
 export type Member = {
   user_id: string; role: 'owner' | 'member';
-  profiles: { display_name: string | null; pay_venmo?: string | null; pay_cashapp?: string | null; pay_paypal?: string | null; pay_zelle?: string | null; pay_cash?: boolean } | null;
+  profiles: { display_name: string | null; pay_venmo?: string | null; pay_cashapp?: string | null; pay_paypal?: string | null; pay_zelle?: string | null; pay_applecash?: string | null; pay_cash?: boolean } | null;
 };
 export type Idea = {
   id: string; trip_id: string; leg_id: string | null; title: string; note: string | null; link: string | null;

@@ -10,8 +10,8 @@ export type Settlement = {
   id: string; trip_id: string; from_user: string; to_user: string; amount: number; currency: string;
   method: PayMethod | null; status?: 'pending' | 'confirmed'; created_by: string; created_at: string;
 };
-export type PayMethod = 'venmo' | 'cashapp' | 'paypal' | 'zelle' | 'cash' | 'other';
-export type PayHandles = { pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_cash?: boolean };
+export type PayMethod = 'venmo' | 'cashapp' | 'paypal' | 'zelle' | 'applecash' | 'cash' | 'other';
+export type PayHandles = { pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_applecash?: string | null; pay_cash?: boolean };
 
 export const CATEGORIES = ['food', 'stay', 'transport', 'activity', 'shopping', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];

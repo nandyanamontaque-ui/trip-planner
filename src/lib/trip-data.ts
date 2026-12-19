@@ -29,7 +29,7 @@ export function useTrip(id: string) {
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
       supabase.from('segments').select('*').eq('trip_id', id),
-      supabase.from('trip_members').select('user_id,role,profiles(display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_cash)').eq('trip_id', id).order('created_at'),
+      supabase.from('trip_members').select('user_id,role,profiles(display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_applecash,pay_cash)').eq('trip_id', id).order('created_at'),
       supabase.from('ideas').select('*').eq('trip_id', id).order('created_at'),
       supabase.from('idea_votes').select('idea_id,user_id,trip_id,must').eq('trip_id', id),
       supabase.from('bookings').select('*').eq('trip_id', id).order('start_date', { nullsFirst: false }).order('start_time', { nullsFirst: true }),
@@ -260,7 +260,7 @@ export function useTrip(id: string) {
         () => supabase.from('settlements').update({ status: 'confirmed' }).eq('id', sid)),
     removeSettlement: (sid: string) =>
       run((d) => ({ ...d, settlements: d.settlements.filter((x) => x.id !== sid) }), () => supabase.from('settlements').delete().eq('id', sid)),
-    savePayHandles: (h: Partial<Record<'pay_venmo' | 'pay_cashapp' | 'pay_paypal' | 'pay_zelle', string | null> & { pay_cash: boolean }>) =>
+    savePayHandles: (h: Partial<Record<'pay_venmo' | 'pay_cashapp' | 'pay_paypal' | 'pay_zelle' | 'pay_applecash', string | null> & { pay_cash: boolean }>) =>
       run(null, () => supabase.from('profiles').update(h).eq('id', data?.me ?? '')),
     leaveTrip: () => supabase.from('trip_members').delete().eq('trip_id', id).eq('user_id', data?.me ?? ''),
   };

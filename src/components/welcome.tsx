@@ -140,20 +140,20 @@ const PAYS = [
   { who: 'Paige', amt: '$42.50', app: 'venmo' }, { who: 'Kenji', amt: '$61.20', app: 'cashapp' },
   { who: 'Sofia', amt: '$27.80', app: 'zelle' }, { who: 'Mateo', amt: '$19.40', app: 'paypal' },
   { who: 'Giulia', amt: '$55.00', app: 'venmo' }, { who: 'Nok', amt: '$33.75', app: 'cashapp' },
-  { who: 'Amine', amt: '$48.10', app: 'zelle' }, { who: 'Luis', amt: '$24.60', app: 'venmo' },
+  { who: 'Amine', amt: '$48.10', app: 'applecash' }, { who: 'Luis', amt: '$24.60', app: 'venmo' },
 ] as const;
-type PayApp = (typeof PAYS)[number]['app'];
+type PayApp = (typeof PAYS)[number]['app'] | 'applecash';
 const APP_BADGE: Record<PayApp, { bg: string; glyph: string }> = {
   venmo: { bg: '#3D95CE', glyph: 'V' }, cashapp: { bg: '#00C244', glyph: '$' },
-  zelle: { bg: '#6D1ED4', glyph: 'Z' }, paypal: { bg: '#003087', glyph: 'P' },
+  zelle: { bg: '#6D1ED4', glyph: 'Z' }, paypal: { bg: '#003087', glyph: 'P' }, applecash: { bg: '#111111', glyph: 'A' },
 };
 
 /** A small badge in the payment app's color, so the payback line reads at a glance. */
-function AppBadge({ app }: { app: PayApp }) {
+function AppBadge({ app, size = 28 }: { app: PayApp; size?: number }) {
   const b = APP_BADGE[app];
   return (
-    <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: b.bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#fff', fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 20 }}>{b.glyph}</Text>
+    <View style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: b.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontFamily: fonts.bodyBold, fontSize: size * 0.57, lineHeight: size * 0.72 }}>{b.glyph}</Text>
     </View>
   );
 }
@@ -418,7 +418,7 @@ function MoneyDemo({ mode }: { mode: Mode }) {
       </Panel>
     );
   }
-  const rows = [{ who: 'Paige', amt: '$42.50' }, { who: 'Jasmine', amt: '$18.00' }];
+  const rows = [{ who: 'Paige', amt: '$42.50', app: 'venmo' }, { who: 'Jasmine', amt: '$18.00', app: 'cashapp' }, { who: 'Marco', amt: '$27.30', app: 'applecash' }] as const;
   return (
     <Panel>
       <T variant="small" style={{ color: c.mute }}>{t('welcome.paidLine')}</T>
@@ -426,8 +426,9 @@ function MoneyDemo({ mode }: { mode: Mode }) {
         <View key={r.who} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <T style={{ flex: 1 }}>{t('welcome.owesYou', { name: r.who })}</T>
           <T variant="bold">{r.amt}</T>
-          <View style={{ backgroundColor: c.hero, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
-            <T variant="label" style={{ color: c.heroInk }}>Venmo</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.hero, borderRadius: 10, paddingLeft: 4, paddingRight: 10, paddingVertical: 4 }}>
+            <AppBadge app={r.app} size={22} />
+            <T variant="label" style={{ color: c.heroInk }}>{t(`money.method.${r.app}`)}</T>
           </View>
         </View>
       ))}

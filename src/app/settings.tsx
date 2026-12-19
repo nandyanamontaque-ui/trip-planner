@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { DocsManager } from '@/components/travel-docs';
 
-type Profile = { display_name: string | null; pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_cash: boolean | null };
+type Profile = { display_name: string | null; pay_venmo: string | null; pay_cashapp: string | null; pay_paypal: string | null; pay_zelle: string | null; pay_applecash?: string | null; pay_cash: boolean | null };
 
 export default function Settings() {
   const { t, i18n } = useTranslation();
@@ -36,7 +36,7 @@ export default function Settings() {
       const { data } = await supabase.auth.getUser();
       if (!data.user) { router.replace('/'); return; }
       setUid(data.user.id); setEmail(data.user.email ?? '');
-      const r = await supabase.from('profiles').select('display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_cash').eq('id', data.user.id).maybeSingle();
+      const r = await supabase.from('profiles').select('display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_applecash,pay_cash').eq('id', data.user.id).maybeSingle();
       setP((r.data as Profile) ?? { display_name: '', pay_venmo: null, pay_cashapp: null, pay_paypal: null, pay_zelle: null, pay_cash: false });
       setAllow(await getAllowance());
     })();
@@ -117,7 +117,7 @@ export default function Settings() {
           {section(t('docs.title'), <DocsManager />, t('docs.sub'))}
 
           {section(t('money.handlesTitle'), <>
-            {([['pay_venmo', 'Venmo', '@your-name'], ['pay_cashapp', 'Cash App', '$yourtag'], ['pay_zelle', 'Zelle', t('money.zellePh')], ['pay_paypal', 'PayPal', 'paypal.me/yourname']] as const).map(([k, name, ph]) => (
+            {([['pay_venmo', 'Venmo', '@your-name'], ['pay_cashapp', 'Cash App', '$yourtag'], ['pay_zelle', 'Zelle', t('money.zellePh')], ['pay_paypal', 'PayPal', 'paypal.me/yourname'], ['pay_applecash', 'Apple Cash', t('money.applePh')]] as const).map(([k, name, ph]) => (
               <View key={k} style={{ gap: 4 }}>
                 {label(name)}
                 <Field value={p[k] ?? ''} onChangeText={(v) => setP({ ...p, [k]: v })} placeholder={ph} autoCapitalize="none" accessibilityLabel={name} />
@@ -132,7 +132,7 @@ export default function Settings() {
             </Pressable>
             <Btn title={savedText('pay')} style={{ alignSelf: 'flex-start' }} onPress={() => {
               const v = (s: string | null) => (s ?? '').trim().replace(/^https?:\/\/(www\.)?paypal\.me\//i, '').replace(/^paypal\.me\//i, '') || null;
-              save('pay', { pay_venmo: v(p.pay_venmo), pay_cashapp: v(p.pay_cashapp), pay_zelle: v(p.pay_zelle), pay_paypal: v(p.pay_paypal), pay_cash: !!p.pay_cash });
+              save('pay', { pay_venmo: v(p.pay_venmo), pay_cashapp: v(p.pay_cashapp), pay_zelle: v(p.pay_zelle), pay_paypal: v(p.pay_paypal), pay_applecash: v(p.pay_applecash ?? null), pay_cash: !!p.pay_cash });
             }} />
           </>, t('money.handlesHelp'))}
 

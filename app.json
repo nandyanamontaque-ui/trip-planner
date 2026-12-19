@@ -45,6 +45,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "nandyanamontaque",
+    "extra": {
+      "eas": {
+        "projectId": "dbd79fba-ee34-4530-a01a-e420f8587c00"
+      }
     }
   }
 }
