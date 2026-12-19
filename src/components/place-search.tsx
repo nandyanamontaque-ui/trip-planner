@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { searchPlaces } from '@/lib/geo';
+import { searchCities, searchPlaces } from '@/lib/geo';
 import { stars } from '@/lib/gmaps';
 import { useColors } from '@/lib/theme';
 import type { GeoResult } from '@/lib/types';
 
 import { Btn, Field, T } from './ui';
 
-/** Type to search OpenStreetMap; pick a result, or add exactly what you typed. */
-export function PlaceSearch({ placeholder, onPick, near, buttonLabel }: {
+/** Type to search places (Google, or OpenStreetMap as a fallback); pick a result, or add exactly what you typed. */
+export function PlaceSearch({ placeholder, onPick, near, buttonLabel, cities }: {
   placeholder: string; onPick: (g: GeoResult | { name: string }) => void;
   near?: { lat: number; lon: number } | null; buttonLabel: string;
+  /** Searching for a trip stop: towns and cities first. */
+  cities?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
@@ -30,7 +32,7 @@ export function PlaceSearch({ placeholder, onPick, near, buttonLabel }: {
       const my = ++seq.current;
       setBusy(true);
       try {
-        const r = await searchPlaces(term, i18n.language, near);
+        const r = cities ? await searchCities(term, i18n.language) : await searchPlaces(term, i18n.language, near);
         if (my === seq.current) setRes(r);
       } catch {
         if (my === seq.current) setRes([]);
@@ -39,7 +41,7 @@ export function PlaceSearch({ placeholder, onPick, near, buttonLabel }: {
       }
     }, 650);
     return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [q, i18n.language, near?.lat, near?.lon]);
+  }, [q, i18n.language, near?.lat, near?.lon, cities]);
 
   const pick = (g: GeoResult | { name: string }) => { onPick(g); setQ(''); setRes(null); };
 

@@ -14,6 +14,7 @@ import { dayNumber } from './route-view';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import type { Idea } from '@/lib/types';
 
+import { PlaceSearch } from './place-search';
 import { Card, T } from './ui';
 
 const MODE_ICON = { flight: '✈️', bus: '🚌', car: '🚗', train: '🚆', ferry: '⛴️' } as const;
@@ -59,16 +60,16 @@ function useAutoLocate(d: TripData, api: Api, lang: string) {
         const g = await locateNear(p.name, { lat: l.lat!, lon: l.lon! }, lang).catch(() => null);
         if (g && live) await api.setPlaceGeo(p.id, g);
       }),
-    ].slice(0, 12);
+    ].slice(0, 60);
     (async () => {
       for (const job of queue) {
         if (!live) return;
         await job();
-        await new Promise((r) => setTimeout(r, 1100));
+        await new Promise((r) => setTimeout(r, 600));
       }
     })();
     return () => { live = false; };
-  }, [d.ideas.length, d.places.length, d.legs.map((l) => l.lat).join()]);
+  }, [d.ideas.length, d.places.length, d.legs.map((l) => l.lat).join(), d.ideas.filter((i) => !i.geo_tried).length]);
 }
 
 export function MapView({ d, api }: { d: TripData; api: Api }) {
@@ -85,7 +86,9 @@ export function MapView({ d, api }: { d: TripData; api: Api }) {
   const used = d.legs.reduce((s, l) => s + l.nights, 0);
   const total = Math.max(used, d.trip.end_date ? nightsBetween(d.trip.start_date, d.trip.end_date) : 0);
   const legAt = (k: number) => d.legs.findIndex((l, i) => k >= r[i].firstDay && k < r[i].firstDay + l.nights);
-  const dayLeg = day != null ? d.legs[legAt(day)] ?? null : null;
+  // The last day is departure day (like on Days): it shows the last stop, and nothing can be planned on it.
+  const isDeparture = day != null && total > 0 && day === total;
+  const dayLeg = day != null ? (isDeparture ? d.legs[d.legs.length - 1] : d.legs[legAt(day)]) ?? null : null;
   const abs = (legId: string, di: number) => r[d.legs.findIndex((l) => l.id === legId)]?.firstDay + di;
   const valid = (p: { leg_id: string; day_index: number | null }) => {
     const leg = d.legs.find((l) => l.id === p.leg_id);
@@ -94,12 +97,17 @@ export function MapView({ d, api }: { d: TripData; api: Api }) {
   const dayPlaces = day == null ? [] : d.places.filter((p) => valid(p) && abs(p.leg_id, p.day_index!) === day).sort((a, b) => a.position - b.position);
   const openIdeas = d.ideas.filter((i) => !i.place_id && i.lat != null && i.lon != null
     && (day == null || (dayLeg && (i.leg_id === dayLeg.id || i.leg_id == null))));
-  const looking = d.ideas.some((i) => i.lat == null && !i.geo_tried && d.legs.some((l) => l.id === i.leg_id && l.lat != null));
+  // Ideas we can look up (their stop is on the map): how many are done, and which ones we couldn't find.
+  const findable = d.ideas.filter((i) => !i.place_id && d.legs.some((l) => l.id === i.leg_id && l.lat != null));
+  const pending = findable.filter((i) => i.lat == null && !i.geo_tried);
+  const looking = pending.length > 0;
+  const lost = findable.filter((i) => i.lat == null && i.geo_tried);
+  const [fixing, setFixing] = useState<string | null>(null);
 
   // Popup buttons call back into React through these refs, so they always see the latest trip.
   const act = useRef<(idea: Idea) => void>(() => {});
   act.current = (idea) => {
-    if (day != null && dayLeg) api.planIdeaOn(idea, dayLeg.id, day - r[d.legs.indexOf(dayLeg)].firstDay);
+    if (day != null && dayLeg && !isDeparture) api.planIdeaOn(idea, dayLeg.id, day - r[d.legs.indexOf(dayLeg)].firstDay);
     else api.togglePlan(idea);
     map.current?.closePopup();
   };
@@ -199,7 +207,7 @@ export function MapView({ d, api }: { d: TripData; api: Api }) {
       const target = day != null && dayLeg ? t('map.addToDay', { n: day + 1 }) : t('map.addToPlan');
       openIdeas.forEach((i) => {
         const col = legColor(d.legs, i.leg_id) ?? c.mute;
-        const canAdd = day != null ? !!dayLeg : !!i.leg_id;
+        const canAdd = day != null ? !!dayLeg && !isDeparture : !!i.leg_id;
         const votes = d.votes.filter((v) => v.idea_id === i.id).length;
         const html = `<div style="font:14px ${fonts.body},sans-serif;min-width:170px"><div style="font:700 15px ${fonts.bodyBold},sans-serif;margin-bottom:2px">${esc(i.title)}</div>`
           + `<div style="color:#5c6a63;font-size:12px;margin-bottom:8px">${esc(t('map.ideaNotPlanned'))}${votes ? ` · ${esc(t('map.votes', { count: votes }))}` : ''}</div>`
@@ -236,7 +244,7 @@ export function MapView({ d, api }: { d: TripData; api: Api }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 2 }}>
         {chip(day == null, t('map.wholeTrip'), () => setDay(null), 'all')}
-        {Array.from({ length: total }, (_, k) => chip(day === k, `${t('days.day', { n: k + 1 })} · ${fmtDate(addDays(start, k), i18n.language)}`, () => setDay(k), String(k)))}
+        {Array.from({ length: total > 0 ? total + 1 : 0 }, (_, k) => chip(day === k, `${k === total ? '🧳 ' : ''}${t('days.day', { n: k + 1 })} · ${fmtDate(addDays(start, k), i18n.language)}`, () => setDay(k), String(k)))}
       </ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Pressable onPress={() => setShowIdeas(!showIdeas)} accessibilityRole="switch" accessibilityState={{ checked: showIdeas }}
@@ -250,13 +258,36 @@ export function MapView({ d, api }: { d: TripData; api: Api }) {
           <div dangerouslySetInnerHTML={{ __html: ideaHtml(c.mute) }} />
           <T variant="small" style={{ color: c.mute }}>{t('map.legendIdea')}</T>
         </View>
-        {looking && <T variant="small" style={{ color: c.mute }}>{t('map.locating')}</T>}
+        {looking && <T variant="small" style={{ color: c.mute }}>{t('map.locatingN', { done: findable.length - pending.length, total: findable.length })}</T>}
       </View>
       <div ref={el} style={{ height: 'min(62vh, 560px)', minHeight: 320, borderRadius: 18, overflow: 'hidden', border: `1px solid ${c.line}` }} />
       {legs.length === 0 && <Card><T style={{ color: c.mute }}>{t('map.noCoords')}</T></Card>}
+      {!looking && lost.length > 0 && (
+        <Card style={{ gap: 8 }}>
+          <T variant="bold">{t('map.lostTitle', { count: lost.length })}</T>
+          <T variant="small" style={{ color: c.mute }}>{t('map.lostHelp')}</T>
+          {lost.map((i) => {
+            const l = d.legs.find((x) => x.id === i.leg_id)!;
+            return (
+              <View key={i.id} style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: c.line }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <T style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{i.title} <T variant="small" style={{ color: c.mute }}>· {l.name}</T></T>
+                  <Pressable onPress={() => setFixing(fixing === i.id ? null : i.id)} accessibilityRole="button" style={{ minHeight: 32, justifyContent: 'center', paddingHorizontal: 8 }}>
+                    <T variant="label" style={{ color: c.hero }}>{fixing === i.id ? t('common.cancel') : t('map.setSpot')}</T>
+                  </Pressable>
+                </View>
+                {fixing === i.id && (
+                  <PlaceSearch placeholder={t('map.setSpotPh', { place: l.name })} buttonLabel="✓" near={{ lat: l.lat!, lon: l.lon! }}
+                    onPick={(g) => { if ('lat' in g) { api.setIdeaGeo(i, { lat: g.lat, lon: g.lon }); setFixing(null); } }} />
+                )}
+              </View>
+            );
+          })}
+        </Card>
+      )}
       {day != null && (
         <Card style={{ gap: 6 }}>
-          <T variant="h3">{t('days.day', { n: day + 1 })}{dayLeg ? ` · ${dayLeg.name}` : ''}</T>
+          <T variant="h3">{t('days.day', { n: day + 1 })}{dayLeg ? ` · ${dayLeg.name}` : ''}{isDeparture ? ` · ${t('days.departure')}` : ''}</T>
           {dayPlaces.length === 0 && <T variant="small" style={{ color: c.mute }}>{t('map.dayEmpty')}</T>}
           {dayPlaces.map((p, k) => (
             <View key={p.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>

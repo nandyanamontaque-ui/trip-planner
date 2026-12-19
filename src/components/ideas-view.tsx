@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
+import { fmtDate, legRanges } from '@/lib/dates';
 import { km, searchPlaces } from '@/lib/geo';
 import { stars } from '@/lib/gmaps';
 import { partyMode, partySize } from '@/lib/party';
@@ -13,6 +14,7 @@ import type { TripData, useTrip } from '@/lib/trip-data';
 import type { GeoResult, Idea } from '@/lib/types';
 
 import { Avatar } from './avatar';
+import { TagChips, TagPicker, useTagLabel } from './idea-tags';
 import { Btn, Card, Field, T } from './ui';
 
 type Api = ReturnType<typeof useTrip>;
@@ -32,6 +34,18 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
   const [sort, setSort] = useState<Sort>(partyMode(partySize(d)) === 'solo' ? 'new' : 'votes');
   const [filter, setFilter] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [showTags, setShowTags] = useState(false);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const tagLabel = useTagLabel();
+  const usedTags = [...new Set(d.ideas.flatMap((i) => i.tags ?? []))];
+  const [edit, setEdit] = useState<{ id: string; title: string; note: string; link: string; leg: string | null; tags: string[] } | null>(null);
+  const owner = d.members.find((m) => m.user_id === d.me)?.role === 'owner';
+  const saveEdit = () => {
+    if (!edit || !edit.title.trim()) return;
+    api.editIdea(edit.id, { title: edit.title, note: edit.note, link: edit.link, leg_id: edit.leg, tags: edit.tags });
+    setEdit(null);
+  };
   // Where the idea is: we suggest a few spots near the stop as you type.
   const [spots, setSpots] = useState<GeoResult[]>([]);
   const [spot, setSpot] = useState<GeoResult | null>(null);
@@ -49,7 +63,15 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
     return () => { live = false; clearTimeout(tm); };
   }, [title, near?.id, i18n.language]);
   const mode = partyMode(partySize(d));
-  const legName = (id: string | null) => d.legs.find((l) => l.id === id)?.name ?? t('ideas.anyStop');
+  // Cards show the stop with its dates, so two visits to the same city are easy to tell apart.
+  const legName = (id: string | null) => {
+    const i = d.legs.findIndex((l) => l.id === id);
+    if (i < 0) return t('ideas.anyStop');
+    if (d.trip.dates_set === false) return d.legs[i].name;
+    const r = legRanges(d.trip.start_date, d.legs.map((l) => l.nights))[i];
+    const f = (x: Date) => fmtDate(x, i18n.language, { month: 'short', day: 'numeric' });
+    return `${d.legs[i].name} · ${f(r.start)}–${f(r.end)}`;
+  };
 
   // Fair picks: who has a must-do in the plan, and how much say each person has had so far.
   const rows = d.members.map((m) => {
@@ -62,7 +84,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
   const gotN = rows.filter((r) => r.got).length;
 
   const votesFor = (i: Idea) => d.votes.filter((v) => v.idea_id === i.id);
-  let list = d.ideas.filter((i) => !filter || i.leg_id === filter);
+  let list = d.ideas.filter((i) => (!filter || i.leg_id === filter) && (!tagFilter || (i.tags ?? []).includes(tagFilter)));
   list = [...list].sort((a, b) =>
     sort === 'new' ? b.created_at.localeCompare(a.created_at)
       : (sort === 'open' ? Number(!!a.place_id) - Number(!!b.place_id) : 0) || votesFor(b).length - votesFor(a).length);
@@ -71,9 +93,9 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
     // If only the second box was filled, treat it as the name.
     const name = title.trim() || note.trim();
     if (!name) return;
-    api.addIdea({ title: name, leg_id: leg, note: title.trim() ? note.trim() : '', link: link.trim(), lat: spot?.lat ?? null, lon: spot?.lon ?? null,
+    api.addIdea({ title: name, leg_id: leg, note: title.trim() ? note.trim() : '', link: link.trim(), lat: spot?.lat ?? null, lon: spot?.lon ?? null, tags,
       ...(spot ? { address: spot.address ?? null, rating: spot.rating ?? null, rating_count: spot.rating_count ?? null, kind: spot.kind ?? null, maps_url: spot.maps_url ?? null, gplace: spot.gplace ?? null } : {}) });
-    setTitle(''); setNote(''); setLink(''); setSpot(null); setSpots([]);
+    setTitle(''); setNote(''); setLink(''); setSpot(null); setSpots([]); setTags([]); setShowTags(false);
   };
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 3000); };
 
@@ -127,6 +149,11 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
         )}
         <StopPicker d={d} value={leg} onChange={setLeg} label={t('ideas.stopFor')} anyLabel={t('ideas.anyStop')} />
         <Field value={note} onChangeText={setNote} placeholder={t('ideas.notePh')} accessibilityLabel={t('ideas.notePh')} />
+        {showTags ? <TagPicker value={tags} onChange={setTags} known={usedTags} /> : (
+          <Pressable onPress={() => setShowTags(true)} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
+            <T variant="label" style={{ color: c.hero }}>🏷️ {tags.length ? tags.map(tagLabel).join(', ') : t('ideas.tagAddMany')}</T>
+          </Pressable>
+        )}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Field value={link} onChangeText={setLink} placeholder={t('ideas.linkPh')} accessibilityLabel={t('ideas.linkPh')} autoCapitalize="none" style={{ flex: 1, minWidth: 0, width: 10 }} />
           <Btn title={t('ideas.pin')} onPress={pin} disabled={!title.trim() && !note.trim()} />
@@ -141,6 +168,12 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
         <Pill on={!filter} label={t('ideas.allStops')} onPress={() => setFilter(null)} />
         {d.legs.map((l) => <Pill key={l.id} on={filter === l.id} label={legLabels(d, i18n.language)[l.id]} onPress={() => setFilter(l.id)} />)}
       </View>
+      {usedTags.length > 0 && (
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          <Pill on={!tagFilter} label={t('ideas.allTags')} onPress={() => setTagFilter(null)} />
+          {usedTags.map((k) => <Pill key={k} on={tagFilter === k} label={tagLabel(k)} onPress={() => setTagFilter(tagFilter === k ? null : k)} />)}
+        </View>
+      )}
       {msg && <T variant="small" style={{ color: c.danger }}>{msg}</T>}
 
       {list.length === 0 && <Card><T style={{ color: c.mute }}>{t('ideas.empty')}</T></Card>}
@@ -156,13 +189,33 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
                 {(i.kind || i.rating != null) && <T variant="small">{[i.kind, stars(i.rating ?? null, i.rating_count ?? null, i18n.language)].filter(Boolean).join(' · ')}</T>}
                 <T variant="small" style={{ color: c.mute }}><T variant="small" style={{ color: legColor(d.legs, i.leg_id) ?? c.mute, fontFamily: fonts.bodyBold }}>● {legName(i.leg_id)}</T> · {t('ideas.pinnedBy', { n: memberName(d, i.created_by) })}</T>
               </View>
+              {(i.created_by === d.me || owner) && edit?.id !== i.id && (
+                <Pressable onPress={() => setEdit({ id: i.id, title: i.title, note: i.note ?? '', link: i.link ?? '', leg: i.leg_id, tags: i.tags ?? [] })} accessibilityRole="button" accessibilityLabel={t('ideas.edit')}
+                  style={{ minHeight: 36, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' }}>
+                  <T variant="label" style={{ color: c.hero }}>{t('ideas.edit')}</T>
+                </Pressable>
+              )}
               {i.created_by === d.me && (
                 <Pressable onPress={() => api.removeIdea(i.id)} accessibilityRole="button" accessibilityLabel={t('ideas.remove')} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
                   <T style={{ color: c.mute }}>✕</T>
                 </Pressable>
               )}
             </View>
-            {i.note ? <T>{i.note}</T> : null}
+            {edit?.id === i.id && (
+              <View style={{ gap: 8, backgroundColor: c.soft, borderRadius: 14, padding: 10 }}>
+                <Field value={edit.title} onChangeText={(v) => setEdit({ ...edit, title: v })} placeholder={t('ideas.titlePh')} accessibilityLabel={t('ideas.titlePh')} onSubmitEditing={saveEdit} />
+                <Field value={edit.note} onChangeText={(v) => setEdit({ ...edit, note: v })} placeholder={t('ideas.notePh')} accessibilityLabel={t('ideas.notePh')} multiline />
+                <Field value={edit.link} onChangeText={(v) => setEdit({ ...edit, link: v })} placeholder={t('ideas.linkPh')} accessibilityLabel={t('ideas.linkPh')} autoCapitalize="none" />
+                <TagPicker value={edit.tags} onChange={(v) => setEdit({ ...edit, tags: v })} known={usedTags} />
+                {!i.place_id && <StopPicker d={d} value={edit.leg} onChange={(v) => setEdit({ ...edit, leg: v })} label={t('ideas.stopFor')} anyLabel={t('ideas.anyStop')} />}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Btn small title={t('common.save')} onPress={saveEdit} disabled={!edit.title.trim()} />
+                  <Btn small kind="quiet" title={t('common.cancel')} onPress={() => setEdit(null)} />
+                </View>
+              </View>
+            )}
+            {edit?.id !== i.id && <TagChips tags={i.tags ?? []} onPress={(k) => setTagFilter(k)} />}
+            {edit?.id !== i.id && i.note ? <T>{i.note}</T> : null}
             {i.link && /^https?:\/\//i.test(i.link) ? (
               <Pressable onPress={() => Linking.openURL(i.link!)} accessibilityRole="link"><T variant="small" style={{ textDecorationLine: 'underline' }} numberOfLines={1}>{i.link}</T></Pressable>
             ) : null}

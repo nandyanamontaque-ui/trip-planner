@@ -21,7 +21,7 @@ import { Btn, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useTripPhoto } from '@/lib/trip-photo';
-import { addDays, fmtDate, isValidDay, legRanges, nightsBetween, parseDay, today } from '@/lib/dates';
+import { addDays, fmtDate, isValidDay, legRanges, nightsBetween, parseDay, toDay, today } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { useTrip } from '@/lib/trip-data';
@@ -100,7 +100,7 @@ function TripInner({ id }: { id: string }) {
           <T style={{ color: c.heroInk, fontFamily: fonts.bodyBold }}>
             {d.trip.dates_set === false
               ? (d.trip.rough_month ? t('trips.around', { m: fmtDate(parseDay(`${d.trip.rough_month}-01`), i18n.language, { month: 'long', year: 'numeric' }) }) : t('trips.datesTbd'))
-              : `${fmtDate(start, i18n.language)} – ${fmtDate(addDays(start, nights), i18n.language)}`}
+              : `${fmtDate(start, i18n.language)} – ${fmtDate(addDays(start, nights), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' })}`}
           </T>
           <T variant="label" style={{ color: c.heroMute }}>{t('trips.nights', { count: nights })}, {t('trips.stops', { count: d.legs.length })}</T>
           {away > 0 && d.trip.dates_set !== false && (
@@ -114,7 +114,12 @@ function TripInner({ id }: { id: string }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.starts')}</T>
-              <DateField dark value={d.trip.start_date} label={t('trips.starts')} onChange={(v) => isValidDay(v) && trip.setDates(v, d.trip.end_date)} />
+              <DateField dark value={d.trip.start_date} label={t('trips.starts')} onChange={(v) => {
+                if (!isValidDay(v)) return;
+                // Moving the start keeps the trip the same length.
+                const len = d.trip.end_date ? nightsBetween(d.trip.start_date, d.trip.end_date) : null;
+                trip.setDates(v, len != null && len >= 0 ? toDay(addDays(parseDay(v), len)) : d.trip.end_date);
+              }} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <T variant="label" style={{ color: c.heroMute, width: narrow ? 44 : undefined }}>{t('trips.ends')}</T>

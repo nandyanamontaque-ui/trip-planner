@@ -60,13 +60,17 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
   // Which stops still have nowhere to sleep (a stay covering at least one of their nights).
   const r = legRanges(d.trip.start_date, d.legs.map((l) => l.nights));
   const start = parseDay(d.trip.start_date);
-  const noStay = d.legs.filter((l, i) => l.nights > 0 && !d.bookings.some((b) => {
+  const covers = (b: (typeof d.bookings)[number], l: (typeof d.legs)[number], i: number) => {
     if (b.kind !== 'stay') return false;
     if (b.leg_id === l.id) return true;
     if (!b.start_date) return false;
     const a = toDay(addDays(start, r[i].firstDay)), z = toDay(addDays(start, r[i].firstDay + l.nights));
     return b.start_date < z && (b.end_date ?? b.start_date) > a;
-  }));
+  };
+  // Only booked stays count as covered; a planned one is called out as still needing booking.
+  const noStay = d.legs.filter((l, i) => l.nights > 0 && !d.bookings.some((b) => b.status !== 'planned' && covers(b, l, i)));
+  const plannedOnly = noStay.filter((l) => d.bookings.some((b) => b.status === 'planned' && covers(b, l, d.legs.indexOf(l))));
+  const nothing = noStay.filter((l) => !plannedOnly.includes(l));
 
   const dated = d.bookings.filter((b) => b.start_date);
   const undated = d.bookings.filter((b) => !b.start_date);
@@ -85,8 +89,10 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
         </View>
       )}
       {d.legs.length > 0 && (
-        <View style={{ backgroundColor: c.soft, borderLeftWidth: 4, borderLeftColor: noStay.length ? c.accent : c.sage, borderRadius: 12, padding: 12 }}>
-          <T variant="label">{noStay.length ? `🛏️ ${t('bookings.staysMissing', { list: noStay.map((l) => l.name).join(', ') })}` : `✓ ${t('bookings.staysOk')}`}</T>
+        <View style={{ backgroundColor: c.soft, borderLeftWidth: 4, borderLeftColor: noStay.length ? c.accent : c.sage, borderRadius: 12, padding: 12, gap: 4 }}>
+          {!noStay.length && <T variant="label">✓ {t('bookings.staysOk')}</T>}
+          {nothing.length > 0 && <T variant="label">🛏️ {t('bookings.staysMissing', { list: nothing.map((l) => l.name).join(', ') })}</T>}
+          {plannedOnly.length > 0 && <T variant="label">🛏️ {t('bookings.staysPlanned', { list: plannedOnly.map((l) => l.name).join(', ') })}</T>}
         </View>
       )}
 
@@ -292,7 +298,13 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {pill(people.every((m) => b.travelers.includes(m.id)), t('bookings.everyone'), () => set({ travelers: people.map((m) => m.id) }), 'all')}
           {people.map((m) => pill(b.travelers.includes(m.id), m.id === d.me ? t('money.you') : m.name,
-            () => set({ travelers: b.travelers.includes(m.id) ? b.travelers.filter((x) => x !== m.id) : [...b.travelers, m.id] }), m.id))}
+            () => {
+              // From "Everyone", tapping a person means just them. Otherwise tap to add or remove (always keep one).
+              const all = people.length > 1 && people.every((p) => b.travelers.includes(p.id));
+              if (all) return set({ travelers: [m.id] });
+              const next = b.travelers.includes(m.id) ? b.travelers.filter((x) => x !== m.id) : [...b.travelers, m.id];
+              if (next.length) set({ travelers: next });
+            }, m.id))}
         </View>
       </>}
 

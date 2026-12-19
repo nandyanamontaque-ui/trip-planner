@@ -1,7 +1,7 @@
 // Money: expenses, who owes whom, and settle-up links. All amounts are summed in the trip's currency.
 
 export type Expense = {
-  id: string; trip_id: string; leg_id: string | null; title: string; category: Category;
+  id: string; trip_id: string; leg_id: string | null; title: string; category: CatKey;
   amount: number; currency: string; rate: number; paid_by: string; spent_on: string | null;
   split: 'equal' | 'amounts' | 'none'; notes: string | null; created_by: string; created_at: string;
   /** planned = not bought yet, booked = committed but not paid, paid = money has moved. Only paid counts in settle-up. */
@@ -22,6 +22,16 @@ export type Category = (typeof CATEGORIES)[number];
 /** A typical trip budget split, used for "Suggest a split" (shares add up to 1). */
 export const TYPICAL_SPLIT: Partial<Record<Category, number>> = { flight: 0.3, stay: 0.3, food: 0.2, activity: 0.1, transport: 0.05, other: 0.05 };
 export const CATEGORY_ICON: Record<Category, string> = { flight: '✈️', food: '🍽️', stay: '🛏️', transport: '🚕', activity: '🎟️', shopping: '🛍️', other: '📌' };
+/** A built-in category, or one people named themselves, stored as 'c:<name>'. */
+export type CatKey = Category | `c:${string}`;
+export const customCat = (name: string): CatKey => `c:${name.trim().replace(/\s+/g, ' ').slice(0, 30)}`;
+export const isCustomCat = (k: string) => k.startsWith('c:');
+export const catIcon = (k: string) => CATEGORY_ICON[k as Category] ?? '🏷️';
+/** Built-in categories plus every custom one this trip uses (in its budget or its expenses). */
+export function tripCats(split: Record<string, number> | null | undefined, expenses: { category: string }[]): CatKey[] {
+  const own = [...new Set([...Object.keys(split ?? {}), ...expenses.map((e) => e.category)].filter(isCustomCat))].sort((a, b) => a.localeCompare(b));
+  return [...CATEGORIES, ...(own as CatKey[])];
+}
 
 /** Common travel currencies first; anything else can be typed. */
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'MXN', 'COP', 'CAD', 'JPY', 'BRL', 'PEN', 'ARS', 'CLP', 'CRC', 'DOP', 'AUD', 'CHF', 'THB'];

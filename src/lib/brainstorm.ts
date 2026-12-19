@@ -130,8 +130,9 @@ const LIMITS = { free: { n: 3, days: 36500 }, premium: { n: 40, days: 30 }, plus
 export type Allowance = { plan: 'free' | 'premium' | 'plus'; left: number; limit: number };
 
 /** How many brainstorms this person has left in the current window. */
-export async function getAllowance(): Promise<Allowance | null> {
-  const plan = await getPlan();
+/** My AI allowance. Inside a trip, pass its id so a Trip Pass or a Plus owner's trip counts. */
+export async function getAllowance(tripId?: string): Promise<Allowance | null> {
+  const plan = await getPlan(tripId);
   if (!plan) return null;
   const lim = LIMITS[plan];
   const since = new Date(Date.now() - lim.days * 86400000).toISOString();

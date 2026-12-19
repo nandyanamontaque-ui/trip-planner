@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import i18n from 'i18next';
+
 import { nightsBetween } from './dates';
+import { searchCities } from './geo';
 import type { Expense, Settlement, Share } from './money';
 import { supabase } from './supabase';
 import type { Booking, BookingInput, Guest, GeoResult, Idea, InboundEmail, PlaceInfo, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
@@ -38,7 +41,11 @@ export function useTrip(id: string) {
   const [data, setData] = useState<TripData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Each load gets a number. An older load that finishes late (say, started before a save) is thrown away,
+  // so it can't put stale titles or statuses back on screen.
+  const seq = useRef(0);
   const load = useCallback(async () => {
+    const mySeq = ++seq.current;
     const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib, dn, pk, gs] = await Promise.all([
       supabase.from('trips').select('*').eq('id', id).single(),
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
@@ -57,6 +64,7 @@ export function useTrip(id: string) {
       supabase.from('packing_items').select('*').eq('trip_id', id).order('created_at'),
       supabase.from('trip_guests').select('*').eq('trip_id', id).is('claimed_by', null).order('created_at'),
     ]);
+    if (mySeq !== seq.current) return;
     const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error || b.error || ex.error || sh.error || st.error;
     if (err) {
       // No connection: fall back to the copy saved on this device.
@@ -97,6 +105,7 @@ export function useTrip(id: string) {
 
   // Apply a change on screen right away, save it, then reload to stay in sync with the database.
   const run = useCallback(async (optimistic: ((d: TripData) => TripData) | null, save: () => PromiseLike<{ error: any }>) => {
+    seq.current++; // anything already loading is now out of date
     if (optimistic) setData((d) => (d ? optimistic(d) : d));
     const { error } = await save();
     if (error) setError(error.message);
@@ -126,10 +135,15 @@ export function useTrip(id: string) {
       const used = data?.legs.reduce((s, l) => s + l.nights, 0) ?? 0;
       const open = data?.trip.end_date ? nightsBetween(data.trip.start_date, data.trip.end_date) - used : 0;
       const nights = data?.trip.end_date ? Math.max(1, open) : 2;
-      const row = 'lat' in g
-        ? { trip_id: id, position, name: g.name, country: g.country as string | null, country_code: (g as any).country_code ?? null, lat: g.lat as number | null, lon: g.lon as number | null, nights }
-        : { trip_id: id, position, name: g.name, country: null, country_code: null, lat: null, lon: null, nights };
-      return run(null, () => supabase.from('legs').insert(row));
+      return run(null, async () => {
+        // A typed-in stop still gets a spot on the map: use the best town or city match for its name.
+        let hit: GeoResult | null = 'lat' in g ? g : null;
+        if (!hit) hit = (await searchCities(g.name, i18n.language || 'en').catch(() => []))[0] ?? null;
+        const row = hit
+          ? { trip_id: id, position, name: g.name, country: hit.country as string | null, country_code: (hit as any).country_code ?? null, lat: hit.lat as number | null, lon: hit.lon as number | null, nights }
+          : { trip_id: id, position, name: g.name, country: null, country_code: null, lat: null, lon: null, nights };
+        return supabase.from('legs').insert(row);
+      });
     },
     /** Adds a stop right after another one (or first when afterLegId is null). */
     insertLeg: (g: { name: string; country: string | null; country_code: string | null; lat: number | null; lon: number | null }, afterLegId: string | null, nights: number) =>
@@ -177,12 +191,21 @@ export function useTrip(id: string) {
         return { ...d, segments: [...rest, { id: 'tmp', ...next } as Segment] };
       }, () => supabase.from('segments').upsert(next, { onConflict: 'from_leg,to_leg' }));
     },
-    addIdea: (idea: { title: string; leg_id: string | null; note: string; link: string; lat?: number | null; lon?: number | null } & PlaceInfo) =>
+    addIdea: (idea: { title: string; leg_id: string | null; note: string; link: string; lat?: number | null; lon?: number | null; tags?: string[] } & PlaceInfo) =>
       run(null, async () => {
         const r = await supabase.from('ideas').insert({ trip_id: id, ...idea, note: idea.note || null, link: idea.link || null, geo_tried: idea.lat != null }).select('id').single();
         if (r.error) return r;
         return supabase.from('idea_votes').insert({ idea_id: r.data.id, trip_id: id });
       }),
+    /** Change an idea's name, note, link or stop. A stop change also moves it on the map (it gets looked up again). */
+    editIdea: (ideaId: string, ch: { title: string; note: string; link: string; leg_id: string | null; tags: string[] }) => {
+      const old = data?.ideas.find((x) => x.id === ideaId);
+      const moved = !!old && old.leg_id !== ch.leg_id;
+      const row = { title: ch.title.trim(), note: ch.note.trim() || null, link: ch.link.trim() || null, leg_id: ch.leg_id, tags: ch.tags,
+        ...(moved ? { lat: null, lon: null, geo_tried: false } : {}) };
+      return run((d) => ({ ...d, ideas: d.ideas.map((x) => (x.id === ideaId ? { ...x, ...row } : x)) }),
+        () => supabase.from('ideas').update(row).eq('id', ideaId));
+    },
     removeIdea: (ideaId: string) =>
       run((d) => ({ ...d, ideas: d.ideas.filter((x) => x.id !== ideaId) }), () => supabase.from('ideas').delete().eq('id', ideaId)),
     toggleVote: (ideaId: string) => {
@@ -287,7 +310,8 @@ export function useTrip(id: string) {
       run((d) => ({ ...d, trip: { ...d.trip, currency } }), () => supabase.from('trips').update({ currency }).eq('id', id)),
     /** Saves an expense and everyone's part of it (replacing the old parts when editing). */
     saveExpense: (e: Omit<Expense, 'id' | 'trip_id' | 'created_by' | 'created_at'>, parts: Record<string, number>, expenseId?: string) =>
-      run(null, async () => {
+      run(expenseId ? (d) => ({ ...d, expenses: d.expenses.map((x) => (x.id === expenseId ? { ...x, ...e, title: e.title.trim() } : x)),
+        shares: [...d.shares.filter((x) => x.expense_id !== expenseId), ...Object.entries(parts).filter(([, a]) => a > 0).map(([user_id, amount]) => ({ expense_id: expenseId, trip_id: id, user_id, amount }) as any)] }) : null, async () => {
         const row = { ...e, title: e.title.trim(), trip_id: id };
         const r = expenseId
           ? await supabase.from('expenses').update(row).eq('id', expenseId).select('id').single()

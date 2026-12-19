@@ -28,6 +28,8 @@ export type Idea = {
   id: string; trip_id: string; leg_id: string | null; title: string; note: string | null; link: string | null;
   created_by: string; place_id: string | null; created_at: string;
   lat?: number | null; lon?: number | null; geo_tried?: boolean;
+  /** Preset keys like 'cafe' or 'hike', or custom labels as 'c:<label>'. */
+  tags?: string[];
 } & PlaceInfo;
 export type Vote = { idea_id: string; user_id: string; trip_id: string; must: boolean };
 

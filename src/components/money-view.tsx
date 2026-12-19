@@ -5,8 +5,8 @@ import { Linking, Platform, Pressable, Share as RNShare, View } from 'react-nati
 import { fonts } from '@/constants/theme';
 import { fmtDate, parseDay, today } from '@/lib/dates';
 import {
-  balances, CATEGORIES, CATEGORY_ICON, CURRENCIES, TYPICAL_SPLIT, decimals, fetchRates, fmtMoney, payLink, round, settlePlan, splitEven, splitItems,
-  currencyFor, EXPENSE_STATUSES, type Category, type Expense, type ExpenseStatus, type PayMethod, type ReceiptItem,
+  balances, CATEGORIES, catIcon, customCat, isCustomCat, tripCats, type CatKey, CURRENCIES, TYPICAL_SPLIT, decimals, fetchRates, fmtMoney, payLink, round, settlePlan, splitEven, splitItems,
+  currencyFor, EXPENSE_STATUSES, type Expense, type ExpenseStatus, type PayMethod, type ReceiptItem,
 } from '@/lib/money';
 import { guestInUse, personName, tripPeople } from '@/lib/people';
 import { partySize } from '@/lib/party';
@@ -25,8 +25,11 @@ type Api = ReturnType<typeof useTrip>;
 const nameOf = personName;
 const parseAmount = (s: string) => Number(s.replace(/[^0-9.,]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.')) || 0;
 
+const catLabel = (t: (k: string) => string, k: string) => (isCustomCat(k) ? k.slice(2) : t(`money.cat.${k}`));
+
 export function MoneyView({ d, api }: { d: TripData; api: Api }) {
   const { t, i18n } = useTranslation();
+  const catName = (k: string) => catLabel(t, k);
   const c = useColors();
   const lang = i18n.language;
   const cur = d.trip.currency ?? 'USD';
@@ -46,8 +49,10 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
   const planned = sumOf('planned');
   const paidIds = new Set(d.expenses.filter((e) => e.status === 'paid').map((e) => e.id));
   const mine = round(d.shares.filter((s) => s.user_id === d.me && paidIds.has(s.expense_id)).reduce((s, x) => s + x.amount * (d.expenses.find((e) => e.id === x.expense_id)?.rate ?? 1), 0), cur);
+  // My share once booked and planned costs are paid too.
+  const mineAll = round(d.shares.filter((s) => s.user_id === d.me).reduce((s, x) => s + x.amount * (d.expenses.find((e) => e.id === x.expense_id)?.rate ?? 1), 0), cur);
   const myBal = bal[d.me] ?? 0;
-  const byCat = CATEGORIES.map((k) => ({ k, v: d.expenses.filter((e) => e.category === k && e.status === 'paid').reduce((s, e) => s + e.amount * e.rate, 0) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const byCat = tripCats(d.trip.budget_split, d.expenses).map((k) => ({ k, v: d.expenses.filter((e) => e.category === k).reduce((s, e) => s + e.amount * e.rate, 0) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const me = d.members.find((m) => m.user_id === d.me)?.profiles;
   const noHandles = !me?.pay_venmo && !me?.pay_cashapp && !me?.pay_paypal && !me?.pay_zelle && !me?.pay_applecash && !me?.pay_cash;
 
@@ -67,7 +72,7 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
         <T style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: 36, lineHeight: 42 }}>{money(total)}</T>
         {(booked > 0 || planned > 0) && (
           <T variant="small" style={{ color: c.heroMute, marginTop: -8 }}>
-            {[booked > 0 && t('money.bookedSum', { amount: money(booked) }), planned > 0 && t('money.plannedSum', { amount: money(planned) })].filter(Boolean).join(' · ')}
+            {[t('money.tripTotal', { amount: money(round(total + booked + planned, cur)) }), booked > 0 && t('money.bookedSum', { amount: money(booked) }), planned > 0 && t('money.plannedSum', { amount: money(planned) })].filter(Boolean).join(' · ')}
           </T>
         )}
         {pickCur && (
@@ -87,6 +92,7 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
           <View style={{ flex: 1, backgroundColor: '#ffffff12', borderRadius: 12, padding: 10, gap: 2 }}>
             <T variant="label" style={{ color: c.heroMute }}>{t('money.yourShare')}</T>
             <T variant="bold" style={{ color: c.heroInk }}>{money(mine)}</T>
+            {mineAll > mine + 0.004 && <T variant="label" style={{ color: c.heroMute, fontSize: 11 }}>{t('money.projected', { amount: money(mineAll) })}</T>}
           </View>
           <View style={{ flex: 1, backgroundColor: myBal > 0.004 ? '#86a77f40' : myBal < -0.004 ? '#f1d77a33' : '#ffffff12', borderRadius: 12, padding: 10, gap: 2 }}>
             <T variant="label" style={{ color: c.heroMute }}>{myBal > 0.004 ? t('money.owedToYou') : myBal < -0.004 ? t('money.youOwe') : t('money.square')}</T>
@@ -99,7 +105,7 @@ export function MoneyView({ d, api }: { d: TripData; api: Api }) {
               {byCat.map((x, i) => <View key={x.k} style={{ flex: x.v, backgroundColor: ['#f1d77a', '#86a77f', '#e08a5b', '#7fa8c9', '#c79bd3', '#bccbd6'][i % 6] }} />)}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {byCat.map((x) => <T key={x.k} variant="label" style={{ color: c.heroMute }}>{CATEGORY_ICON[x.k]} {t(`money.cat.${x.k}`)} {money(x.v)}</T>)}
+              {byCat.map((x) => <T key={x.k} variant="label" style={{ color: c.heroMute }}>{catIcon(x.k)} {catName(x.k)} {money(x.v)}</T>)}
             </View>
           </View>
         )}
@@ -191,7 +197,7 @@ function ExpenseRow({ d, e, cur, onEdit, onRemove }: { d: TripData; e: Expense; 
     <Card style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-          <T style={{ fontSize: 18, lineHeight: 24 }}>{CATEGORY_ICON[e.category]}</T>
+          <T style={{ fontSize: 18, lineHeight: 24 }}>{catIcon(e.category)}</T>
         </View>
         <View style={{ flex: 1, gap: 1 }}>
           <T variant="bold">{e.title}</T>
@@ -222,6 +228,7 @@ function ExpenseRow({ d, e, cur, onEdit, onRemove }: { d: TripData; e: Expense; 
 
 function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: Expense; onDone: () => void }) {
   const { t, i18n } = useTranslation();
+  const catName = (k: string) => catLabel(t, k);
   const c = useColors();
   const tripCur = d.trip.currency ?? 'USD';
   const everyone = tripPeople(d);
@@ -237,7 +244,7 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
   const [currency, setCurrency] = useState(init?.currency ?? localCur());
   const [rate, setRate] = useState(init ? String(init.rate) : '1');
   const [rateAuto, setRateAuto] = useState(!init);
-  const [category, setCategory] = useState<Category>(init?.category ?? 'food');
+  const [category, setCategory] = useState<CatKey>(init?.category ?? 'food');
   const [paidBy, setPaidBy] = useState(init?.paid_by ?? d.me);
   const [split, setSplit] = useState<'equal' | 'amounts' | 'items' | 'none'>(init?.split ?? 'equal');
   const [status, setStatus] = useState<ExpenseStatus>(init?.status ?? 'paid');
@@ -306,9 +313,7 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
     <Card style={{ gap: 8, borderColor: c.hero }}>
       <Field value={title} onChangeText={(v) => { setTitle(v); setErr(null); }} placeholder={t('money.titlePh')} accessibilityLabel={t('money.what')} maxLength={200} />
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        {split === 'none' ? (
-        <T variant="small" style={{ color: c.mute }}>{t('money.notSplitHelp', { name: pname(paidBy) })}</T>
-      ) : split === 'items' ? (
+        {split === 'items' ? (
           <T style={{ flex: 1, fontSize: 22, fontFamily: fonts.bodyBold, paddingVertical: 8 }}>{money(total)}</T>
         ) : (
           <Field value={amount} onChangeText={(v) => { setAmount(v); setErr(null); }} placeholder="0.00" keyboardType="decimal-pad"
@@ -331,7 +336,7 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
 
       {label(t('money.category'))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {CATEGORIES.map((k) => pill(category === k, `${CATEGORY_ICON[k]} ${t(`money.cat.${k}`)}`, () => setCategory(k), k))}
+        {tripCats(d.trip.budget_split, d.expenses).map((k) => pill(category === k, `${catIcon(k)} ${catName(k)}`, () => setCategory(k), k))}
       </View>
 
       {label(t('money.whoPaid'))}
@@ -386,6 +391,8 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
             );
           })()}
         </View>
+      ) : split === 'none' ? (
+        <T variant="small" style={{ color: c.mute }}>{t('money.notSplitHelp', { name: pname(paidBy) })}</T>
       ) : split === 'equal' ? (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -412,7 +419,11 @@ function ExpenseForm({ d, api, init, onDone }: { d: TripData; api: Api; init?: E
 
       {label(t('money.statusLabel'))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {EXPENSE_STATUSES.map((k) => pill(status === k, t(`money.status.${k}`), () => setStatus(k), k))}
+        {EXPENSE_STATUSES.map((k) => pill(status === k, t(`money.status.${k}`), () => {
+          setStatus(k);
+          // Booking or planning ahead: don't stamp it with today's date when the trip hasn't started.
+          if (!init && k !== 'paid' && day === today() && today() < d.trip.start_date) setDay(d.trip.dates_set === false ? '' : d.trip.start_date);
+        }, k))}
       </View>
       {status !== 'paid' && <T variant="small" style={{ color: c.mute }}>{t('money.statusHelp')}</T>}
 
@@ -611,7 +622,9 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
   const [edit, setEdit] = useState(false);
   const [val, setVal] = useState('');
   const [parts, setParts] = useState<Record<string, string>>({});
+  const [newCat, setNewCat] = useState('');
   const money = (n: number) => fmtMoney(n, cur, i18n.language);
+  const catName = (k: string) => catLabel(t, k);
   const startEdit = () => {
     setVal(goal ? String(goal) : '');
     setParts(Object.fromEntries(Object.entries(split).map(([k, v]) => [k, String(v)])));
@@ -619,7 +632,7 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
   };
 
   if (edit) {
-    const nums = Object.fromEntries(CATEGORIES.map((k) => [k, parseAmount(parts[k] ?? '')]).filter(([, v]) => (v as number) > 0)) as Record<string, number>;
+    const nums = Object.fromEntries(Object.keys(parts).map((k) => [k, parseAmount(parts[k] ?? '')]).filter(([, v]) => (v as number) > 0)) as Record<string, number>;
     const assigned = round(Object.values(nums).reduce((x, y) => x + y, 0), cur);
     const typed = parseAmount(val);
     const total = typed > 0 ? typed : assigned;
@@ -627,9 +640,19 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
       if (!(typed > 0)) return;
       setParts(Object.fromEntries(Object.entries(TYPICAL_SPLIT).map(([k, f]) => [k, String(round(typed * (f as number), cur))])));
     };
+    const addCat = () => {
+      const name = newCat.trim();
+      if (!name) return;
+      const builtIn = CATEGORIES.find((k) => t(`money.cat.${k}`).toLowerCase() === name.toLowerCase());
+      const k = builtIn ?? customCat(name);
+      setParts((p) => ({ ...p, [k]: p[k] ?? '' }));
+      setNewCat('');
+    };
     const save = () => {
-      const has = Object.keys(nums).length > 0;
-      api.setBudget(total > 0 ? total : null, has ? nums : null);
+      // Keep a custom category even at 0, so it stays pickable for expenses.
+      const keep = { ...Object.fromEntries(Object.keys(parts).filter(isCustomCat).map((k) => [k, 0])), ...nums };
+      const has = Object.keys(keep).length > 0;
+      api.setBudget(total > 0 ? total : null, has ? keep : null);
       setEdit(false);
     };
     return (
@@ -647,14 +670,23 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
           </View>
           <T variant="small" style={{ color: c.mute }}>{t('money.budgetSplitHelp')}</T>
         </View>
-        {CATEGORIES.map((k) => (
+        {[...new Set([...tripCats(split, d.expenses), ...(Object.keys(parts) as CatKey[])])].map((k) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T style={{ fontSize: 18, width: 26 }}>{CATEGORY_ICON[k]}</T>
-            <T variant="small" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{t(`money.cat.${k}`)}</T>
+            <T style={{ fontSize: 18, width: 26 }}>{catIcon(k)}</T>
+            <T variant="small" style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{catName(k)}</T>
             <Field value={parts[k] ?? ''} onChangeText={(v) => setParts((p) => ({ ...p, [k]: v }))} placeholder="0" keyboardType="decimal-pad"
-              accessibilityLabel={t(`money.cat.${k}`)} style={{ width: 110 }} />
+              accessibilityLabel={catName(k)} style={{ width: 110 }} />
+            {isCustomCat(k) && !d.expenses.some((e) => e.category === k) && (
+              <IconBtn glyph="✕" label={t('money.catRemove', { name: catName(k) })} onPress={() => setParts((p) => { const n = { ...p }; delete n[k]; return n; })} />
+            )}
           </View>
         ))}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T style={{ fontSize: 18, width: 26 }}>🏷️</T>
+          <Field value={newCat} onChangeText={setNewCat} placeholder={t('money.catNewPh')} accessibilityLabel={t('money.catNewPh')} maxLength={30}
+            onSubmitEditing={addCat} style={{ flex: 1, minWidth: 0 }} />
+          <Btn small kind="ghost" title={t('money.catAdd')} onPress={addCat} disabled={!newCat.trim()} />
+        </View>
         {assigned > 0 && (
           <T variant="small" style={{ color: typed > 0 && assigned > typed ? c.danger : c.mute }}>
             {typed > 0 && assigned > typed ? t('money.budgetOverAssigned', { amount: money(round(assigned - typed, cur)) })
@@ -681,7 +713,7 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
   const left = round(goal - used, cur);
   const seg = (v: number, color: string, key: string) => (v > 0 ? <View key={key} style={{ flex: v, backgroundColor: color }} /> : null);
   const usedBy = (k: string) => round(d.expenses.filter((e) => e.category === k).reduce((s2, e) => s2 + e.amount * e.rate, 0), cur);
-  const rows = CATEGORIES.map((k) => ({ k, plan: Number(split[k] ?? 0), used: usedBy(k) })).filter((r) => r.plan > 0 || r.used > 0);
+  const rows = tripCats(split, d.expenses).map((k) => ({ k, plan: Number(split[k] ?? 0), used: usedBy(k) })).filter((r) => r.plan > 0 || r.used > 0);
   const hasSplit = Object.keys(split).length > 0;
   return (
     <Card style={{ gap: 8 }}>
@@ -709,8 +741,8 @@ function TripBudget({ d, api, paid, booked, planned }: { d: TripData; api: Api; 
             return (
               <View key={r.k} style={{ gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <T style={{ fontSize: 16, width: 24 }}>{CATEGORY_ICON[r.k]}</T>
-                  <T variant="bold" style={{ flex: 1, minWidth: 0, fontSize: 14 }} numberOfLines={1}>{t(`money.cat.${r.k}`)}</T>
+                  <T style={{ fontSize: 16, width: 24 }}>{catIcon(r.k)}</T>
+                  <T variant="bold" style={{ flex: 1, minWidth: 0, fontSize: 14 }} numberOfLines={1}>{catName(r.k)}</T>
                   <T variant="small" style={{ color: over ? c.danger : c.mute }}>
                     {r.plan > 0 ? t('money.budgetCatUsed', { used: money(r.used), plan: money(r.plan) }) : t('money.budgetNoPlan', { used: money(r.used) })}
                   </T>
@@ -762,7 +794,7 @@ export function Travelers({ d, api }: { d: TripData; api: Api }) {
         <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Avatar id={g.id} name={g.name} size={26} />
           <T style={{ flex: 1 }}>{g.name} <T variant="small" style={{ color: c.mute }}>· {t('money.notJoined')}</T></T>
-          <IconBtn glyph="✕" label={t('money.remove')} onPress={() => (guestInUse(d, g.id) ? setMsg(t('money.guestInUse', { name: g.name })) : api.removeGuest(g.id))} />
+          <IconBtn glyph="✕" label={t('money.removeTraveler', { name: g.name })} onPress={() => (guestInUse(d, g.id) ? setMsg(t('money.guestInUse', { name: g.name })) : api.removeGuest(g.id))} />
         </View>
       ))}
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

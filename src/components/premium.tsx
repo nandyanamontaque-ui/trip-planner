@@ -76,6 +76,16 @@ export function PremiumCard({ isPremium }: { isPremium: boolean }) {
   );
 }
 
+/** Buy a Trip Pass for this trip ($9.99 once, Premium for everyone on it). Web only. */
+export function TripPassButton({ tripId }: { tripId: string }) {
+  const { t } = useTranslation();
+  const me = useMyPlan();
+  if (!canPay('tripPass') || !me.user) return null;
+  return (
+    <Btn small title={t('premium.passBuy', { price: PRICES.pass })} onPress={() => Linking.openURL(payUrl(PAY_LINKS.tripPass, me.user, tripId))} style={{ alignSelf: 'flex-start' }} />
+  );
+}
+
 /** A small "See what's in Premium" link for locked features. */
 export function PremiumLink() {
   const { t } = useTranslation();

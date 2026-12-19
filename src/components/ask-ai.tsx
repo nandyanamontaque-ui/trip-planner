@@ -10,7 +10,7 @@ import { flagFor } from '@/lib/flags';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import { useColors } from '@/lib/theme';
 
-import { PremiumLink } from './premium';
+import { PremiumLink, TripPassButton } from './premium';
 import { Btn, Card, Field, T } from './ui';
 import { TabGlyph } from './tab-icons';
 
@@ -35,7 +35,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
   const [cap, setCap] = useState('');
   // Budget help (Money tab) is Premium only.
   const [premium, setPremium] = useState<boolean | null>(where === 'money' ? null : true);
-  useEffect(() => { if (premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [premium]);
+  useEffect(() => { if (premium === null) getAllowance(d.trip.id).then((a) => setPremium(!!a && a.plan !== 'free')); }, [premium, d.trip.id]);
 
   const prompts: string[] = t(`ai.prompts.${where}`, { returnObjects: true }) as string[];
   const legByName = (name: string) => d.legs.find((l) => norm(l.name) === norm(name)) ?? null;
@@ -108,6 +108,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
       {premium === false ? (
         <View style={{ gap: 8 }}>
           <T variant="small">{t('ai.moneyLock')}</T>
+          <TripPassButton tripId={d.trip.id} />
           <PremiumLink />
         </View>
       ) : <>

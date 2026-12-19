@@ -9,7 +9,7 @@ import { partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
-import { PremiumLink } from './premium';
+import { PremiumLink, TripPassButton } from './premium';
 import { AiProgress } from './ai-progress';
 import { Btn, Card, Field, T } from './ui';
 import { TabGlyph } from './tab-icons';
@@ -35,7 +35,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<number[]>([]);
 
-  useEffect(() => { if (premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [premium]);
+  useEffect(() => { if (premium === null) getAllowance(d.trip.id).then((a) => setPremium(!!a && a.plan !== 'free')); }, [premium, d.trip.id]);
 
   if (!d.legs.length) return null;
   const i = Math.min(leg, d.legs.length - 1);
@@ -135,6 +135,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
         <View style={{ gap: 6, padding: 12, borderRadius: 12, backgroundColor: c.soft }}>
           <T variant="bold">🔒 {t('bookAi.lockTitle')}</T>
           <T variant="small" style={{ color: c.mute }}>{t('bookAi.lockSub')}</T>
+          <TripPassButton tripId={d.trip.id} />
           <PremiumLink />
         </View>
       ) : <>

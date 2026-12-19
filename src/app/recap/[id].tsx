@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { fmtDate, legRanges, nightsBetween, parseDay, today } from '@/lib/dates';
 import { flagFor, legFlag } from '@/lib/flags';
 import { km } from '@/lib/geo';
-import { balances, CATEGORY_ICON, fmtMoney, settlePlan, type Category } from '@/lib/money';
+import { balances, catIcon, fmtMoney, isCustomCat, settlePlan, type CatKey } from '@/lib/money';
 import { legColor } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
 import { useTrip, type TripData } from '@/lib/trip-data';
@@ -64,7 +64,7 @@ function useStats(d: TripData | null, lang: string) {
     const cur = d.trip.currency ?? 'USD';
     const inTrip = (e: { amount: number; rate: number }) => e.amount * (e.rate || 1);
     const total = d.expenses.reduce((s, e) => s + inTrip(e), 0);
-    const byCat = new Map<Category, number>();
+    const byCat = new Map<CatKey, number>();
     d.expenses.forEach((e) => byCat.set(e.category, (byCat.get(e.category) ?? 0) + inTrip(e)));
     const topCat = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
     const biggest = [...d.expenses].sort((a, b) => inTrip(b) - inTrip(a))[0] ?? null;
@@ -190,7 +190,7 @@ function Recap({ id }: { id: string }) {
         {big(s.fmt(s.total), '#f5df8a', 56)}
         {crew && line(t('recap.each', { amt: s.fmt(s.total / d.members.length) }), '#faf6ee')}
         <View style={{ gap: 12, marginTop: 22 }}>
-          {s.topCat && award(CATEGORY_ICON[s.topCat[0]], t('recap.topCat'), `${t(`money.cat.${s.topCat[0]}`)} · ${s.fmt(s.topCat[1])}`, '#faf6ee', '#b8c6d4')}
+          {s.topCat && award(catIcon(s.topCat[0]), t('recap.topCat'), `${isCustomCat(s.topCat[0]) ? s.topCat[0].slice(2) : t(`money.cat.${s.topCat[0]}`)} · ${s.fmt(s.topCat[1])}`, '#faf6ee', '#b8c6d4')}
           {s.biggest && award('🏆', t('recap.biggest'), `${s.biggest.title} · ${s.fmt(s.biggestAmt)}`, '#faf6ee', '#b8c6d4')}
           {crew && award(s.open ? '⏳' : '✅', t('recap.settled'), s.open ? t('recap.pending', { count: s.open }) : t('recap.allSquare'), '#faf6ee', '#b8c6d4')}
         </View>

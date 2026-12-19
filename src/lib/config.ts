@@ -31,6 +31,6 @@ export const PAY_LINKS = {
   premiumYear: 'https://buy.stripe.com/fZuaEXc7Bg9WbCJbs76Vq02',
   plusMonth: 'https://buy.stripe.com/5kQcN5gnR1f2gX33ZF6Vq03',
   plusYear: 'https://buy.stripe.com/9B6cN5c7Be1O8qx7bR6Vq04',
-  tripPass: '',
+  tripPass: 'https://buy.stripe.com/3cIfZh1sX7DqbCJbs76Vq05',
 };
 export const PORTAL_URL = 'https://billing.stripe.com/p/login/28E3cvfjN6zm8qxcwb6Vq00';

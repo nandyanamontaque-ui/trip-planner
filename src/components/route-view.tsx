@@ -83,7 +83,7 @@ export function RouteView({ d, api }: { d: TripData; api: Api }) {
       ))}
       <Card style={{ gap: 8, marginTop: 16, backgroundColor: c.soft }}>
         <T variant="h3">{t('route.addStop')}</T>
-        <PlaceSearch placeholder={t('route.addStopPh')} buttonLabel={t('route.addStop')} onPick={api.addLeg}
+        <PlaceSearch cities placeholder={t('route.addStopPh')} buttonLabel={t('route.addStop')} onPick={api.addLeg}
  />
       </Card>
     </View>

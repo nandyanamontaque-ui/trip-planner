@@ -35,8 +35,24 @@ export async function searchPlaces(q: string, lang: string, near?: { lat: number
   return searchOsm(q, lang, near);
 }
 
-async function searchOsm(q: string, lang: string, near?: { lat: number; lon: number } | null): Promise<GeoResult[]> {
+/** For trip stops: towns and cities first. Google alone tends to answer "San Juan" with a neighborhood,
+ *  so OpenStreetMap's settlements go on top and Google's matches follow. */
+export async function searchCities(q: string, lang: string): Promise<GeoResult[]> {
+  const [osm, g] = await Promise.all([
+    searchOsm(q, lang, null, 'settlement').catch(() => [] as GeoResult[]),
+    searchPlaces(q, lang).catch(() => [] as GeoResult[]),
+  ]);
+  const out: GeoResult[] = [];
+  for (const r of [...osm.slice(0, 4), ...g]) {
+    if (out.some((o) => o.name.toLowerCase() === r.name.toLowerCase() && km(o.lat, o.lon, r.lat, r.lon) < 15)) continue;
+    out.push(r);
+  }
+  return out.slice(0, 7);
+}
+
+async function searchOsm(q: string, lang: string, near?: { lat: number; lon: number } | null, featureType?: 'settlement'): Promise<GeoResult[]> {
   const params = new URLSearchParams({ q, format: 'jsonv2', limit: '6', addressdetails: '1', 'accept-language': lang });
+  if (featureType) params.set('featuretype', featureType);
   if (near) {
     const d = 1.5;
     params.set('viewbox', `${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`);
@@ -49,10 +65,12 @@ async function searchOsm(q: string, lang: string, near?: { lat: number; lon: num
   return rows.map((r) => {
     const a = r.address || {};
     const name = r.name || a.city || a.town || a.village || String(r.display_name).split(',')[0];
+    // US territories (Puerto Rico, Guam...) come back as part of the US; show them as themselves, like Google does.
+    const terr = /^US-(PR|GU|VI|AS|MP)$/.exec(a['ISO3166-2-lvl4'] ?? '');
     return {
       name,
-      country: a.country ?? null,
-      country_code: typeof a.country_code === 'string' && /^[a-z]{2}$/.test(a.country_code) ? a.country_code : null,
+      country: terr ? (a.state ?? a.country ?? null) : a.country ?? null,
+      country_code: terr ? terr[1].toLowerCase() : typeof a.country_code === 'string' && /^[a-z]{2}$/.test(a.country_code) ? a.country_code : null,
       lat: Number(r.lat),
       lon: Number(r.lon),
       label: String(r.display_name),
