@@ -21,6 +21,8 @@ const BUDGETS = ['low', 'mid', 'high', 'any', 'custom'] as const;
 const BUDGET_TEXT: Record<(typeof BUDGETS)[number], string> = {
   low: 'under $1,000', mid: '$1,000 to $2,500', high: 'over $2,500', any: 'not sure yet', custom: '',
 };
+const FLIGHTS = ['any', 'f300', 'f600', 'f1000', 'custom'] as const;
+const FLIGHT_TEXT: Record<(typeof FLIGHTS)[number], string> = { any: '', f300: 'under $300', f600: 'under $600', f1000: 'under $1,000', custom: '' };
 const LENGTHS = ['weekend', 'week', 'twoWeeks', 'month', 'exact', 'range', 'unsure'] as const;
 type Length = (typeof LENGTHS)[number];
 const LENGTH_TEXT: Record<Length, string> = {
@@ -100,6 +102,8 @@ function Brainstorm() {
   const [budget, setBudget] = useState<(typeof BUDGETS)[number]>('any');
   const [vibes, setVibes] = useState<string[]>([]);
   const [customBudget, setCustomBudget] = useState('');
+  const [flights, setFlights] = useState<(typeof FLIGHTS)[number]>('any');
+  const [customFlights, setCustomFlights] = useState('');
   const [other, setOther] = useState(false);
   const [otherVibe, setOtherVibe] = useState('');
   const [from, setFrom] = useState('');
@@ -127,7 +131,7 @@ function Brainstorm() {
   const go = async () => {
     setBusy(true); setErr(null); setProg(null);
     try {
-      const ideas = await brainstorm({ people, length: lengthText, when: whenText, avoid: rows.slice(0, 30).map((r) => r.idea.title), budget: budget === 'custom' ? (customBudget ? `about $${customBudget} per person` : 'not sure yet') : BUDGET_TEXT[budget], vibes: other && otherVibe.trim() ? [...vibes, otherVibe.trim()] : vibes, from, where, notes, lang: i18n.language }, setProg);
+      const ideas = await brainstorm({ people, length: lengthText, when: whenText, avoid: rows.slice(0, 30).map((r) => r.idea.title), flight_budget: flights === 'custom' ? (customFlights ? `up to $${customFlights}` : '') : FLIGHT_TEXT[flights], budget: budget === 'custom' ? (customBudget ? `about $${customBudget} per person` : 'not sure yet') : BUDGET_TEXT[budget], vibes: other && otherVibe.trim() ? [...vibes, otherVibe.trim()] : vibes, from, where, notes, lang: i18n.language }, setProg);
       const saved = await saveBatch(ideas);
       setRows((xs) => [...saved, ...xs]);
     } catch (e) {
@@ -224,6 +228,24 @@ function Brainstorm() {
             )}
           </View>
           <View style={{ gap: 8 }}>
+            <T variant="label" style={{ color: c.mute }}>{t('brain.flights')}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {FLIGHTS.map((f) => <Pill key={f} on={flights === f} text={t(`brain.flightOpts.${f}`)} onPress={() => setFlights(f)} />)}
+            </View>
+            {flights === 'custom' && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T variant="bold">$</T>
+                <Field style={{ width: 140 }} keyboardType="number-pad" placeholder="500" accessibilityLabel={t('brain.flights')}
+                  value={customFlights} onChangeText={(v) => setCustomFlights(v.replace(/[^0-9]/g, '').slice(0, 6))} autoFocus />
+                <T variant="small" style={{ color: c.mute }}>{t('brain.roundTrip')}</T>
+              </View>
+            )}
+            {flights !== 'any' && !from.trim() && <T variant="small" style={{ color: c.mute }}>{t('brain.fromHint')}</T>}
+            {flights !== 'any' && (
+              <Field placeholder={t('brain.fromPh')} accessibilityLabel={t('brain.from')} value={from} onChangeText={setFrom} />
+            )}
+          </View>
+          <View style={{ gap: 8 }}>
             <T variant="label" style={{ color: c.mute }}>{t('brain.vibes')}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {VIBES.map((v) => <Pill key={v} on={vibes.includes(v)} text={t(`brain.vibe.${v}`)} onPress={() => toggleVibe(v)} />)}
@@ -234,7 +256,7 @@ function Brainstorm() {
                 onChangeText={(v) => setOtherVibe(v.slice(0, 40))} autoFocus />
             )}
           </View>
-          <Field placeholder={t('brain.fromPh')} accessibilityLabel={t('brain.from')} value={from} onChangeText={setFrom} />
+          {flights === 'any' && <Field placeholder={t('brain.fromPh')} accessibilityLabel={t('brain.from')} value={from} onChangeText={setFrom} />}
           <Field placeholder={t('brain.wherePh')} accessibilityLabel={t('brain.where')} value={where} onChangeText={setWhere} />
           <Field placeholder={t('brain.notesPh')} accessibilityLabel={t('brain.notes')} value={notes} onChangeText={setNotes} multiline
             style={{ minHeight: 70, paddingTop: 12, textAlignVertical: 'top' }} />
@@ -262,6 +284,7 @@ function Brainstorm() {
               <Chip tone="sage" text={t('trips.nights', { count: idea.stops.reduce((s, x) => s + x.nights, 0) })} />
             </View>
             <T variant="small" style={{ color: c.mute }}>{idea.cost_note}</T>
+            {!!idea.flight_estimate && <T variant="small" style={{ color: c.mute }}>✈️ {idea.flight_estimate}</T>}
             <T variant="small" style={{ color: c.mute }}>☀️ {idea.best_time}</T>
             <View style={{ gap: 10, marginTop: 4 }}>
               {idea.stops.map((s, j) => {
@@ -300,6 +323,7 @@ function Brainstorm() {
               <Chip tone="sage" text={t('trips.nights', { count: idea.stops.reduce((s, x) => s + x.nights, 0) })} />
             </View>
             <T variant="small" style={{ color: c.mute }}>{idea.cost_note}</T>
+            {!!idea.flight_estimate && <T variant="small" style={{ color: c.mute }}>✈️ {idea.flight_estimate}</T>}
             <T variant="small" style={{ color: c.mute }}>☀️ {idea.best_time}</T>
             <View style={{ gap: 10, marginTop: 4 }}>
               {idea.stops.map((s, j) => {

@@ -7,9 +7,9 @@ export type IdeaStop = {
   name: string; country: string; country_code: string; lat: number; lon: number; nights: number;
   arrive_by: 'start' | Mode; why: string; highlights: string[];
 };
-export type TripIdea = { title: string; pitch: string; cost_per_person: number; cost_note: string; best_time: string; stops: IdeaStop[] };
+export type TripIdea = { title: string; pitch: string; cost_per_person: number; cost_note: string; flight_estimate?: string; best_time: string; stops: IdeaStop[] };
 export type BrainstormInput = {
-  people: number; length: string; when: string; avoid: string[]; budget: string; vibes: string[];
+  people: number; length: string; when: string; avoid: string[]; flight_budget: string; budget: string; vibes: string[];
   from: string; where: string; notes: string; lang: string;
 };
 

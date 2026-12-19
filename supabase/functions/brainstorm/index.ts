@@ -36,12 +36,13 @@ const schema = {
       type: 'array',
       items: {
         type: 'object', additionalProperties: false,
-        required: ['title', 'pitch', 'cost_per_person', 'cost_note', 'best_time', 'stops'],
+        required: ['title', 'pitch', 'cost_per_person', 'cost_note', 'flight_estimate', 'best_time', 'stops'],
         properties: {
           title: { type: 'string', description: 'Short, fun trip name' },
           pitch: { type: 'string', description: 'Two sentences that sell the trip' },
           cost_per_person: { type: 'integer', description: 'Rough total per person in USD, excluding flights from home' },
           cost_note: { type: 'string', description: 'What the estimate covers, one short line' },
+          flight_estimate: { type: 'string', description: 'Rough round-trip flight price per person from where they travel from, e.g. "~$350 round trip from Miami". If origin unknown, say so briefly.' },
           best_time: { type: 'string', description: 'Weather or season note for their dates, one short line' },
           stops: { type: 'array', items: stop },
         },
@@ -55,6 +56,7 @@ Suggest exactly 3 distinct trips that fit what the travelers asked for. Make the
 Each trip's stop nights must add up to a total that fits the requested length (if it's a range or vague, pick a total that fits it; if open, pick what suits the trip). Keep the route realistic: don't cram in more stops than the length allows (roughly one stop per 3 or more nights unless they asked for a fast pace), and order stops so the travel between them makes geographic sense.
 Highlights must be specific, real places, dishes or activities, not generic advice.
 Budget estimates are rough, in USD per person, and exclude flights from home. Say if a trip is a stretch for their budget instead of hiding it.
+If they give a flight budget, only suggest trips whose typical round-trip fare from their home area fits it (for example, from Florida with a $500 flight budget, think Caribbean, Mexico, Central America or US cities, not Europe or Asia). Always give a realistic flight estimate.
 Tailor to the group: solo travelers want safe, social places; couples like romantic touches; groups need things that work for many people and lodging that fits a crowd.
 Write all text in the language you are told to use.`;
 
@@ -93,6 +95,7 @@ Deno.serve(async (req) => {
     `When: ${clip(input.when, 200) || 'flexible'}`,
     `Budget per person (USD, excluding flights from home): ${clip(input.budget, 60) || 'not set'}`,
     `Vibes: ${vibes.join(', ') || 'open to anything'}`,
+    `Flight budget per person, round trip: ${clip(input.flight_budget, 60) || 'not set'}`,
     `Traveling from: ${clip(input.from, 80) || 'not given'}`,
     `Region or places they're considering: ${clip(input.where, 120) || 'anywhere'}`,
     `Anything else: ${clip(input.notes, 500) || 'nothing'}`,
