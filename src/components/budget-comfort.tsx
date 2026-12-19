@@ -91,7 +91,7 @@ export function BudgetComfort({ d, spentEach }: { d: TripData; spentEach: number
             <View style={{ gap: 6 }}>
               <T variant="label" style={{ color: c.mute }}>{t('budget.yours', { cur })}</T>
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                <Field value={val} onChangeText={setVal} placeholder={mine != null ? String(mine) : '1200'} keyboardType="decimal-pad"
+                <Field value={val} onChangeText={setVal} placeholder={mine != null ? String(mine) : t('budget.examplePh')} keyboardType="decimal-pad"
                   accessibilityLabel={t('budget.yours', { cur })} style={{ flex: 1, minWidth: 0, minHeight: 40 }} />
                 <Btn small title={t('common.save')} onPress={save} />
               </View>

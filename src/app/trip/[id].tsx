@@ -4,7 +4,7 @@ import { legFlag } from '@/lib/flags';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
 import { DaysView } from '@/components/days-view';
@@ -19,6 +19,7 @@ import { RouteView } from '@/components/route-view';
 import { Btn, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { useTripPhoto } from '@/lib/trip-photo';
 import { addDays, fmtDate, isValidDay, legRanges, nightsBetween, parseDay, today } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -46,6 +47,8 @@ function TripInner({ id }: { id: string }) {
   const [arm, setArm] = useState(false);
   const [editDates, setEditDates] = useState(false);
   useEffect(() => { if (d) setName(d.trip.name); }, [d?.trip.name]);
+  const [editName, setEditName] = useState(false);
+  const photo = useTripPhoto(d?.legs ?? []);
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
 
   if (!d) return error ? <Screen><T style={{ marginTop: 40 }}>{t('common.error')}</T><Btn title={t('common.back')} onPress={() => router.replace('/')} /></Screen> : <Loading />;
@@ -66,22 +69,34 @@ function TripInner({ id }: { id: string }) {
 
   return (
     <Screen header={
-      <Hero>
+      <Hero photo={photo?.uri} credit={photo && (
+        <Pressable onPress={() => Linking.openURL(photo.page)} accessibilityRole="link">
+          <T variant="label" style={{ color: c.mute, fontSize: 10 }}>{t('trips.photoCredit')}</T>
+        </Pressable>
+      )}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center', marginRight: 'auto' }}>
             <T variant="label" style={{ color: c.heroInk }}>← {t('trips.title')}</T>
           </Pressable>
           <LangSwitch />
         </View>
-        <TextInput value={name} onChangeText={setName} onBlur={saveName} onSubmitEditing={saveName} accessibilityLabel={t('trips.name')}
-          style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: narrow ? 30 : 40, lineHeight: narrow ? 36 : 46, marginTop: 20, padding: 0, width: '100%' }} />
+        {editName ? (
+          <TextInput value={name} onChangeText={setName} onBlur={() => { saveName(); setEditName(false); }} onSubmitEditing={() => { saveName(); setEditName(false); }} accessibilityLabel={t('trips.name')} autoFocus
+            style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: narrow ? 30 : 40, lineHeight: narrow ? 36 : 46, marginTop: 20, padding: 0, width: '100%' }} />
+        ) : (
+          <Pressable onPress={() => setEditName(true)} accessibilityRole="button" accessibilityLabel={`${t('trips.name')}: ${name}`} style={{ marginTop: 20 }}>
+            <Text style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: narrow ? 30 : 40, lineHeight: narrow ? 36 : 46 }}>{name}</Text>
+          </Pressable>
+        )}
         <Pressable onPress={() => setEditDates(!editDates)} accessibilityRole="button" accessibilityLabel={t('trips.editDates')}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 10, alignSelf: 'flex-start' }}>
           <T style={{ color: c.heroInk, fontFamily: fonts.bodyBold }}>
-            {fmtDate(start, i18n.language)} – {fmtDate(addDays(start, nights), i18n.language)}
+            {d.trip.dates_set === false
+              ? (d.trip.rough_month ? t('trips.around', { m: fmtDate(parseDay(`${d.trip.rough_month}-01`), i18n.language, { month: 'long', year: 'numeric' }) }) : t('trips.datesTbd'))
+              : `${fmtDate(start, i18n.language)} – ${fmtDate(addDays(start, nights), i18n.language)}`}
           </T>
           <T variant="label" style={{ color: c.heroMute }}>{t('trips.nights', { count: nights })}, {t('trips.stops', { count: d.legs.length })}</T>
-          {away > 0 && (
+          {away > 0 && d.trip.dates_set !== false && (
             <View style={{ backgroundColor: c.sun, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}>
               <T variant="label" style={{ color: c.sunInk }}>{t('trips.inDays', { count: away })}</T>
             </View>
@@ -122,7 +137,7 @@ function TripInner({ id }: { id: string }) {
                   <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: legColor(d.legs, l.id) ?? c.sage, opacity: 0.85 }} />
                 </View>
                 <T variant="bold" numberOfLines={1} style={{ color: c.heroInk, marginTop: 6, paddingRight: 6, fontFamily: fonts.displayMed }}>{l.name}{legFlag(l) ? ` ${legFlag(l)}` : ''}</T>
-                <T variant="small" numberOfLines={1} style={{ color: c.heroMute, paddingRight: 6 }}>{fmtDate(r[i].start, i18n.language)} · {t('trips.nights', { count: l.nights })}</T>
+                <T variant="small" numberOfLines={1} style={{ color: c.heroMute, paddingRight: 6 }}>{d.trip.dates_set === false ? '' : `${fmtDate(r[i].start, i18n.language)} · `}{t('trips.nights', { count: l.nights })}</T>
               </View>
             ))}
           </ScrollView>
@@ -137,6 +152,7 @@ function TripInner({ id }: { id: string }) {
         ]} />
       </View>
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
+      <ClaimGuest d={d} onClaim={(g) => trip.claimGuest(g)} />
       {d.offline && (
         <View style={{ backgroundColor: c.soft, borderRadius: 12, padding: 12, borderLeftWidth: 4, borderLeftColor: c.accent }}>
           <T variant="small">📴 {t('trips.offline')}</T>
@@ -151,7 +167,27 @@ function TripInner({ id }: { id: string }) {
       {tab === 'map' && <MapView d={d} api={trip} />}
       <View style={{ marginTop: 40, alignItems: 'flex-start', display: d.trip.created_by === d.me ? 'flex' : 'none' }}>
         <Btn kind={arm ? 'danger' : 'quiet'} small title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
+        {d.members.length > 1 && <T variant="small" style={{ color: c.mute, marginTop: 4 }}>{t('trips.deleteShared', { count: d.members.length - 1 })}</T>}
       </View>
     </Screen>
+  );
+}
+
+/** Someone who just joined may already be on the trip as a guest ("Simon"). One tap moves their splits and bookings to their account. */
+function ClaimGuest({ d, onClaim }: { d: NonNullable<ReturnType<typeof useTrip>['data']>; onClaim: (g: string) => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const [hide, setHide] = useState(false);
+  const mine = d.guests.filter((g) => g.created_by !== d.me);
+  if (hide || !mine.length || d.trip.created_by === d.me) return null;
+  return (
+    <View style={{ backgroundColor: c.soft, borderRadius: 12, padding: 12, gap: 8, borderLeftWidth: 4, borderLeftColor: c.sun, marginBottom: 10 }}>
+      <T variant="bold">👋 {t('trips.claimT')}</T>
+      <T variant="small" style={{ color: c.mute }}>{t('trips.claimB')}</T>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        {mine.map((g) => <Btn key={g.id} small title={t('trips.claimMe', { name: g.name })} onPress={() => onClaim(g.id)} />)}
+        <Btn small kind="quiet" title={t('trips.claimNo')} onPress={() => setHide(true)} />
+      </View>
+    </View>
   );
 }

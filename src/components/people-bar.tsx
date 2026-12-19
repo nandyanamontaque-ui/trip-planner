@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { APP_NAME, WEB_URL } from '@/lib/config';
 import { partyMode, partySize } from '@/lib/party';
 import { useColors } from '@/lib/theme';
+import { guestInUse } from '@/lib/people';
 import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Avatar } from './avatar';
@@ -65,7 +66,7 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
         ))}
         <Pressable onPress={openInvite} accessibilityRole="button"
           style={{ marginLeft: 6, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: '#ffffff50', paddingHorizontal: 14, justifyContent: 'center' }}>
-          <T variant="label" style={{ color: c.heroInk }}>+ {mode === 'solo' ? t('party.bringSomeone') : t('people.invite')}</T>
+          <T variant="label" style={{ color: c.heroInk }}>{mode === 'solo' ? `+ ${t('party.bringSomeone')}` : isOwner ? `👥 ${t('people.manage')}` : `+ ${t('people.invite')}`}</T>
         </Pressable>
         {requests.length > 0 && !open && (
           <Pressable onPress={() => setOpen(true)} accessibilityRole="button"
@@ -138,7 +139,25 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
               </View>
             ))}
           </View>
+          {d.guests.map((g) => (
+            <View key={g.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
+              <T variant="small" style={{ color: c.heroInk, flex: 1 }}>{g.name} · <T variant="small" style={{ color: c.heroMute }}>{t('money.notJoined')}</T></T>
+              {!guestInUse(d, g.id) && (
+                <Btn small kind="quiet" color={c.heroInk} title={arm === g.id ? t('people.removeSure') : t('people.remove')} onPress={() => twice(g.id, () => api.removeGuest(g.id))} />
+              )}
+            </View>
+          ))}
           {!isOwner && <Btn small kind="quiet" color={c.heroInk} style={{ alignSelf: 'flex-start' }} title={arm === 'leave' ? t('people.leaveSure') : t('people.leave')} onPress={leave} />}
+          {isOwner && d.members.length > 1 && (() => {
+            const heir = d.members.find((m) => m.user_id !== d.me);
+            const who = heir?.profiles?.display_name || '?';
+            return (
+              <View style={{ gap: 4 }}>
+                <Btn small kind="quiet" color={c.heroInk} style={{ alignSelf: 'flex-start' }} title={arm === 'leave' ? t('people.leaveSure') : t('people.leaveOwner', { name: who })} onPress={leave} />
+                <T variant="small" style={{ color: c.heroMute }}>{t('people.leaveOwnerHelp', { name: who })}</T>
+              </View>
+            );
+          })()}
         </View>
       )}
     </View>

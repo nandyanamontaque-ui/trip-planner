@@ -14,6 +14,8 @@ import { Avatar } from './avatar';
 import { DateField } from './date-field';
 import { FindBookings } from './find-bookings';
 import { memberName } from './ideas-view';
+import { legLabels, tripPeople } from '@/lib/people';
+import { CURRENCIES, fmtMoney } from '@/lib/money';
 import { TimeField } from './time-field';
 import { Btn, Card, Field, IconBtn, T } from './ui';
 import { PackingList } from './packing-list';
@@ -47,7 +49,7 @@ export function legForDate(d: TripData, day: string | null): string | null {
 
 const blank = (me: string): BookingInput => ({
   kind: 'flight', title: '', leg_id: null, start_date: null, start_time: null, end_date: null, end_time: null,
-  from_place: null, to_place: null, address: null, confirmation: null, link: null, notes: null, travelers: me ? [me] : [],
+  from_place: null, to_place: null, address: null, confirmation: null, link: null, notes: null, travelers: me ? [me] : [], status: 'confirmed',
 });
 
 export function BookingsView({ d, api }: { d: TripData; api: Api }) {
@@ -119,8 +121,8 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
 }
 
 function toInput(b: Booking): BookingInput {
-  const { id: _i, trip_id: _t, source: _s, created_by: _c, created_at: _a, ...rest } = b;
-  return rest;
+  const { id: _i, trip_id: _t, source: _s, created_by: _c, created_at: _a, status, ...rest } = b;
+  return { ...rest, status: status === 'planned' ? 'planned' : 'confirmed' };
 }
 
 function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: TripData; onEdit: () => void; onRemove: () => void; onConfirm: () => void }) {
@@ -133,7 +135,12 @@ function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: Tri
   const pending = b.status === 'pending';
   const when = (day: string | null, time: string | null) =>
     [day ? fmtDate(parseDay(day), i18n.language, { weekday: 'short', month: 'short', day: 'numeric' }) : '', fmtTime(time, i18n.language)].filter(Boolean).join(', ');
-  const everyone = d.members.length > 1 && d.members.every((m) => b.travelers.includes(m.user_id));
+  const all = tripPeople(d);
+  const everyone = all.length > 1 && all.every((m) => b.travelers.includes(m.id));
+  const planned = b.status === 'planned';
+  const price = b.price != null ? fmtMoney(Number(b.price), b.price_currency || d.trip.currency || 'USD', i18n.language) : null;
+  const payLine = [price, b.paid === 'paid' ? `✓ ${t('bookings.paidYes')}` : b.paid === 'unpaid' ? t('bookings.paidNo') : null,
+    b.paid === 'unpaid' && b.pay_by ? t('bookings.payBy', { date: fmtDate(parseDay(b.pay_by), i18n.language, { month: 'short', day: 'numeric' }) }) : null].filter(Boolean).join(' · ');
 
   const copy = async () => {
     if (!b.confirmation) return;
@@ -153,7 +160,12 @@ function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: Tri
   const route = b.from_place || b.to_place ? `${b.from_place ?? '?'} → ${b.to_place ?? '?'}` : '';
 
   return (
-    <Card style={{ gap: 6, borderLeftWidth: 6, borderLeftColor: legColor(d.legs, b.leg_id) ?? c.line, ...(pending ? { borderColor: c.accent, borderStyle: 'dashed' as const } : null) }}>
+    <Card style={{ gap: 6, borderLeftWidth: 6, borderLeftColor: legColor(d.legs, b.leg_id) ?? c.line, ...(pending ? { borderColor: c.accent, borderStyle: 'dashed' as const } : planned ? { borderStyle: 'dashed' as const } : null) }}>
+      {planned && (
+        <View style={{ alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+          <T variant="label">🗓️ {t('bookings.notBooked')}</T>
+        </View>
+      )}
       {pending && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <View style={{ backgroundColor: tint(c.accent, '26'), borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
@@ -177,6 +189,7 @@ function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: Tri
       {!!route && <T style={{ fontFamily: fonts.bodyBold }}>{route}</T>}
       {!!line && <T variant="small">{line}</T>}
       {!!b.address && <T variant="small" style={{ color: c.mute }}>{b.address}</T>}
+      {!!payLine && <T variant="small" style={{ fontFamily: fonts.bodyBold, color: b.paid === 'unpaid' ? '#a8841f' : c.ink }}>💳 {payLine}</T>}
       {!!b.notes && <T variant="small" style={{ color: c.mute }}>{b.notes}</T>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
         {everyone
@@ -204,7 +217,10 @@ function BookingCard({ b, d, onEdit, onRemove, onConfirm }: { b: Booking; d: Tri
 }
 
 function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: BookingInput; onSave: (b: BookingInput) => void; onCancel: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const people = tripPeople(d);
+  const legNames = legLabels(d, i18n.language);
+  const [priceTxt, setPriceTxt] = useState(init.price != null ? String(init.price) : '');
   const c = useColors();
   const [b, setB] = useState<BookingInput>(init);
   const [autoLeg, setAutoLeg] = useState(init.leg_id == null);
@@ -219,7 +235,9 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
     if (end_date && b.start_date && end_date < b.start_date) end_date = b.start_date;
     // Flights and trains count toward the stop you arrive in.
     const leg_id = autoLeg ? legForDate(d, (moves ? end_date : null) ?? b.start_date) : b.leg_id;
-    onSave({ ...b, end_date, leg_id });
+    const n = Number(priceTxt.replace(/[^0-9.,]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.'));
+    const price = priceTxt.trim() && n >= 0 ? n : null;
+    onSave({ ...b, end_date, leg_id, price, price_currency: price != null ? b.price_currency || d.trip.currency || 'USD' : null, paid: price != null || b.paid ? b.paid ?? null : null });
   };
 
   const pill = (on: boolean, label: string, onPress: () => void, key: string) => (
@@ -232,6 +250,10 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
 
   return (
     <Card style={{ gap: 8, borderColor: c.hero }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {pill(b.status !== 'planned', `✓ ${t('bookings.booked')}`, () => set({ status: 'confirmed' }), 'bk')}
+        {pill(b.status === 'planned', `🗓️ ${t('bookings.notBooked')}`, () => set({ status: 'planned' }), 'nb')}
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {BOOKING_KINDS.map((k) => pill(b.kind === k, `${KIND_ICON[k]} ${t(`bookings.kinds.${k}`)}`, () => set({ kind: k }), k))}
       </View>
@@ -261,18 +283,31 @@ function BookingForm({ d, init, onSave, onCancel }: { d: TripData; init: Booking
         {label(t('bookings.stop'))}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {pill(autoLeg, t('bookings.autoStop'), () => setAutoLeg(true), 'auto')}
-          {d.legs.map((l) => pill(!autoLeg && b.leg_id === l.id, l.name, () => { setAutoLeg(false); set({ leg_id: l.id }); }, l.id))}
+          {d.legs.map((l) => pill(!autoLeg && b.leg_id === l.id, legNames[l.id], () => { setAutoLeg(false); set({ leg_id: l.id }); }, l.id))}
         </View>
       </>}
 
-      {d.members.length > 1 && <>
+      {people.length > 1 && <>
         {label(t('bookings.who'))}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {pill(d.members.every((m) => b.travelers.includes(m.user_id)), t('bookings.everyone'), () => set({ travelers: d.members.map((m) => m.user_id) }), 'all')}
-          {d.members.map((m) => pill(b.travelers.includes(m.user_id), m.profiles?.display_name || '?',
-            () => set({ travelers: b.travelers.includes(m.user_id) ? b.travelers.filter((x) => x !== m.user_id) : [...b.travelers, m.user_id] }), m.user_id))}
+          {pill(people.every((m) => b.travelers.includes(m.id)), t('bookings.everyone'), () => set({ travelers: people.map((m) => m.id) }), 'all')}
+          {people.map((m) => pill(b.travelers.includes(m.id), m.id === d.me ? t('money.you') : m.name,
+            () => set({ travelers: b.travelers.includes(m.id) ? b.travelers.filter((x) => x !== m.id) : [...b.travelers, m.id] }), m.id))}
         </View>
       </>}
+
+      {label(t('bookings.price'))}
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Field value={priceTxt} onChangeText={setPriceTxt} placeholder="0.00" keyboardType="decimal-pad" accessibilityLabel={t('bookings.price')} style={{ width: 130 }} />
+        {[...new Set([d.trip.currency || 'USD', b.price_currency || d.trip.currency || 'USD', ...CURRENCIES.slice(0, 4)])].map((k) =>
+          pill((b.price_currency || d.trip.currency || 'USD') === k, k, () => set({ price_currency: k }), `cur-${k}`))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        {pill(b.paid === 'paid', `✓ ${t('bookings.paidYes')}`, () => set({ paid: b.paid === 'paid' ? null : 'paid' }), 'pd')}
+        {pill(b.paid === 'unpaid', t('bookings.paidNo'), () => set({ paid: b.paid === 'unpaid' ? null : 'unpaid' }), 'up')}
+        {b.paid === 'unpaid' && <DateField value={b.pay_by ?? ''} label={t('bookings.payByLabel')} onChange={(v) => set({ pay_by: v || null })} />}
+      </View>
+      <T variant="small" style={{ color: c.mute }}>{t('bookings.priceHelp')}</T>
 
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         <Field value={b.confirmation ?? ''} onChangeText={(v) => set({ confirmation: txt(v) })} placeholder={t('bookings.confPh')} accessibilityLabel={t('bookings.conf')} autoCapitalize="characters" style={{ flex: 1, minWidth: 140 }} />

@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { UpdateBanner } from '@/components/update-banner';
 import { AuthProvider } from '@/lib/auth';
 import { useColors } from '@/lib/theme';
 
@@ -25,6 +26,7 @@ export default function RootLayout() {
     <AuthProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false }} />
+      <UpdateBanner />
     </AuthProvider>
   );
 }

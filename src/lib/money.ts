@@ -3,8 +3,12 @@
 export type Expense = {
   id: string; trip_id: string; leg_id: string | null; title: string; category: Category;
   amount: number; currency: string; rate: number; paid_by: string; spent_on: string | null;
-  split: 'equal' | 'amounts'; notes: string | null; created_by: string; created_at: string;
+  split: 'equal' | 'amounts' | 'none'; notes: string | null; created_by: string; created_at: string;
+  /** planned = not bought yet, booked = committed but not paid, paid = money has moved. Only paid counts in settle-up. */
+  status: ExpenseStatus;
 };
+export const EXPENSE_STATUSES = ['paid', 'booked', 'planned'] as const;
+export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
 export type Share = { expense_id: string; trip_id: string; user_id: string; amount: number };
 export type Settlement = {
   id: string; trip_id: string; from_user: string; to_user: string; amount: number; currency: string;
@@ -69,6 +73,7 @@ export function balances(expenses: Expense[], shares: Share[], settlements: Sett
   const byExpense = new Map<string, Share[]>();
   for (const s of shares) byExpense.set(s.expense_id, [...(byExpense.get(s.expense_id) ?? []), s]);
   for (const e of expenses) {
+    if ((e.status ?? 'paid') !== 'paid') continue; // planned or not paid yet: nobody owes anything
     add(e.paid_by, e.amount * e.rate);
     for (const s of byExpense.get(e.id) ?? []) add(s.user_id, -s.amount * e.rate);
   }

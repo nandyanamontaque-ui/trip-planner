@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
@@ -108,13 +108,23 @@ export function Wordmark({ size = 26, color }: { size?: number; color?: string }
 }
 
 /** The brand moment: a forest-green sky with the coral sun, and ridges that fall into the page. */
-export function Hero({ children, ridge = true }: { children: ReactNode; ridge?: boolean }) {
+export function Hero({ children, ridge = true, photo, credit }: { children: ReactNode; ridge?: boolean; photo?: string | null; credit?: ReactNode }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: c.hero, paddingTop: inset.top + 12, overflow: 'hidden' }}>
-      <View pointerEvents="none" style={{ position: 'absolute', right: -70, top: inset.top - 110, width: 200, height: 200, borderRadius: 100, backgroundColor: c.sun, opacity: 0.85 }} />
+      {photo ? (
+        <>
+          {/* The destination photo, darkened in the hero color so text stays readable. */}
+          <Image source={{ uri: photo }} resizeMode="cover" accessible={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.hero, opacity: 0.62 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', experimental_backgroundImage: `linear-gradient(to bottom, transparent, ${c.hero})` } as any} />
+        </>
+      ) : (
+        <View pointerEvents="none" style={{ position: 'absolute', right: -70, top: inset.top - 110, width: 200, height: 200, borderRadius: 100, backgroundColor: c.sun, opacity: 0.85 }} />
+      )}
       <View style={[s.inner, { paddingBottom: ridge ? 8 : 22 }]}>{children}</View>
+      
       {ridge && (
         <Svg width="100%" height={46} viewBox="0 0 400 46" preserveAspectRatio="none" style={{ marginBottom: -1 }}>
           <Path d="M0 30 L48 14 L92 26 L150 6 L210 24 L262 12 L318 28 L362 16 L400 24 L400 46 L0 46 Z" fill={c.sage} opacity={0.55} />
@@ -125,6 +135,7 @@ export function Hero({ children, ridge = true }: { children: ReactNode; ridge?: 
           <Circle cx={150} cy={30} r={1.6} fill={c.accent} opacity={0.4} />
         </Svg>
       )}
+      {credit && <View style={{ position: 'absolute', right: 12, bottom: 2 }}>{credit}</View>}
     </View>
   );
 }

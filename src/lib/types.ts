@@ -1,7 +1,7 @@
 export type Mode = 'flight' | 'bus' | 'car' | 'train' | 'ferry';
 export const MODES: Mode[] = ['flight', 'bus', 'car', 'train', 'ferry'];
 
-export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; inbox_code?: string; created_by: string; created_at: string };
+export type Trip = { id: string; name: string; start_date: string; end_date: string | null; invite_code: string; join_mode?: 'open' | 'approve' | 'off'; currency?: string; party_size: number; inbox_code?: string; budget?: number | null; dates_set?: boolean; rough_month?: string | null; created_by: string; created_at: string };
 export type Leg = {
   id: string; trip_id: string; position: number; name: string; country: string | null; country_code?: string | null;
   lat: number | null; lon: number | null; nights: number;
@@ -38,7 +38,10 @@ export type Booking = {
   start_date: string | null; start_time: string | null; end_date: string | null; end_time: string | null;
   from_place: string | null; to_place: string | null; address: string | null;
   confirmation: string | null; link: string | null; notes: string | null;
-  travelers: string[]; source: 'manual' | 'email'; status?: 'confirmed' | 'pending'; created_by: string; created_at: string;
+  travelers: string[]; source: 'manual' | 'email'; status?: 'confirmed' | 'pending' | 'planned'; created_by: string; created_at: string;
+  price?: number | null; price_currency?: string | null; paid?: 'paid' | 'unpaid' | null; pay_by?: string | null;
 };
+/** Someone on the trip who hasn't joined Sendera yet. They can be in splits and bookings until they join and claim their spot. */
+export type Guest = { id: string; trip_id: string; name: string; claimed_by: string | null; created_by: string | null; created_at: string };
 export type InboundEmail = { id: string; trip_id: string; sender: string | null; subject: string | null; status: 'added' | 'nothing' | 'failed' | 'limit'; added: number; created_at: string };
-export type BookingInput = Omit<Booking, 'id' | 'trip_id' | 'source' | 'status' | 'created_by' | 'created_at'>;
+export type BookingInput = Omit<Booking, 'id' | 'trip_id' | 'source' | 'status' | 'created_by' | 'created_at'> & { status?: 'confirmed' | 'planned' };

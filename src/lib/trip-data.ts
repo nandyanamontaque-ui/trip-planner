@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { nightsBetween } from './dates';
 import type { Expense, Settlement, Share } from './money';
 import { supabase } from './supabase';
-import type { Booking, BookingInput, GeoResult, Idea, InboundEmail, PlaceInfo, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
+import type { Booking, BookingInput, Guest, GeoResult, Idea, InboundEmail, PlaceInfo, Leg, Member, Mode, Place, Segment, Trip, Vote } from './types';
 
 export type TripData = {
   trip: Trip; legs: Leg[]; places: Place[]; segments: Segment[];
-  members: Member[]; ideas: Idea[]; votes: Vote[]; bookings: Booking[]; me: string;
+  members: Member[];
+  /** Travelers who haven't joined yet (not claimed). */
+  guests: Guest[];
+  ideas: Idea[]; votes: Vote[]; bookings: Booking[]; me: string;
   expenses: Expense[]; shares: Share[]; settlements: Settlement[];
   /** The last few emails forwarded to the trip's inbox address. */
   inbox: InboundEmail[];
@@ -36,7 +39,7 @@ export function useTrip(id: string) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib, dn, pk] = await Promise.all([
+    const [t, l, p, s, m, i, v, b, u, ex, sh, st, ib, dn, pk, gs] = await Promise.all([
       supabase.from('trips').select('*').eq('id', id).single(),
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
@@ -52,20 +55,21 @@ export function useTrip(id: string) {
       supabase.from('inbound_emails').select('*').eq('trip_id', id).order('created_at', { ascending: false }).limit(5),
       supabase.from('day_notes').select('day_index,body').eq('trip_id', id),
       supabase.from('packing_items').select('*').eq('trip_id', id).order('created_at'),
+      supabase.from('trip_guests').select('*').eq('trip_id', id).is('claimed_by', null).order('created_at'),
     ]);
     const err = t.error || l.error || p.error || s.error || m.error || i.error || v.error || b.error || ex.error || sh.error || st.error;
     if (err) {
       // No connection: fall back to the copy saved on this device.
       const saved = await AsyncStorage.getItem(cacheKey(id)).catch(() => null);
-      if (saved) { setData({ ...JSON.parse(saved), offline: true }); setError(null); return; }
+      if (saved) { setData({ guests: [], ...JSON.parse(saved), offline: true }); setError(null); return; }
       setError(err.message); return;
     }
     setError(null);
     const next: TripData = {
       trip: t.data as Trip, legs: l.data as Leg[], places: p.data as Place[], segments: s.data as Segment[],
-      members: m.data as unknown as Member[], ideas: i.data as Idea[], votes: v.data as Vote[], bookings: b.data as Booking[],
+      members: m.data as unknown as Member[], guests: (gs.data ?? []) as Guest[], ideas: i.data as Idea[], votes: v.data as Vote[], bookings: b.data as Booking[],
       me: u.data.session?.user.id ?? '',
-      expenses: (ex.data ?? []).map((e: any) => ({ ...e, amount: Number(e.amount), rate: Number(e.rate) })),
+      expenses: (ex.data ?? []).map((e: any) => ({ ...e, amount: Number(e.amount), rate: Number(e.rate), status: e.status ?? 'paid' })),
       shares: (sh.data ?? []).map((x: any) => ({ ...x, amount: Number(x.amount) })),
       settlements: (st.data ?? []).map((x: any) => ({ ...x, amount: Number(x.amount) })),
       inbox: (ib.data ?? []) as InboundEmail[],
@@ -83,7 +87,7 @@ export function useTrip(id: string) {
   useEffect(() => {
     const bump = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(load, 300); };
     const ch = supabase.channel(`trip:${id}`);
-    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails', 'day_notes', 'packing_items']) {
+    for (const table of ['legs', 'places', 'segments', 'ideas', 'idea_votes', 'trip_members', 'bookings', 'join_requests', 'expenses', 'expense_shares', 'settlements', 'inbound_emails', 'day_notes', 'packing_items', 'trip_guests']) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `trip_id=eq.${id}` }, bump);
     }
     ch.on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${id}` }, bump);
@@ -114,7 +118,7 @@ export function useTrip(id: string) {
       run((d) => ({ ...d, trip: { ...d.trip, name } }), () => supabase.from('trips').update({ name }).eq('id', id)),
     setDates: (start_date: string, end_date: string | null) => {
       if (end_date && end_date < start_date) end_date = start_date;
-      return run((d) => ({ ...d, trip: { ...d.trip, start_date, end_date } }), () => supabase.from('trips').update({ start_date, end_date }).eq('id', id));
+      return run((d) => ({ ...d, trip: { ...d.trip, start_date, end_date, dates_set: true } }), () => supabase.from('trips').update({ start_date, end_date, dates_set: true }).eq('id', id));
     },
     addLeg: (g: GeoResult | { name: string }) => {
       const position = (data?.legs.at(-1)?.position ?? -1) + 1;
@@ -242,7 +246,7 @@ export function useTrip(id: string) {
       const row = { ...b, title: b.title.trim() };
       return bookingId
         ? run((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === bookingId ? { ...x, ...row } : x)) }),
-          () => supabase.from('bookings').update({ ...row, status: 'confirmed', updated_at: new Date().toISOString() }).eq('id', bookingId))
+          () => supabase.from('bookings').update({ ...row, status: row.status ?? 'confirmed', updated_at: new Date().toISOString() }).eq('id', bookingId))
         : run(null, () => supabase.from('bookings').insert({ ...row, trip_id: id }));
     },
     /** An imported booking looks right: it stops asking to be checked. */
@@ -268,6 +272,15 @@ export function useTrip(id: string) {
     },
     approveJoin: (userId: string) => run(null, () => supabase.rpc('approve_join', { p_trip: id, p_user: userId })),
     declineJoin: (userId: string) => run(null, () => supabase.from('join_requests').delete().eq('trip_id', id).eq('user_id', userId)),
+    addGuest: (name: string) =>
+      run(null, () => supabase.from('trip_guests').insert({ trip_id: id, name: name.trim().slice(0, 60) })),
+    removeGuest: (gid: string) =>
+      run((d) => ({ ...d, guests: d.guests.filter((g) => g.id !== gid) }), () => supabase.from('trip_guests').delete().eq('id', gid)),
+    /** "That's me": the guest's splits, payments and bookings move to this account. */
+    claimGuest: (gid: string) =>
+      run((d) => ({ ...d, guests: d.guests.filter((g) => g.id !== gid) }), () => supabase.rpc('claim_guest', { g: gid })),
+    setBudget: (budget: number | null) =>
+      run((d) => ({ ...d, trip: { ...d.trip, budget } }), () => supabase.from('trips').update({ budget }).eq('id', id)),
     setCurrency: (currency: string) =>
       run((d) => ({ ...d, trip: { ...d.trip, currency } }), () => supabase.from('trips').update({ currency }).eq('id', id)),
     /** Saves an expense and everyone's part of it (replacing the old parts when editing). */
@@ -294,7 +307,8 @@ export function useTrip(id: string) {
       run((d) => ({ ...d, settlements: d.settlements.filter((x) => x.id !== sid) }), () => supabase.from('settlements').delete().eq('id', sid)),
     savePayHandles: (h: Partial<Record<'pay_venmo' | 'pay_cashapp' | 'pay_paypal' | 'pay_zelle' | 'pay_applecash', string | null> & { pay_cash: boolean }>) =>
       run(null, () => supabase.from('profiles').update(h).eq('id', data?.me ?? '')),
-    leaveTrip: () => supabase.from('trip_members').delete().eq('trip_id', id).eq('user_id', data?.me ?? ''),
+    /** Leave the trip. An owner hands it to the next person (or heir), who keeps everything. */
+    leaveTrip: (heir?: string) => supabase.rpc('leave_trip', { p_trip: id, p_heir: heir ?? null }),
   };
 
   return { data, error, ...api };

@@ -8,6 +8,7 @@ import { stars } from '@/lib/gmaps';
 import { partyMode, partySize } from '@/lib/party';
 import { legColor } from '@/lib/stop-colors';
 import { useColors } from '@/lib/theme';
+import { legLabels, personName } from '@/lib/people';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import type { GeoResult, Idea } from '@/lib/types';
 
@@ -18,7 +19,7 @@ type Api = ReturnType<typeof useTrip>;
 type Sort = 'votes' | 'new' | 'open';
 
 export function memberName(d: TripData, id: string) {
-  return d.members.find((m) => m.user_id === id)?.profiles?.display_name || '?';
+  return personName(d, id);
 }
 
 export function IdeasView({ d, api }: { d: TripData; api: Api }) {
@@ -138,7 +139,7 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
         ))}
         <View style={{ width: 12 }} />
         <Pill on={!filter} label={t('ideas.allStops')} onPress={() => setFilter(null)} />
-        {d.legs.map((l) => <Pill key={l.id} on={filter === l.id} label={l.name} onPress={() => setFilter(l.id)} />)}
+        {d.legs.map((l) => <Pill key={l.id} on={filter === l.id} label={legLabels(d, i18n.language)[l.id]} onPress={() => setFilter(l.id)} />)}
       </View>
       {msg && <T variant="small" style={{ color: c.danger }}>{msg}</T>}
 
@@ -192,9 +193,11 @@ export function IdeasView({ d, api }: { d: TripData; api: Api }) {
 }
 
 export function StopPicker({ d, value, onChange, label, anyLabel }: { d: TripData; value: string | null; onChange: (v: string | null) => void; label: string; anyLabel: string }) {
+  const { i18n } = useTranslation();
+  const names = legLabels(d, i18n.language);
   return (
     <View accessibilityLabel={label} style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-      {d.legs.map((l) => <Pill key={l.id} on={value === l.id} label={l.name} onPress={() => onChange(l.id)} />)}
+      {d.legs.map((l) => <Pill key={l.id} on={value === l.id} label={names[l.id]} onPress={() => onChange(l.id)} />)}
       <Pill on={value === null} label={anyLabel} onPress={() => onChange(null)} />
     </View>
   );

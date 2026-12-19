@@ -20,7 +20,7 @@ import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
 import { fonts } from '@/constants/theme';
 
-type Row = { id: string; name: string; start_date: string; end_date: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
+type Row = { id: string; name: string; start_date: string; end_date: string | null; dates_set?: boolean; rough_month?: string | null; legs: { id: string; name: string; nights: number; position: number; country: string | null; country_code: string | null }[] };
 
 export default function Home() {
   const { session, ready } = useAuth();
@@ -37,18 +37,25 @@ function Trips() {
   const [start, setStart] = useState(today());
   const [end, setEnd] = useState(toDay(addDays(new Date(), 7)));
   const [going, setGoing] = useState(1);
+  const [tbd, setTbd] = useState(false);
+  const [month, setMonth] = useState<string | null>(null);
   const okDates = isValidDay(start) && isValidDay(end) && end >= start;
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('trips').select('id,name,start_date,end_date,legs(id,name,nights,position,country,country_code)').order('start_date');
+    const { data, error } = await supabase.from('trips').select('id,name,start_date,end_date,dates_set,rough_month,legs(id,name,nights,position,country,country_code)').order('start_date');
     if (error) setErr(error.message); else setRows(data as Row[]);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const create = async () => {
-    if (!name.trim() || !okDates) return;
-    const { data, error } = await supabase.from('trips').insert({ name: name.trim(), start_date: start, end_date: end, party_size: going }).select('id').single();
+    if (!name.trim() || (!tbd && !okDates)) return;
+    // No dates yet: keep a placeholder start (the rough month, or next month) so the plan still has a shape.
+    const next = new Date(); next.setDate(1); next.setMonth(next.getMonth() + 1);
+    const row = tbd
+      ? { name: name.trim(), start_date: month ? `${month}-01` : toDay(next), end_date: null, dates_set: false, rough_month: month, party_size: going }
+      : { name: name.trim(), start_date: start, end_date: end as string | null, dates_set: true, rough_month: null as string | null, party_size: going };
+    const { data, error } = await supabase.from('trips').insert(row).select('id').single();
     if (error) return setErr(error.message);
     setName('');
     router.push(`/trip/${data.id}`);
@@ -97,7 +104,12 @@ function Trips() {
                     // A trip looks like a ticket: the stub shows how long until you go.
                     <View style={{ flexDirection: 'row', borderRadius: 18, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.85 : isPast ? 0.8 : 1 }}>
                       <View style={{ width: 84, backgroundColor: band, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 }}>
-                        {isPast
+                        {r.dates_set === false
+                          ? <>
+                            <T style={{ fontSize: 26 }}>🗓️</T>
+                            <T variant="label" style={{ color: '#ffffffd0', textAlign: 'center' }}>{t('trips.tbdShort')}</T>
+                          </>
+                          : isPast
                           ? <T style={{ fontSize: 26 }}>{legs.map(legFlag).find(Boolean) || '✓'}</T>
                           : away > 0
                             ? <>
@@ -110,7 +122,9 @@ function Trips() {
                       <View style={{ flex: 1, padding: 14, gap: 4 }}>
                         <T variant="h3" numberOfLines={2}>{r.name}</T>
                         <T variant="small" style={{ color: c.mute }}>
-                          {fmtDate(s, i18n.language)} – {fmtDate(addDays(s, nights), i18n.language)}, {t('trips.nights', { count: nights })}
+                          {r.dates_set === false
+                            ? [r.rough_month ? t('trips.around', { m: fmtDate(parseDay(`${r.rough_month}-01`), i18n.language, { month: 'long', year: 'numeric' }) }) : t('trips.datesTbd'), nights > 0 && t('trips.nights', { count: nights })].filter(Boolean).join(', ')
+                            : `${fmtDate(s, i18n.language)} – ${fmtDate(addDays(s, nights), i18n.language)}, ${t('trips.nights', { count: nights })}`}
                         </T>
                         {legs.length > 0
                           ? <T variant="label" numberOfLines={1}>{legs.map((l, i) => `${l.name}${legFlag(l) && (i === 0 || legFlag(legs[i - 1]) !== legFlag(l)) ? ` ${legFlag(l)}` : ''}`).join('  →  ')}</T>
@@ -135,12 +149,29 @@ function Trips() {
         <Card style={{ gap: 10, marginTop: 8, backgroundColor: c.soft }}>
           <T variant="h3">{t('trips.new')}</T>
           <Field placeholder={t('trips.namePh')} accessibilityLabel={t('trips.name')} value={name} onChangeText={setName} onSubmitEditing={create} />
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <T variant="label" style={{ color: c.mute }}>{t('trips.starts')}</T>
-            <DateField value={start} onChange={(v) => { setStart(v); if (end < v) setEnd(v); }} label={t('trips.starts')} />
-            <T variant="label" style={{ color: c.mute }}>{t('trips.ends')}</T>
-            <DateField value={end} onChange={setEnd} label={t('trips.ends')} />
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+            <Btn small kind={tbd ? 'ghost' : 'primary'} title={`📅 ${t('trips.haveDates')}`} onPress={() => setTbd(false)} />
+            <Btn small kind={tbd ? 'primary' : 'ghost'} title={`🤷 ${t('trips.noDatesYet')}`} onPress={() => setTbd(true)} />
           </View>
+          {tbd ? (
+            <View style={{ gap: 6 }}>
+              <T variant="label" style={{ color: c.mute }}>{t('trips.roughly')}</T>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                <Btn small kind={month ? 'ghost' : 'primary'} title={t('trips.noIdea')} onPress={() => setMonth(null)} />
+                {Array.from({ length: 12 }, (_, i) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() + i + 1); return x; }).map((x) => {
+                  const k = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+                  return <Btn key={k} small kind={month === k ? 'primary' : 'ghost'} title={fmtDate(x, i18n.language, { month: 'short', year: 'numeric' })} onPress={() => setMonth(k)} />;
+                })}
+              </View>
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <T variant="label" style={{ color: c.mute }}>{t('trips.starts')}</T>
+              <DateField value={start} onChange={(v) => { setStart(v); if (end < v) setEnd(v); }} label={t('trips.starts')} />
+              <T variant="label" style={{ color: c.mute }}>{t('trips.ends')}</T>
+              <DateField value={end} onChange={setEnd} label={t('trips.ends')} />
+            </View>
+          )}
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <T variant="label" style={{ color: c.mute }}>{t('party.going')}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -150,7 +181,7 @@ function Trips() {
             </View>
             <T variant="small" style={{ color: c.mute }}>{t(`party.${partyMode(going)}`, { n: going })}</T>
             <View style={{ flex: 1 }} />
-            <Btn title={t('trips.create')} onPress={create} disabled={!name.trim() || !okDates} />
+            <Btn title={t('trips.create')} onPress={create} disabled={!name.trim() || (!tbd && !okDates)} />
           </View>
         </Card>
       </View>

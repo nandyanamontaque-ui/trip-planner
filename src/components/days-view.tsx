@@ -55,8 +55,8 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
           <Card key={k} style={{ gap: 8, borderLeftWidth: 6, borderLeftColor: (leg && legColor(d.legs, leg.id)) || c.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
               <T variant="h3">{t('days.day', { n: k + 1 })}</T>
-              <T variant="label" style={{ color: c.mute }}>{fmtDate(addDays(start, k), i18n.language, long)}</T>
-              {leg && <DayWeatherChip leg={leg} first={toDay(addDays(start, r[li].firstDay))} last={toDay(addDays(start, r[li].firstDay + leg.nights))} day={day} />}
+              {d.trip.dates_set !== false && <T variant="label" style={{ color: c.mute }}>{fmtDate(addDays(start, k), i18n.language, long)}</T>}
+              {leg && d.trip.dates_set !== false && <DayWeatherChip leg={leg} first={toDay(addDays(start, r[li].firstDay))} last={toDay(addDays(start, r[li].firstDay + leg.nights))} day={day} />}
               <View style={{ marginLeft: 'auto' }}><Chip color={leg ? legColor(d.legs, leg.id) : null} text={leg?.name ?? t('days.noStop')} /></View>
             </View>
             {travel && <T variant="small" style={{ color: c.mute }}>{t('days.travel', { from: travel.name, to: leg.name })}</T>}
@@ -110,6 +110,33 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
           </Card>
         );
       })}
+      {total > 0 && (() => {
+        // The last morning: check-outs and the trip home happen on the day after the last night.
+        const k = total;
+        const day = toDay(addDays(start, k));
+        const books = [
+          ...d.bookings.filter((b) => b.start_date === day).map((b) => ({ b, time: b.start_time, text: b.kind === 'stay' ? t('bookings.checkIn', { t: b.title }) : b.title })),
+          ...d.bookings.filter((b) => b.kind === 'stay' && b.end_date === day && b.end_date !== b.start_date).map((b) => ({ b, time: b.end_time, text: t('bookings.checkOut', { t: b.title }) })),
+        ].sort((x, y) => (x.time ?? '').localeCompare(y.time ?? ''));
+        const last = d.legs.at(-1);
+        return (
+          <Card style={{ gap: 8, borderLeftWidth: 6, borderLeftColor: (last && legColor(d.legs, last.id)) || c.line, borderStyle: 'dashed' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+              <T variant="h3">{t('days.day', { n: k + 1 })}</T>
+              {d.trip.dates_set !== false && <T variant="label" style={{ color: c.mute }}>{fmtDate(addDays(start, k), i18n.language, long)}</T>}
+              <View style={{ marginLeft: 'auto' }}><Chip color={null} text={`🧳 ${t('days.departure')}`} /></View>
+            </View>
+            <DayNote text={d.notes[k] ?? ''} onSave={(body) => api.saveDayNote(k, body)} />
+            {books.length === 0 ? <T variant="small" style={{ color: c.mute }}>{t('days.departureEmpty')}</T> : books.map(({ b, time, text }, j) => (
+              <View key={`${b.id}-${j}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', borderLeftWidth: 3, borderLeftColor: c.accent, paddingLeft: 10, paddingVertical: 4 }}>
+                <T>{KIND_ICON[b.kind]}</T>
+                <T variant="small" style={{ flex: 1 }}>{text}{b.from_place || b.to_place ? ` · ${b.from_place ?? '?'} → ${b.to_place ?? '?'}` : ''}</T>
+                {!!time && <T variant="label" style={{ color: c.mute }}>{fmtTime(time, i18n.language)}</T>}
+              </View>
+            ))}
+          </Card>
+        );
+      })()}
       <Card style={{ gap: 10, backgroundColor: c.soft }}>
         <T variant="h3">{t('days.unplanned')}</T>
         {unplanned.length === 0 && <T variant="small" style={{ color: c.mute }}>{t('days.none')}</T>}

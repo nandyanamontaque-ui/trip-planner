@@ -49,7 +49,7 @@ const es: Dict = {
     checkEmail: 'Revisa tu correo para confirmar tu cuenta y luego vuelve a iniciar sesión.',
     short: 'Usa al menos 6 caracteres en tu contraseña.',
   },
-  trips: { offline: 'Estás sin conexión. Esta es la última copia guardada de tu viaje. Podrás hacer cambios cuando vuelvas a tener internet.', 
+  trips: { deleteShared_one: 'Borrarlo también lo quita para 1 persona más. Para que lo conserve, abre Gestionar personas y sal del viaje.', deleteShared_other: 'Borrarlo también lo quita para {{count}} personas más. Para que lo conserven, abre Gestionar personas y sal del viaje.', photoCredit: 'Foto: Wikipedia', haveDates: 'Sé las fechas', noDatesYet: 'Aún no sé', roughly: '¿Más o menos cuándo? (opcional)', noIdea: 'Ni idea aún', datesTbd: 'Fechas por definir', tbdShort: 'Fechas por definir', around: 'Hacia {{m}}', claimT: '¿Ya estás en este viaje?', claimB: 'Alguien añadió a estos viajeros antes de que se unieran. Si uno eres tú, tócalo y sus gastos y reservas pasan a tu cuenta.', claimMe: 'Soy {{name}}', claimNo: 'Ninguno', offline: 'Estás sin conexión. Esta es la última copia guardada de tu viaje. Podrás hacer cambios cuando vuelvas a tener internet.', 
     daysToGo_one: 'día', daysToGo_other: 'días', happening: 'En curso', past: 'Viajes pasados', editDates: 'Cambiar fechas', inDays_one: 'mañana', inDays_other: 'en {{count}} días', title: 'Tus viajes', empty: 'Aún no tienes viajes. Crea uno y agrega tu primera parada.', new: 'Viaje nuevo',
     name: 'Nombre del viaje', namePh: 'Vacaciones en México', starts: 'Empieza', ends: 'Termina',
     planned: '{{a}} de {{b}} noches planeadas', over: 'Tus paradas suman {{a}} noches, {{n}} más que el viaje', fits: 'Las {{b}} noches están planeadas', create: 'Crear viaje',
@@ -64,6 +64,8 @@ const es: Dict = {
     bringSomeone: 'Invitar a alguien',
   },
   people: {
+    leaveOwner: 'Salir del viaje, {{name}} se lo queda', leaveOwnerHelp: '{{name}} pasa a ser quien organiza y conserva todo. Solo desaparece de tus viajes.', 
+    manage: 'Gestionar personas', 
     invite: 'Invitar amigos', inviteHelp: 'Envía este enlace. Quien lo abra e inicie sesión se une al viaje.',
     copy: 'Copiar enlace', copied: 'Copiado', share: 'Compartir', shareMsg: 'Únete a mi viaje "{{trip}}" en {{app}} para planearlo juntos:', you: 'tú', owner: 'organiza', leave: 'Salir de este viaje', leaveSure: 'Toca de nuevo para salir',
     inviteHelpApprove: 'Envía este enlace. Quien lo abra pide unirse, y tú lo apruebas aquí.',
@@ -86,6 +88,8 @@ const es: Dict = {
     fairIn: 'Ya tiene uno', fairWait: 'Esperando', fairNone: 'Sin imprescindibles', say: '{{n}} de sus ideas en el plan', remove: 'Quitar idea', stopFor: 'Parada para esta idea',
   },
   bookings: {
+    booked: 'Reservado', notBooked: 'Sin reservar', price: 'Precio (opcional)', paidYes: 'Pagado', paidNo: 'Sin pagar', payBy: 'pagar antes del {{date}}', payByLabel: 'Pagar antes del',
+    priceHelp: '¿Quieres llevar la cuenta? Añádelo también en Dinero para que cuente en gastos y presupuesto.',
     liveStatus: 'Estado del vuelo en vivo', 
     inbox: { title: 'Reenvía tus confirmaciones aquí', sub: 'Reenvía correos de vuelos, hoteles, Airbnb o tours desde el correo que usas en Sendera. Aparecen aquí para que los revises.', copy: 'Copiar dirección', copied: 'Copiada', toCheck_one: '{{count}} reserva del correo por revisar', toCheck_other: '{{count}} reservas del correo por revisar', pending: 'Del correo, revísala', confirm: 'Está bien', added_one: 'Se añadió {{count}} reserva de "{{s}}"', added_other: 'Se añadieron {{count}} reservas de "{{s}}"', nothing: 'No encontramos una reserva en "{{s}}"', failed: 'No pudimos leer "{{s}}". Reenvíalo otra vez o añádela a mano.', limit: 'Demasiados correos hoy. Se saltó "{{s}}".', noSubject: 'un correo' },
     help: 'Vuelos, hospedaje, trenes, entradas. Indica para quién es cada uno, así todos saben quién está dónde.',
@@ -112,7 +116,7 @@ const es: Dict = {
     unscheduled: 'Sin día asignado',
   },
   modes: { flight: 'Vuelo', bus: 'Autobús', car: 'Auto', train: 'Tren', ferry: 'Ferry' },
-  days: { addNote: 'Agrega una nota para este día', note: 'Nota del día', notePh: 'ej. Tomar el tren de las 7:10 al aeropuerto. Nos vemos en el lobby a las 6:45.', editNote: 'Editar nota', closed: 'Cerrado este día. ¿Lo pasas a otro día?', open24: 'Abierto 24 horas', openHours: 'Abierto {{hours}}',  addPlace: 'Agregar un lugar a este día', addPh: 'Busca restaurantes, sitios, cafés en {{place}}', rough: '(aprox.)', 
+  days: { departure: 'De regreso', departureEmpty: 'Salida del alojamiento y viaje de vuelta. Añade tu vuelo o bus en Reservas y aparece aquí.', addNote: 'Agrega una nota para este día', note: 'Nota del día', notePh: 'ej. Tomar el tren de las 7:10 al aeropuerto. Nos vemos en el lobby a las 6:45.', editNote: 'Editar nota', closed: 'Cerrado este día. ¿Lo pasas a otro día?', open24: 'Abierto 24 horas', openHours: 'Abierto {{hours}}',  addPlace: 'Agregar un lugar a este día', addPh: 'Busca restaurantes, sitios, cafés en {{place}}', rough: '(aprox.)', 
     help: 'Cada día del viaje, con la parada donde estás. Asigna lugares a un día para planearlo.',
     day: 'Día {{n}}', noStop: 'Sin parada todavía', travel: 'Día de viaje: {{from}} a {{to}}', nothing: 'Nada planeado todavía',
     pickDay: 'Asignar a un día', unplanned: 'Lugares sin día', none: 'Todos los lugares tienen día.',
@@ -198,6 +202,16 @@ const es: Dict = {
     order: 'Orden sugerido', useOrder: 'Usar este orden', ordered: 'Paradas reordenadas', premium: 'Premium', moneyLock: 'La ayuda de la IA con el presupuesto es parte de Premium: costos estimados para tu ruta, un presupuesto por persona y formas de ahorrar.',
   },
   money: {
+    splitWith: 'dividido con {{names}}', notSplit: 'Sin dividir', notSplitHelp: '{{name}} lo cubre todo, como un regalo. Nadie debe nada por esto.',
+    status: { paid: 'Pagado', booked: 'Reservado, sin pagar', planned: 'Planeado' }, statusLabel: 'Estado',
+    statusHelp: 'No cuenta para saldar cuentas hasta marcarlo como Pagado. Sí cuenta para el presupuesto del viaje.',
+    bookedSum: '{{amount}} reservado, sin pagar', plannedSum: '{{amount}} planeado',
+    notes: 'Notas', notesPh: 'Algo para recordar, como para quién es o cuándo se cobra', titleLong: 'El nombre debe tener menos de 200 caracteres. Pon los detalles en Notas.',
+    budgetSet: 'Fijar un presupuesto del viaje', budgetTitle: 'Presupuesto del viaje', budgetHelp: 'Lo que quieres que cueste todo el viaje. Lo pagado, reservado y planeado cuenta.',
+    budgetOf: 'Presupuesto {{amount}}', budgetLeft: 'Quedan {{amount}} por planear', budgetOver: '{{amount}} por encima del presupuesto', budgetRemove: 'Quitar presupuesto',
+    guestTitle: 'Viajeros que no se han unido', guestHelp: 'Añádelos por nombre para incluirlos en gastos y reservas. Cuando se unan, tocan "Soy yo" y todo pasa a su cuenta.',
+    guestNudge: '¿Alguien no se ha unido? Añádelo por nombre', guestAdd: 'Añadir un viajero que no se ha unido', guestPh: 'Su nombre', guestAddBtn: 'Añadir',
+    notJoined: 'aún no se une', guestInUse: '{{name}} está en gastos o reservas. Quítalo de ahí primero.',
     applePh: 'Teléfono o correo de tu Apple ID', byItem: 'Por plato', byItemHelp: 'Agrega cada cosa del recibo y quién la pidió. Lo compartido se divide entre quienes lo tienen marcado.', itemPh: 'ej. Bandeja paisa', itemName: 'Plato', addItem: 'Agregar plato', removeItem: 'Quitar plato', taxTip: 'Impuestos y propina', itemNeedsPeople: 'Elige quién pidió cada cosa.', 
     pendingTitle: 'Esperando confirmación', confirm: 'Sí, lo recibí', notReceived: 'No lo recibí', waiting: 'Esperando que {{name}} confirme', cancel: 'Cancelar', gotPaid: 'Me pagaron', gotCash: 'Me pagaron en efectivo', takesCash: '{{name}} acepta efectivo', cashOk: 'Acepto efectivo',     ratesBy: 'Tipos de cambio de exchangerate-api.com, actualizados a diario.',     converter: 'Moneda local', swap: 'Invertir monedas', 
     total: 'Gastado en este viaje', tripCurrency: 'Moneda del viaje', tripCurrencyHelp: 'Los totales y saldos se muestran en esta moneda. Los gastos pueden ser en cualquier moneda.',
@@ -320,6 +334,7 @@ const es: Dict = {
     hotel: { none: 'No se espera.', small: 'Opcional. Algo para maleteros o limpieza es un lindo gesto.', usual: 'Se espera: cerca de $1 a 2 por maleta y $2 a 5 por noche para limpieza.' },
   },
   budget: {
+    examplePh: 'p. ej. 1200', 
     title: 'Presupuesto cómodo', titleSolo: 'Tu presupuesto',
     sub: 'Cada persona pone en privado cuánto le parece cómodo gastar en este viaje, por persona y sin contar vuelos. Nadie ve el número de nadie. El grupo solo ve el rango que le sirve a todos.',
     subSolo: 'Pon cuánto quieres gastar en este viaje, sin contar vuelos, y mira cómo vas.',
@@ -360,6 +375,6 @@ const es: Dict = {
     howWorks: 'Pagas ahora con Stripe. Usa el mismo correo de tu cuenta de Sendera y activamos Premium en esa cuenta en cuanto Premium esté disponible. ¿Cambiaste de opinión antes del lanzamiento? Escríbenos y te devolvemos todo.',
     foundGo: 'Hazte miembro fundador, {{price}}', badge: 'Miembro fundador', foundSoon: 'Muy pronto.',
   },
-  common: { cancel: 'Cancelar', save: 'Guardar', back: 'Atrás', error: 'Algo salió mal. Intenta de nuevo.', loading: 'Cargando…', delete: 'Borrar' },
+  common: { updated: 'Hay una nueva versión de Sendera. Recarga para tenerla (guarda lo que estés escribiendo primero).', refresh: 'Recargar', later: 'Luego', cancel: 'Cancelar', save: 'Guardar', back: 'Atrás', error: 'Algo salió mal. Intenta de nuevo.', loading: 'Cargando…', delete: 'Borrar' },
 };
 export default es;

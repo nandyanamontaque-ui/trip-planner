@@ -46,7 +46,7 @@ const en = {
     checkEmail: 'Check your email to confirm your account, then come back and sign in.',
     short: 'Use at least 6 characters for your password.',
   },
-  trips: { offline: 'You are offline. This is the last saved copy of your trip. Changes will work again once you are back online.', 
+  trips: { deleteShared_one: 'Deleting removes it for 1 other person too. To keep it for them, open Manage people and leave instead.', deleteShared_other: 'Deleting removes it for {{count}} other people too. To keep it for them, open Manage people and leave instead.', photoCredit: 'Photo: Wikipedia', haveDates: 'I know the dates', noDatesYet: 'Not sure yet', roughly: 'Roughly when? (optional)', noIdea: 'No idea yet', datesTbd: 'Dates not set yet', tbdShort: 'Dates TBD', around: 'Around {{m}}', claimT: 'Are you already on this trip?', claimB: 'Someone added these travelers before they joined. If one is you, tap it and their expenses and bookings move to your account.', claimMe: "I'm {{name}}", claimNo: 'None of these', offline: 'You are offline. This is the last saved copy of your trip. Changes will work again once you are back online.', 
     daysToGo_one: 'day to go', daysToGo_other: 'days to go', happening: 'Happening now', past: 'Past trips', editDates: 'Change dates', inDays_one: 'tomorrow', inDays_other: 'in {{count}} days', title: 'Your trips', empty: 'No trips yet. Start one and add your first stop.', new: 'New trip',
     name: 'Trip name', namePh: 'Spring break in Mexico', starts: 'Starts', ends: 'Ends',
     planned: '{{a}} of {{b}} nights planned', over: 'Your stops add up to {{a}} nights, {{n}} more than the trip', fits: 'All {{b}} nights planned', create: 'Create trip',
@@ -61,6 +61,8 @@ const en = {
     bringSomeone: 'Bring someone along',
   },
   people: {
+    leaveOwner: 'Leave this trip, {{name}} keeps it', leaveOwnerHelp: '{{name}} becomes the planner and keeps everything. It just disappears from your trips.', 
+    manage: 'Manage people', 
     invite: 'Invite friends', inviteHelp: 'Send this link. Anyone who opens it and signs in joins this trip.',
     copy: 'Copy link', copied: 'Copied', share: 'Share', shareMsg: 'Join my trip "{{trip}}" on {{app}} so we can plan it together:', you: 'you', owner: 'planner', leave: 'Leave this trip', leaveSure: 'Tap again to leave',
     inviteHelpApprove: 'Send this link. People who open it ask to join, and you approve them here.',
@@ -83,6 +85,8 @@ const en = {
     fairIn: 'Got one in', fairWait: 'Waiting', fairNone: 'No must-dos yet', say: '{{n}} of their ideas in the plan', remove: 'Remove idea', stopFor: 'Stop for this idea',
   },
   bookings: {
+    booked: 'Booked', notBooked: 'Not booked yet', price: 'Price (optional)', paidYes: 'Paid', paidNo: 'Not paid yet', payBy: 'pay by {{date}}', payByLabel: 'Pay by',
+    priceHelp: 'Tracking money for this? Add it on the Money tab too, so it counts in splits and the trip budget.',
     liveStatus: 'Live flight status', 
     inbox: { title: 'Forward confirmations here', sub: 'Forward flight, hotel, Airbnb or tour emails from the address you use for Sendera. They show up here for you to check.', copy: 'Copy address', copied: 'Copied', toCheck_one: '{{count}} booking from email to check', toCheck_other: '{{count}} bookings from email to check', pending: 'From email, check it', confirm: 'Looks right', added_one: 'Added {{count}} booking from "{{s}}"', added_other: 'Added {{count}} bookings from "{{s}}"', nothing: 'No booking found in "{{s}}"', failed: 'Could not read "{{s}}". Try forwarding it again, or add it by hand.', limit: 'Too many emails today. "{{s}}" was skipped.', noSubject: 'an email' },
     help: "Flights, places to stay, trains, tickets. Add who each one is for, so everyone knows who's where.",
@@ -109,7 +113,7 @@ const en = {
     unscheduled: 'Not on a day yet',
   },
   modes: { flight: 'Flight', bus: 'Bus', car: 'Car', train: 'Train', ferry: 'Ferry' },
-  days: { addNote: 'Add a note for this day', note: 'Day note', notePh: 'e.g. Take the 7:10am train to the airport. Meet in the lobby at 6:45.', editNote: 'Edit note', closed: 'Closed this day. Move it to another day?', open24: 'Open 24 hours', openHours: 'Open {{hours}}',  addPlace: 'Add a place to this day', addPh: 'Search restaurants, sights, cafés in {{place}}', rough: '(rough)', 
+  days: { departure: 'Heading home', departureEmpty: 'Check-out and the trip home. Add your flight or bus in Bookings and it shows up here.', addNote: 'Add a note for this day', note: 'Day note', notePh: 'e.g. Take the 7:10am train to the airport. Meet in the lobby at 6:45.', editNote: 'Edit note', closed: 'Closed this day. Move it to another day?', open24: 'Open 24 hours', openHours: 'Open {{hours}}',  addPlace: 'Add a place to this day', addPh: 'Search restaurants, sights, cafés in {{place}}', rough: '(rough)', 
     help: 'Each day of the trip, with the stop you are in. Put places on a day to plan it.',
     day: 'Day {{n}}', noStop: 'No stop yet', travel: 'Travel day: {{from}} to {{to}}', nothing: 'Nothing planned yet',
     pickDay: 'Put on a day', unplanned: 'Places not on a day yet', none: 'Every place is on a day.',
@@ -195,6 +199,16 @@ const en = {
     order: 'Suggested order', useOrder: 'Use this order', ordered: 'Stops reordered', premium: 'Premium', moneyLock: 'Budget help from AI is part of Premium: cost estimates for your route, a budget per person, and ways to save.',
   },
   money: {
+    splitWith: 'split with {{names}}', notSplit: 'Not split', notSplitHelp: '{{name}} covers all of it, like a gift. Nobody owes anything for this one.',
+    status: { paid: 'Paid', booked: 'Booked, not paid yet', planned: 'Planned' }, statusLabel: 'Status',
+    statusHelp: 'Not counted in settle-up until it is marked Paid. It still counts toward the trip budget.',
+    bookedSum: '{{amount}} booked, not paid', plannedSum: '{{amount}} planned',
+    notes: 'Notes', notesPh: 'Anything to remember, like who it is for or when it gets charged', titleLong: 'Keep the name under 200 characters. Put the details in Notes.',
+    budgetSet: 'Set a trip budget', budgetTitle: 'Trip budget', budgetHelp: 'The total you want the whole trip to cost. Paid, booked and planned costs all count toward it.',
+    budgetOf: 'Budget {{amount}}', budgetLeft: '{{amount}} left to plan', budgetOver: '{{amount}} over budget', budgetRemove: 'Remove budget',
+    guestTitle: 'Travelers who haven\'t joined', guestHelp: 'Add them by name so they can be in splits and bookings now. When they join, they tap "That\'s me" and everything moves to their account.',
+    guestNudge: 'Someone hasn\'t joined yet? Add them by name', guestAdd: 'Add a traveler who hasn\'t joined', guestPh: 'Their name', guestAddBtn: 'Add',
+    notJoined: 'not joined yet', guestInUse: '{{name}} is in expenses or bookings. Take them out of those first.',
     applePh: 'Phone or email on your Apple ID', byItem: 'By item', byItemHelp: 'Add each thing on the receipt and who had it. Shared items split between the people on them.', itemPh: 'e.g. Bandeja paisa', itemName: 'Item', addItem: 'Add item', removeItem: 'Remove item', taxTip: 'Tax and tip', itemNeedsPeople: 'Pick who had each item.', 
     pendingTitle: 'Waiting for confirmation', confirm: 'Yes, I got it', notReceived: "Didn't get it", waiting: 'Waiting for {{name}} to confirm', cancel: 'Cancel', gotPaid: 'I got paid', gotCash: 'I got cash', takesCash: '{{name}} takes cash', cashOk: 'I take cash',     ratesBy: 'Rates by exchangerate-api.com, updated daily.',     converter: 'Local money', swap: 'Swap currencies', 
     total: 'Spent on this trip', tripCurrency: 'Trip currency', tripCurrencyHelp: 'Totals and balances show in this currency. Expenses can be in any currency.',
@@ -317,6 +331,7 @@ const en = {
     hotel: { none: 'Not expected.', small: 'Optional. A little for porters or housekeeping is kind.', usual: 'Expected: about $1 to 2 a bag and $2 to 5 a night for housekeeping.' },
   },
   budget: {
+    examplePh: 'e.g. 1200', 
     title: 'Budget comfort', titleSolo: 'Your budget',
     sub: 'Everyone privately sets what they are comfortable spending on this trip, per person, not counting flights. Nobody sees anyone’s number. The group only sees the range that works for everyone.',
     subSolo: 'Set what you want to spend on this trip, not counting flights, and see how you are doing as you go.',
@@ -357,7 +372,7 @@ const en = {
     howWorks: 'You pay now through Stripe. Use the same email as your Sendera account, and we turn on Premium for that account as soon as Premium launches. Changed your mind before it launches? Email us for a full refund.',
     foundGo: 'Become a Founding member, {{price}}', foundSoon: 'Opening soon.', badge: 'Founding member',
   },
-  common: { cancel: 'Cancel', save: 'Save', back: 'Back', error: 'Something went wrong. Try again.', loading: 'Loading…', delete: 'Delete' },
+  common: { updated: 'A new version of Sendera is ready. Refresh to get it (save anything you are typing first).', refresh: 'Refresh', later: 'Later', cancel: 'Cancel', save: 'Save', back: 'Back', error: 'Something went wrong. Try again.', loading: 'Loading…', delete: 'Delete' },
 };
 export default en;
 export type Dict = typeof en;
