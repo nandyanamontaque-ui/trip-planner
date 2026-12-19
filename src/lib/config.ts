@@ -8,3 +8,6 @@ export const SUPABASE_KEY = 'sb_publishable_yuCuOP_4Fo0qWx4Td3NAUA_ii7am2QG';
 
 // Where the website lives. Invite links point here so friends can open them on any device.
 export const WEB_URL = 'https://nandyanamontaque-ui.github.io/trip-planner';
+
+// Where people reach us for help or bug reports.
+export const SUPPORT_EMAIL = 'getsendera@gmail.com';

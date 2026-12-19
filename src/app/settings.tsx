@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 
 import { PremiumCard } from '@/components/premium';
 import { Btn, Card, Field, Hero, Loading, Screen, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { getAllowance, type Allowance } from '@/lib/brainstorm';
+import { SUPPORT_EMAIL } from '@/lib/config';
 import { setLang } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
@@ -23,6 +24,11 @@ export default function Settings() {
   const [saved, setSaved] = useState<string | null>(null);
   const [del, setDel] = useState<'idle' | 'ask' | 'busy' | 'err'>('idle');
   const [typed, setTyped] = useState('');
+
+  const mail = (subject: string, body: string) => {
+    const q = [subject && `subject=${encodeURIComponent(subject)}`, body && `body=${encodeURIComponent(body)}`].filter(Boolean).join('&');
+    Linking.openURL(`mailto:${SUPPORT_EMAIL}${q ? `?${q}` : ''}`);
+  };
 
   useEffect(() => {
     (async () => {
@@ -125,6 +131,16 @@ export default function Settings() {
               save('pay', { pay_venmo: v(p.pay_venmo), pay_cashapp: v(p.pay_cashapp), pay_zelle: v(p.pay_zelle), pay_paypal: v(p.pay_paypal), pay_cash: !!p.pay_cash });
             }} />
           </>, t('money.handlesHelp'))}
+
+          {section(t('settings.help'), <>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Btn kind="ghost" title={t('settings.contact')} onPress={() => mail(t('settings.contactSubject'), '')} />
+              <Btn kind="ghost" title={t('settings.bug')} onPress={() => mail(t('settings.bugSubject'), t('settings.bugBody', { p: Platform.OS, id: (uid ?? '').slice(0, 8) }))} />
+            </View>
+            <Pressable onPress={() => mail('', '')} accessibilityRole="link">
+              <T variant="small" style={{ color: c.mute }}>{t('settings.emailUs')} <T variant="small" style={{ color: c.ink, textDecorationLine: 'underline' }}>{SUPPORT_EMAIL}</T></T>
+            </Pressable>
+          </>, t('settings.helpSub'))}
 
           {section(t('settings.account'), <>
             <Btn kind="ghost" title={t('trips.signOut')} style={{ alignSelf: 'flex-start' }} onPress={async () => { await supabase.auth.signOut(); router.replace('/'); }} />
