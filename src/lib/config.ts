@@ -27,10 +27,10 @@ export const FOUNDING = { price: '$19.99', normal: '$29.99', spots: 100 };
 // turns the plan on after payment, matched by price (see the comment at its top).
 // PORTAL_URL: Stripe's customer portal login link, where people cancel or switch plans.
 export const PAY_LINKS = {
-  premiumMonth: '',
-  premiumYear: '',
-  plusMonth: '',
-  plusYear: '',
+  premiumMonth: 'https://buy.stripe.com/8x2bJ1efJf5S0Y5ao36Vq01',
+  premiumYear: 'https://buy.stripe.com/fZuaEXc7Bg9WbCJbs76Vq02',
+  plusMonth: 'https://buy.stripe.com/5kQcN5gnR1f2gX33ZF6Vq03',
+  plusYear: 'https://buy.stripe.com/9B6cN5c7Be1O8qx7bR6Vq04',
   tripPass: '',
 };
-export const PORTAL_URL = '';
+export const PORTAL_URL = 'https://billing.stripe.com/p/login/28E3cvfjN6zm8qxcwb6Vq00';

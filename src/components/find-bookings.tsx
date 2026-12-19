@@ -35,7 +35,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<number[]>([]);
 
-  useEffect(() => { if (open && premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [open, premium]);
+  useEffect(() => { if (premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [premium]);
 
   if (!d.legs.length) return null;
   const i = Math.min(leg, d.legs.length - 1);
@@ -94,9 +94,11 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, borderWidth: 1, borderColor: c.accent, backgroundColor: c.card, paddingVertical: 12, paddingHorizontal: 14, opacity: pressed ? 0.8 : 1 })}>
         <TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} />
         <T variant="bold" style={{ flex: 1, fontSize: 15 }}>{t('bookAi.open')}</T>
-        <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-          <T variant="label" style={{ color: c.accentInk, fontSize: 11 }}>{t('bookAi.premium')}</T>
-        </View>
+        {premium === false && (
+          <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+            <T variant="label" style={{ color: c.accentInk, fontSize: 11 }}>{t('bookAi.premium')}</T>
+          </View>
+        )}
       </Pressable>
     );
   }

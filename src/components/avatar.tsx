@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
 import { fonts } from '@/constants/theme';
 
@@ -15,7 +15,20 @@ export function initials(name: string) {
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
 }
 
-export function Avatar({ id, name, size = 32, ring }: { id: string; name: string; size?: number; ring?: string }) {
+// Profile photos we've seen, so every avatar in the app can show them without passing them around.
+const PHOTOS = new Map<string, string>();
+export function rememberPhotos(list: { id: string; url: string | null | undefined }[]) {
+  for (const p of list) { if (p.url) PHOTOS.set(p.id, p.url); else PHOTOS.delete(p.id); }
+}
+
+export function Avatar({ id, name, size = 32, ring, url }: { id: string; name: string; size?: number; ring?: string; url?: string | null }) {
+  const photo = url === undefined ? PHOTOS.get(id) : url;
+  if (photo) {
+    return (
+      <Image source={{ uri: photo }} accessibilityLabel={name}
+        style={{ width: size, height: size, borderRadius: size / 2, borderWidth: ring ? 2 : 0, borderColor: ring, backgroundColor: colorFor(id) }} />
+    );
+  }
   return (
     <View accessibilityLabel={name} style={{
       width: size, height: size, borderRadius: size / 2, backgroundColor: colorFor(id), alignItems: 'center', justifyContent: 'center',

@@ -44,7 +44,7 @@ export function useTrip(id: string) {
       supabase.from('legs').select('*').eq('trip_id', id).order('position'),
       supabase.from('places').select('*').eq('trip_id', id).order('position'),
       supabase.from('segments').select('*').eq('trip_id', id),
-      supabase.from('trip_members').select('user_id,role,profiles(display_name,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_applecash,pay_cash)').eq('trip_id', id).order('created_at'),
+      supabase.from('trip_members').select('user_id,role,profiles(display_name,avatar_url,pay_venmo,pay_cashapp,pay_paypal,pay_zelle,pay_applecash,pay_cash)').eq('trip_id', id).order('created_at'),
       supabase.from('ideas').select('*').eq('trip_id', id).order('created_at'),
       supabase.from('idea_votes').select('idea_id,user_id,trip_id,must').eq('trip_id', id),
       supabase.from('bookings').select('*').eq('trip_id', id).order('start_date', { nullsFirst: false }).order('start_time', { nullsFirst: true }),

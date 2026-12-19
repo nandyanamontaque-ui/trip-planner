@@ -17,8 +17,8 @@ const BAD = /(flag|coat_of_arms|escudo|bandera|seal|map|locator|location|logo|ic
 
 /** Free photos from Wikimedia Commons, searched by place or vibe ("Barcelona", "Asia beach"). */
 async function searchCommons(q: string): Promise<Hit[]> {
-  const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40`
-    + `&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}&prop=imageinfo&iiprop=url|size&iiurlwidth=1600`;
+  const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=24`
+    + `&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}&prop=imageinfo&iiprop=url|size&iiurlwidth=1280`;
   const j = await fetch(url).then((r) => r.json()).catch(() => null);
   const pages = Object.values(j?.query?.pages ?? {}) as any[];
   return pages
@@ -27,7 +27,7 @@ async function searchCommons(q: string): Promise<Hit[]> {
     .map((p) => p.imageinfo?.[0])
     .filter((i) => i && i.width >= 1000 && i.width >= i.height)
     .slice(0, 18)
-    .map((i) => ({ thumb: (i.thumburl as string).replace(/\/\d+px-/, '/400px-'), full: i.thumburl as string, page: i.descriptionurl as string }));
+    .map((i) => ({ thumb: (i.thumburl as string).replace(/\/\d+px-/, '/330px-'), full: i.thumburl as string, page: i.descriptionurl as string }));
 }
 
 export function CoverPicker({ d, api, onClose }: { d: TripData; api: Api; onClose: () => void }) {

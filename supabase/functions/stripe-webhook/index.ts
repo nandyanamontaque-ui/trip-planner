@@ -52,7 +52,9 @@ Deno.serve(async (req) => {
 
   if (ev.type === 'checkout.session.completed') {
     if (o.payment_status && o.payment_status !== 'paid' && o.payment_status !== 'no_payment_required') return ok({ ok: true, skipped: 'unpaid' });
-    const amount = Number(o.amount_subtotal ?? o.amount_total ?? 0);
+    // Adaptive Pricing: buyers abroad may pay in their own currency; currency_conversion keeps the USD amounts.
+    const usd = o.currency_conversion ?? o;
+    const amount = Number(usd.amount_subtotal ?? usd.amount_total ?? 0);
     const kind = o.mode === 'subscription'
       ? (PLUS_SUB.includes(amount) ? 'plus' : PREMIUM_SUB.includes(amount) ? 'premium' : null)
       : (amount === FOUNDING ? 'founding' : amount === PASS ? 'pass' : null);

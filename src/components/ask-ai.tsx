@@ -35,7 +35,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
   const [cap, setCap] = useState('');
   // Budget help (Money tab) is Premium only.
   const [premium, setPremium] = useState<boolean | null>(where === 'money' ? null : true);
-  useEffect(() => { if (open && premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [open, premium]);
+  useEffect(() => { if (premium === null) getAllowance().then((a) => setPremium(!!a && a.plan !== 'free')); }, [premium]);
 
   const prompts: string[] = t(`ai.prompts.${where}`, { returnObjects: true }) as string[];
   const legByName = (name: string) => d.legs.find((l) => norm(l.name) === norm(name)) ?? null;
@@ -89,7 +89,7 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} />
           <Text style={{ flex: 1, color: c.ink, fontFamily: fonts.bodyBold, fontSize: 15 }}>{t(`ai.open.${where}`)}</Text>
-          {where === 'money' && (
+          {where === 'money' && premium === false && (
             <View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
               <T variant="label" style={{ color: c.accentInk, fontSize: 11 }}>{t('ai.premium')}</T>
             </View>
