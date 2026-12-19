@@ -454,6 +454,8 @@ const en = {
     tag: { adventure: 'Adventure', food: 'Food', drinks: 'Drinks', nature: 'Nature', water: 'Water', wildlife: 'Wildlife', culture: 'Culture', history: 'History', art: 'Art', music: 'Music', nightlife: 'Nightlife', celebration: 'Celebration', sports: 'Sports', wellness: 'Wellness', romance: 'Romance', learning: 'Learning', roadtrip: 'Road trip', chill: 'Chill' },
     vibe: { adventure: 'Adventure', food: 'Food', nature: 'Nature', culture: 'Culture', celebration: 'Celebration', chill: 'Chill' },
     idea: { skydive: 'Go skydiving', lights: 'See the northern lights', cooking: 'Take a cooking class in Italy', balloon: 'Ride a hot air balloon', turtles: 'Swim with sea turtles', volcano: 'Hike a volcano' } },
+  notFound: { title: 'This trail goes nowhere', body: "We couldn't find that page. The link may be old or mistyped.", home: 'Back to Sendera' },
+  tripNote: { title: 'Trip notes', add: 'Add a note for the whole trip', ph: 'e.g. Shopping list: olive oil, wine. Ask Simon about the car seat.' },
   common: { updated: 'A new version of Sendera is ready. Refresh to get it (save anything you are typing first).', refresh: 'Refresh', later: 'Later', cancel: 'Cancel', save: 'Save', back: 'Back', error: 'Something went wrong. Try again.', loading: 'Loading…', delete: 'Delete' },
 };
 export default en;

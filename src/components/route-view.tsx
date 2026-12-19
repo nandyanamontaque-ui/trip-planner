@@ -13,7 +13,7 @@ import { useColors } from '@/lib/theme';
 import type { useTrip, TripData } from '@/lib/trip-data';
 import { MODES, type Leg, type Mode } from '@/lib/types';
 
-import { NoteBox } from './note-box';
+import { NoteBox, TripNote } from './note-box';
 import { PlaceSearch } from './place-search';
 import { Btn, Card, Chip, Field, IconBtn, T } from './ui';
 
@@ -65,6 +65,7 @@ export function RouteView({ d, api }: { d: TripData; api: Api }) {
   return (
     <View style={{ gap: 0 }}>
       <T variant="small" style={{ color: c.mute, marginBottom: 14 }}>{t('route.help')}</T>
+      <TripNote text={d.notes[-1] ?? ''} onSave={(body) => api.saveDayNote(-1, body)} />
       {routePace(d).map((p, i) => (
         <View key={i} style={{ backgroundColor: c.soft, borderLeftWidth: 4, borderLeftColor: c.sun, borderRadius: 12, padding: 12, marginBottom: 10 }}>
           <T variant="small">🐢 {p.kind === 'fast' ? t('pace.fast', { stops: p.stops, nights: p.nights }) : t('pace.short', { name: p.name, h: p.hours % 1 ? p.hours.toFixed(1) : p.hours })}</T>

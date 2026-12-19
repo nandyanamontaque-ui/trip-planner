@@ -457,6 +457,8 @@ const es: Dict = {
     tag: { adventure: 'Aventura', food: 'Comida', drinks: 'Bebidas', nature: 'Naturaleza', water: 'Agua', wildlife: 'Animales', culture: 'Cultura', history: 'Historia', art: 'Arte', music: 'Música', nightlife: 'Vida nocturna', celebration: 'Celebración', sports: 'Deportes', wellness: 'Bienestar', romance: 'Romance', learning: 'Aprender', roadtrip: 'Road trip', chill: 'Relax' },
     vibe: { adventure: 'Aventura', food: 'Comida', nature: 'Naturaleza', culture: 'Cultura', celebration: 'Celebración', chill: 'Relax' },
     idea: { skydive: 'Saltar en paracaídas', lights: 'Ver la aurora boreal', cooking: 'Tomar una clase de cocina en Italia', balloon: 'Volar en globo aerostático', turtles: 'Nadar con tortugas marinas', volcano: 'Subir un volcán' } },
+  notFound: { title: 'Este sendero no lleva a ningún lado', body: 'No encontramos esa página. El enlace puede ser viejo o tener un error.', home: 'Volver a Sendera' },
+  tripNote: { title: 'Notas del viaje', add: 'Agrega una nota para todo el viaje', ph: 'ej. Lista de compras: aceite de oliva, vino. Preguntarle a Simon por la silla del carro.' },
   common: { updated: 'Hay una nueva versión de Sendera. Recarga para tenerla (guarda lo que estés escribiendo primero).', refresh: 'Recargar', later: 'Luego', cancel: 'Cancelar', save: 'Guardar', back: 'Atrás', error: 'Algo salió mal. Intenta de nuevo.', loading: 'Cargando…', delete: 'Borrar' },
 };
 export default es;

@@ -13,7 +13,7 @@ import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import type { Leg, Place } from '@/lib/types';
 
-import { NoteBox } from './note-box';
+import { NoteBox, TripNote } from './note-box';
 import { fmtTime, KIND_ICON } from './bookings-view';
 import { PlaceSearch } from './place-search';
 import { Card, Chip, T } from './ui';
@@ -42,6 +42,7 @@ export function DaysView({ d, api }: { d: TripData; api: Api }) {
   return (
     <View style={{ gap: 12 }}>
       <T variant="small" style={{ color: c.mute }}>{t('days.help')}</T>
+      <TripNote text={d.notes[-1] ?? ''} onSave={(body) => api.saveDayNote(-1, body)} />
       {Array.from({ length: total }, (_, k) => {
         const li = legAt(k);
         const leg = d.legs[li];

@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { useColors } from '@/lib/theme';
 
-import { Btn, Field, T } from './ui';
+import { Btn, Card, Field, T } from './ui';
 
 /** A shared note anyone on the trip can add or edit: tap to write, tap the note to change it. */
 export function NoteBox({ text, onSave, addLabel, placeholder, label }: {
@@ -39,5 +39,16 @@ export function NoteBox({ text, onSave, addLabel, placeholder, label }: {
       <T>📝</T>
       <T variant="small" style={{ flex: 1, lineHeight: 20 }}>{text}</T>
     </Pressable>
+  );
+}
+
+/** Notes for the whole trip, like a shopping list. Stored as day -1 in the shared day notes. */
+export function TripNote({ text, onSave }: { text: string; onSave: (body: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Card style={{ gap: 8, marginBottom: 12 }}>
+      <T variant="h3">{t('tripNote.title')}</T>
+      <NoteBox text={text} onSave={onSave} addLabel={t('tripNote.add')} placeholder={t('tripNote.ph')} label={t('tripNote.title')} />
+    </Card>
   );
 }
