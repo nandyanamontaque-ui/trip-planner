@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { addBucket, loadBucket, removeBucket, sameDream, updateBucket, VIBE_ICON, VIBES, type BucketItem, type Vibe } from '@/lib/bucket';
+import { addBucket, emojiFor, isCustomTag, loadBucket, removeBucket, sameDream, TAG_ICON, TAGS, updateBucket, type BucketItem } from '@/lib/bucket';
 import { today } from '@/lib/dates';
 import { flagFor } from '@/lib/flags';
 import { supabase } from '@/lib/supabase';
@@ -27,15 +27,16 @@ function Row({ it, mine, highlight, onToggle, onRemove, tripName }: {
           {it.done && <T style={{ color: '#fff', fontSize: 15 }}>✓</T>}
         </Pressable>
       ) : (
-        <T style={{ fontSize: 20, width: 28, textAlign: 'center' }}>{it.vibe ? VIBE_ICON[it.vibe] : '✦'}</T>
+        <T style={{ fontSize: 20, width: 28, textAlign: 'center' }}>{emojiFor(it)}</T>
       )}
       <View style={{ flex: 1, gap: 1 }}>
         <T variant="bold" style={it.done ? { textDecorationLine: 'line-through', color: c.mute } : undefined}>
-          {mine && it.vibe ? `${VIBE_ICON[it.vibe]} ` : ''}{it.title}
+          {mine ? `${emojiFor(it)} ` : ''}{it.title}
         </T>
-        {(it.place || it.private || (it.done && tripName)) && (
+        {(it.place || flag || (it.tags ?? []).length > 0 || it.private || (it.done && tripName)) && (
           <T variant="small" style={{ color: c.mute }}>
-            {[it.place && `${flag ? `${flag} ` : ''}${it.place}`, it.done && tripName && t('bucket.doneOn', { trip: tripName }), it.private && `🔒 ${t('bucket.justMe')}`].filter(Boolean).join('  ·  ')}
+            {[it.place && `${flag ? `${flag} ` : ''}${it.place}`, !it.place && flag,
+              ...(it.tags ?? []).map((g) => (isCustomTag(g) ? g.slice(2) : t(`bucket.tag.${g}`))), it.done && tripName && t('bucket.doneOn', { trip: tripName }), it.private && `🔒 ${t('bucket.justMe')}`].filter(Boolean).join('  ·  ')}
           </T>
         )}
       </View>
@@ -52,9 +53,11 @@ export function MyBucketList({ userId }: { userId: string }) {
   const [trips, setTrips] = useState<TripLite[]>([]);
   const [title, setTitle] = useState('');
   const [place, setPlace] = useState('');
-  const [vibe, setVibe] = useState<Vibe | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [custom, setCustom] = useState('');
   const [priv, setPriv] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,10 +69,10 @@ export function MyBucketList({ userId }: { userId: string }) {
   const add = async (text = title) => {
     if (!text.trim()) return;
     setErr(null);
-    const r = await addBucket({ title: text, place, vibe, private: priv });
+    const r = await addBucket({ title: text, place, tags, private: priv });
     if (r.error || !r.data) { setErr(t('common.error')); return; }
     setItems((xs) => [...(xs ?? []), r.data as BucketItem]);
-    setTitle(''); setPlace(''); setVibe(null); setPriv(false);
+    setTitle(''); setPlace(''); setTags([]); setCustom(''); setPriv(false);
   };
   const patch = async (id: string, p: Partial<BucketItem>) => {
     const before = items;
@@ -113,20 +116,30 @@ export function MyBucketList({ userId }: { userId: string }) {
         <Row key={it.id} it={it} mine tripName={tripName(it.done_trip_id)} onToggle={() => patch(it.id, { done: false, done_at: null, done_trip_id: null })} onRemove={() => remove(it.id)} />
       ))}
 
+      {!adding && items.length > 0 ? (
+        <Btn kind="ghost" title={`+ ${t('bucket.add')}`} onPress={() => setAdding(true)} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
+      ) : (
       <View style={{ gap: 8, marginTop: 6, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.line }}>
         <T variant="label" style={{ color: c.mute }}>{t('bucket.add')}</T>
         <Field value={title} onChangeText={setTitle} onSubmitEditing={() => add()} placeholder={t('bucket.titlePh')} accessibilityLabel={t('bucket.add')} maxLength={120} />
         <Field value={place} onChangeText={setPlace} placeholder={t('bucket.wherePh')} accessibilityLabel={t('bucket.where')} maxLength={80} />
+        <T variant="small" style={{ color: c.mute }}>{t('bucket.tagsHelp')}</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {VIBES.map((v) => {
-            const on = vibe === v;
+          {[...TAGS, ...tags.filter(isCustomTag)].map((g) => {
+            const on = tags.includes(g);
             return (
-              <Pressable key={v} onPress={() => setVibe(on ? null : v)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
+              <Pressable key={g} onPress={() => setTags(on ? tags.filter((x) => x !== g) : tags.length < 8 ? [...tags, g] : tags)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on}
                 style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5, borderColor: on ? c.hero : c.line, backgroundColor: on ? c.soft : c.card }}>
-                <T variant="small">{VIBE_ICON[v]} {t(`bucket.vibe.${v}`)}</T>
+                <T variant="small">{isCustomTag(g) ? `🏷️ ${g.slice(2)}` : `${TAG_ICON[g]} ${t(`bucket.tag.${g}`)}`}</T>
               </Pressable>
             );
           })}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Field value={custom} onChangeText={setCustom} placeholder={t('bucket.customPh')} accessibilityLabel={t('bucket.customPh')} maxLength={24} style={{ flex: 1, minWidth: 0 }}
+            onSubmitEditing={() => { const v = custom.trim(); if (v && tags.length < 8 && !tags.includes(`c:${v}`)) setTags([...tags, `c:${v}`]); setCustom(''); }} />
+          <Btn small kind="ghost" title={t('bucket.addTag')} disabled={!custom.trim() || tags.length >= 8}
+            onPress={() => { const v = custom.trim(); if (!tags.includes(`c:${v}`)) setTags([...tags, `c:${v}`]); setCustom(''); }} />
         </View>
         <Pressable onPress={() => setPriv(!priv)} accessibilityRole="checkbox" accessibilityState={{ checked: priv }} aria-checked={priv} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
           <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: priv ? c.hero : c.line, backgroundColor: priv ? c.hero : c.card, alignItems: 'center', justifyContent: 'center' }}>
@@ -150,6 +163,7 @@ export function MyBucketList({ userId }: { userId: string }) {
           </View>
         )}
       </View>
+      )}
     </View>
   );
 }

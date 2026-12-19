@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { loadBucketsOf, tripCountries, VIBE_ICON, type BucketItem } from '@/lib/bucket';
+import { emojiFor, loadBucketsOf, tripCountries, type BucketItem } from '@/lib/bucket';
 import { codeFromName } from '@/lib/flags';
 import { useColors } from '@/lib/theme';
 import type { TripData, useTrip } from '@/lib/trip-data';
@@ -52,7 +52,7 @@ export function BucketNudge({ d, api }: { d: TripData; api: Api }) {
         return (
           <View key={it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1 }}>
-              <T variant="bold">{it.vibe ? `${VIBE_ICON[it.vibe]} ` : ''}{it.title}</T>
+              <T variant="bold">{emojiFor(it)} {it.title}</T>
               <T variant="small" style={{ color: c.mute }}>{who ? t('bucket.theirDream', { name: who }) : t('bucket.yourDream')}</T>
             </View>
             <Btn small title={t('bucket.addIdea')} onPress={() => add(it)} />

@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +27,10 @@ export default function ProfileScreen() {
   const [countries, setCountries] = useState<string[]>([]);
   const [wishes, setWishes] = useState<string[]>([]);
   const [bucketTab, setBucketTab] = useState<'exp' | 'places'>('exp');
+  // Open or closed is remembered on this device.
+  const [bucketOpen, setBucketOpen] = useState(true);
+  useEffect(() => { AsyncStorage.getItem('sendera.bucket.open').then((v) => { if (v === '0') setBucketOpen(false); }).catch(() => {}); }, []);
+  const toggleBucket = (open: boolean) => { setBucketOpen(open); AsyncStorage.setItem('sendera.bucket.open', open ? '1' : '0').catch(() => {}); };
   const [friendCount, setFriendCount] = useState<number | null>(null);
   const [suggest, setSuggest] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
@@ -118,7 +123,11 @@ export default function ProfileScreen() {
           </View>
         </Card>
         <Card style={{ gap: 10 }}>
-          <T variant="h3">{t('profile.wishTitle')}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T variant="h3" style={{ flex: 1 }}>{t('profile.wishTitle')}</T>
+            <Btn small kind="quiet" title={bucketOpen ? t('bucket.hide') : t('bucket.show')} onPress={() => toggleBucket(!bucketOpen)} />
+          </View>
+          {bucketOpen && <>
           <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="tablist">
             {(['exp', 'places'] as const).map((k) => {
               const on = bucketTab === k;
@@ -137,6 +146,7 @@ export default function ProfileScreen() {
             <T variant="small" style={{ color: c.mute }}>{t('profile.wishSub')}</T>
             {wishes.length > 0 ? <FlagList codes={wishes} /> : <T variant="small" style={{ color: c.mute }}>{t('profile.wishNone')}</T>}
             <CountryPicker value={wishes} onToggle={toggleWish} />
+          </>}
           </>}
         </Card>
         <Card style={{ gap: 10 }}>
