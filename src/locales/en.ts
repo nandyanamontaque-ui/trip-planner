@@ -2,7 +2,7 @@
 const en = {
   tagline: "Everyone's ideas heard. Everyone paid back.",
   auth: {
-    signIn: 'Sign in', signUp: 'Create account', email: 'Email', password: 'Password', name: 'Your first name',
+    signIn: 'Sign in', google: 'Continue with Google', or: 'or with email', signUp: 'Create account', email: 'Email', password: 'Password', name: 'Your first name',
     toSignUp: "New here? Create an account", toSignIn: 'Already have an account? Sign in',
     checkEmail: 'Check your email to confirm your account, then come back and sign in.',
     short: 'Use at least 6 characters for your password.',

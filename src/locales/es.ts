@@ -4,6 +4,7 @@ import type { Dict } from './en';
 const es: Dict = {
   tagline: 'Todas las ideas cuentan. Todos recuperan su dinero.',
   auth: {
+    google: 'Continuar con Google', or: 'o con correo',
     signIn: 'Iniciar sesión', signUp: 'Crear cuenta', email: 'Correo', password: 'Contraseña', name: 'Tu nombre',
     toSignUp: '¿Eres nuevo? Crea una cuenta', toSignIn: '¿Ya tienes cuenta? Inicia sesión',
     checkEmail: 'Revisa tu correo para confirmar tu cuenta y luego vuelve a iniciar sesión.',
