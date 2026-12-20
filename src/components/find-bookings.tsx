@@ -18,10 +18,10 @@ type Api = ReturnType<typeof useTrip>;
 type Kind = 'flight' | 'stay';
 
 /** Premium: the AI searches for real flights and stays for a stop. Everyone gets prefilled search links. */
-export function FindBookings({ d, api }: { d: TripData; api: Api }) {
+export function FindBookings({ d, api, startOpen, onClose }: { d: TripData; api: Api; startOpen?: boolean; onClose?: () => void }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!startOpen);
   const [premium, setPremium] = useState<boolean | null>(null);
   const [kind, setKind] = useState<Kind>('flight');
   const [leg, setLeg] = useState(0);
@@ -107,7 +107,7 @@ export function FindBookings({ d, api }: { d: TripData; api: Api }) {
     <Card style={{ gap: 8, borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}><TabGlyph name="spark" color={c.ink} accent={c.accent} size={20} /><T variant="bold">{t('bookAi.title')}</T></View>
-        <Btn small kind="quiet" title={t('ai.close')} onPress={() => setOpen(false)} />
+        <Btn small kind="quiet" title={t('ai.close')} onPress={() => (onClose ? onClose() : setOpen(false))} />
       </View>
       <T variant="small" style={{ color: c.mute }}>{t('bookAi.sub')}</T>
 
