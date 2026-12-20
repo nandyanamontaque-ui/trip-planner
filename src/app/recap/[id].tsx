@@ -88,6 +88,7 @@ function Recap({ id }: { id: string }) {
   const [i, setI] = useState(0);
   const { width, height } = useWindowDimensions();
   const [shared, setShared] = useState(false);
+  const [storySaved, setStorySaved] = useState(false);
   if (!d || !s) return <Loading />;
 
   const big = (text: string, color: string, size = 44) => (
@@ -208,6 +209,25 @@ function Recap({ id }: { id: string }) {
         </Pressable>
         {Platform.OS === 'web' && typeof navigator !== 'undefined' && (
           <Pressable onPress={async () => {
+            const saved = await shareStoryImage({
+              trip: d.trip.name,
+              when: d.trip.dates_set === false ? t('trips.nights', { count: s.nights }) : `${fmtDate(s.start, i18n.language, { month: 'long', day: 'numeric', year: 'numeric' })} · ${t('trips.nights', { count: s.nights })}`,
+              route: d.legs.map((l) => l.name).join('  →  '),
+              stats: [
+                s.dist >= 1 ? `${nf.format(Math.round(s.dist))} km` : null,
+                t('recap.across', { stops: d.legs.length, count: Math.max(1, s.countries.length), countries: Math.max(1, s.countries.length) }),
+                t('recap.plansBig', { count: d.places.length }),
+                d.expenses.length > 0 ? `${t('recap.spent')} ${s.fmt(s.total)}` : null,
+              ].filter(Boolean) as string[],
+              tagline: t('tagline'),
+            });
+            if (saved) setStorySaved(true);
+          }} accessibilityRole="button" style={{ borderWidth: 1, borderColor: '#ffffff50', borderRadius: 26, paddingVertical: 14, alignItems: 'center' }}>
+            <T style={{ fontFamily: fonts.bodyBold, color: c.heroInk, fontSize: 16 }}>{storySaved ? t('recap.storySaved') : t('recap.shareStory')}</T>
+          </Pressable>
+        )}
+        {Platform.OS === 'web' && typeof navigator !== 'undefined' && (
+          <Pressable onPress={async () => {
             const text = t('recap.shareText', { trip: d.trip.name, km: nf.format(Math.round(s.dist)), stops: d.legs.length, places: d.places.length });
             try { if ((navigator as any).share) await (navigator as any).share({ text }); else { await navigator.clipboard.writeText(text); setShared(true); } } catch {}
           }} accessibilityRole="button" style={{ borderWidth: 1, borderColor: '#ffffff50', borderRadius: 26, paddingVertical: 14, alignItems: 'center' }}>
@@ -272,6 +292,47 @@ function Recap({ id }: { id: string }) {
       </View>
     </View>
   );
+}
+
+
+/** Web-only 1080x1920 story card. Shares the PNG when the browser allows file sharing, otherwise downloads it. */
+async function shareStoryImage(x: { trip: string; when: string; route: string; stats: string[]; tagline: string }) {
+  if (typeof document === 'undefined') return false;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080; canvas.height = 1920;
+  const g = canvas.getContext('2d');
+  if (!g) return false;
+  g.fillStyle = '#17351f'; g.fillRect(0, 0, 1080, 1920);
+  g.fillStyle = '#f5df8a'; g.beginPath(); g.arc(850, 300, 150, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2f5d4a'; g.beginPath(); g.moveTo(0, 1500); g.lineTo(260, 1280); g.lineTo(520, 1430); g.lineTo(780, 1180); g.lineTo(1080, 1380); g.lineTo(1080, 1920); g.lineTo(0, 1920); g.closePath(); g.fill();
+  g.fillStyle = '#10251a'; g.beginPath(); g.moveTo(0, 1660); g.lineTo(320, 1480); g.lineTo(650, 1620); g.lineTo(1080, 1440); g.lineTo(1080, 1920); g.lineTo(0, 1920); g.closePath(); g.fill();
+  const wrap = (text: string, max: number) => {
+    const words = text.split(/\s+/); const lines: string[] = []; let line = '';
+    for (const w of words) { if ((line + ' ' + w).trim().length > max && line) { lines.push(line); line = w; } else line = (line + ' ' + w).trim(); }
+    if (line) lines.push(line);
+    return lines.slice(0, 4);
+  };
+  g.fillStyle = '#faf6ee'; g.font = '700 54px Georgia, serif'; g.fillText('Sendera', 90, 170);
+  g.font = '400 38px Arial, sans-serif'; g.fillStyle = '#cfe3d2'; g.fillText(x.when, 90, 250);
+  g.fillStyle = '#faf6ee'; g.font = '700 104px Georgia, serif';
+  wrap(x.trip, 16).forEach((line, i) => g.fillText(line, 90, 430 + i * 118));
+  g.font = '400 42px Arial, sans-serif'; g.fillStyle = '#f5df8a';
+  wrap(x.route, 34).forEach((line, i) => g.fillText(line, 90, 900 + i * 58));
+  g.fillStyle = '#faf6ee'; g.font = '700 52px Arial, sans-serif';
+  x.stats.slice(0, 4).forEach((line, i) => g.fillText(line, 90, 1160 + i * 82));
+  g.font = 'italic 44px Georgia, serif'; g.fillStyle = '#cfe3d2'; g.fillText(x.tagline, 90, 1740);
+  g.font = '700 38px Arial, sans-serif'; g.fillStyle = '#faf6ee'; g.fillText('getsendera.com', 90, 1810);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) return false;
+  const file = new File([blob], 'sendera-recap.png', { type: 'image/png' });
+  const nav = navigator as any;
+  try {
+    if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file] }); return false; }
+  } catch { return false; }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'sendera-recap.png'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
 }
 
 /** The Sendera ridge line, quiet along the bottom of every slide. */
