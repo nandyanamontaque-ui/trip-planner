@@ -171,7 +171,7 @@ function Postcard({ mode, reduce }: { mode: Mode; reduce: boolean }) {
 
   useEffect(() => {
     if (reduce) return;
-    const id = setInterval(() => setI((n) => (n + 1) % TRIPS.length), 5200);
+    const id = setInterval(() => setI((n) => (n + 1) % TRIPS.length), 4200);
     return () => clearInterval(id);
   }, [reduce]);
 
