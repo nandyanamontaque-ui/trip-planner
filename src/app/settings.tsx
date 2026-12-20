@@ -216,6 +216,10 @@ export default function Settings() {
             </View>
           </>, t('support.tipB'))}
 
+          {email.toLowerCase() === 'nandyanamontaque@gmail.com' && section(t('admin.title'), <>
+            <Btn kind="ghost" title={t('admin.open')} style={{ alignSelf: 'flex-start' }} onPress={() => router.push('/admin')} />
+          </>, t('admin.settingsSub'))}
+
           {section(t('settings.account'), <>
             <Btn kind="ghost" title={t('trips.signOut')} style={{ alignSelf: 'flex-start' }} onPress={async () => { await supabase.auth.signOut(); router.replace('/'); }} />
             <View style={{ height: 1, backgroundColor: c.line, marginVertical: 4 }} />
