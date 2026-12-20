@@ -82,8 +82,16 @@ function TripInner({ id }: { id: string }) {
     router.replace('/');
   };
 
+  const tabBar = (
+    <Segmented value={tab} onChange={setTab} options={[
+      { key: 'route', icon: ic('route'), label: t('tabs.route') }, { key: 'days', icon: ic('days'), label: t('tabs.days') },
+      { key: 'ideas', icon: ic('ideas'), label: partyMode(partySize(d)) === 'solo' ? t('tabs.wishlist') : t('tabs.ideas') },
+      { key: 'bookings', icon: ic('bookings'), label: t('tabs.bookings') }, { key: 'money', icon: ic('money'), label: t('tabs.money') }, { key: 'map', icon: ic('map'), label: t('tabs.map') },
+    ]} />
+  );
+
   return (
-    <Screen header={
+    <Screen footer={narrow ? tabBar : undefined} header={
       <Hero photo={cover?.uri} credit={cover?.page ? (
         <Pressable onPress={() => Linking.openURL(cover.page!)} accessibilityRole="link">
           <T variant="label" style={{ color: c.mute, fontSize: 10 }}>{photoLabel(cover.page, t)}</T>
@@ -171,13 +179,8 @@ function TripInner({ id }: { id: string }) {
         )}
       </Hero>
     }>
-      <View style={{ marginTop: 18, marginBottom: 16 }}>
-        <Segmented value={tab} onChange={setTab} options={[
-          { key: 'route', icon: ic('route'), label: t('tabs.route') }, { key: 'days', icon: ic('days'), label: t('tabs.days') },
-          { key: 'ideas', icon: ic('ideas'), label: partyMode(partySize(d)) === 'solo' ? t('tabs.wishlist') : t('tabs.ideas') },
-          { key: 'bookings', icon: ic('bookings'), label: t('tabs.bookings') }, { key: 'money', icon: ic('money'), label: t('tabs.money') }, { key: 'map', icon: ic('map'), label: t('tabs.map') },
-        ]} />
-      </View>
+      {!narrow && <View style={{ marginTop: 18, marginBottom: 16 }}>{tabBar}</View>}
+      {narrow && <View style={{ height: 18 }} />}
       {error && <T variant="small" style={{ color: c.danger, marginBottom: 10 }}>{t('common.error')} ({error})</T>}
       {pickCover && <CoverPicker d={d} api={trip} onClose={() => setPickCover(false)} />}
       <ClaimGuest d={d} onClaim={(g) => trip.claimGuest(g)} />
