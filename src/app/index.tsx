@@ -87,7 +87,7 @@ function Trips() {
   return (
     <Screen header={
       <Hero>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, rowGap: 10, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, rowGap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <View style={{ marginRight: 'auto' }}><Wordmark size={22} color={c.heroInk} /></View>
           <LangSwitch />
           <Pressable onPress={() => router.push('/friends')} accessibilityRole="link" accessibilityLabel={reqs ? `${t('friends.open')}: ${t('friends.requests', { count: reqs })}` : t('friends.open')}
