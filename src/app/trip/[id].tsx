@@ -64,6 +64,7 @@ function TripInner({ id }: { id: string }) {
   const photo = useTripPhoto(d?.legs ?? []);
   const [pickCover, setPickCover] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [people, setPeople] = useState(false);
   const cover = d?.trip.cover_url ? { uri: d.trip.cover_url, page: d.trip.cover_credit } : photo;
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
 
@@ -118,6 +119,7 @@ function TripInner({ id }: { id: string }) {
             <MenuRow title={t('trips.rename')} onPress={() => { setMenu(false); setEditName(true); }} />
             <MenuRow title={t('trips.editDates')} onPress={() => { setMenu(false); setEditDates(true); }} />
             <MenuRow title={t('cover.title')} onPress={() => { setMenu(false); setPickCover(true); }} />
+            <MenuRow title={partyMode(partySize(d)) === 'solo' ? t('party.bringSomeone') : d.trip.created_by === d.me ? t('people.manage') : t('people.invite')} onPress={() => { setMenu(false); setPeople(true); }} />
             {d.trip.created_by === d.me && (
               <View style={{ borderTopWidth: 1, borderTopColor: c.line, marginTop: 4, paddingTop: 4 }}>
                 <MenuRow danger title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
@@ -181,7 +183,7 @@ function TripInner({ id }: { id: string }) {
             {(d.trip.end_date ?? d.trip.start_date) < today() ? t('recap.open') : t('recap.openPreview')}
           </T>
         </Pressable>
-        <PeopleBar d={d} api={trip} />
+        <PeopleBar d={d} api={trip} open={people} onOpen={setPeople} />
         {d.legs.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 24 }} contentContainerStyle={{ flexGrow: 1 }}>
             {d.legs.map((l, i) => (
@@ -208,7 +210,7 @@ function TripInner({ id }: { id: string }) {
           <T variant="small">📴 {t('trips.offline')}</T>
         </View>
       )}
-      {(tab === 'route' || tab === 'days' || tab === 'ideas' || tab === 'money') && <AskAI key={tab} d={d} api={trip} where={tab} />}
+      {tab !== 'map' && <AskAI key={tab} d={d} api={trip} where={tab} />}
       {tab === 'route' && <RouteView d={d} api={trip} />}
       {tab === 'days' && <DaysView d={d} api={trip} />}
       {tab === 'ideas' && <IdeasView d={d} api={trip} />}
