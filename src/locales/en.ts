@@ -53,7 +53,7 @@ const en = {
     planned: '{{a}} of {{b}} nights planned', over: 'Your stops add up to {{a}} nights, {{n}} more than the trip', fits: 'All {{b}} nights planned', create: 'Create trip',
     nights_one: '{{count}} night', nights_other: '{{count}} nights',
     stops_one: '{{count}} stop', stops_other: '{{count}} stops', noStops: 'No stops yet',
-    signOut: 'Sign out', delete: 'Delete trip', deleteSure: 'Tap again to delete this trip for good',
+    signOut: 'Sign out', options: 'Trip options', rename: 'Rename trip', delete: 'Delete trip', deleteSure: 'Tap again to delete this trip for good',
   },
   tabs: { route: 'Route', days: 'Days', ideas: 'Ideas', wishlist: 'Wishlist', bookings: 'Bookings', map: 'Map', money: 'Money' },
   party: {

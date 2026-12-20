@@ -19,7 +19,7 @@ import { IdeasView } from '@/components/ideas-view';
 import { MapView } from '@/components/map-view';
 import { PeopleBar } from '@/components/people-bar';
 import { RouteView } from '@/components/route-view';
-import { Btn, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
+import { Btn, Card, Hero, Loading, Screen, Segmented, T } from '@/components/ui';
 import { fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useWebTitle } from '@/lib/web-title';
@@ -63,6 +63,7 @@ function TripInner({ id }: { id: string }) {
   const [editName, setEditName] = useState(false);
   const photo = useTripPhoto(d?.legs ?? []);
   const [pickCover, setPickCover] = useState(false);
+  const [menu, setMenu] = useState(false);
   const cover = d?.trip.cover_url ? { uri: d.trip.cover_url, page: d.trip.cover_credit } : photo;
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(false), 4000); return () => clearTimeout(x); }, [arm]);
 
@@ -106,7 +107,25 @@ function TripInner({ id }: { id: string }) {
             <TabGlyph name="photo" color={c.heroInk} accent={c.accent} size={20} />
           </Pressable>
           <LangSwitch />
+          <Pressable onPress={() => { setMenu(!menu); setArm(false); }} accessibilityRole="button" accessibilityLabel={t('trips.options')} accessibilityState={{ expanded: menu }}
+            style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: '#ffffff40', flexDirection: 'row', gap: 3, alignItems: 'center', justifyContent: 'center' }}>
+            {[0, 1, 2].map((i) => <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: c.heroInk }} />)}
+          </Pressable>
         </View>
+        {menu && (
+          <Card style={{ marginTop: 10, gap: 4 }}>
+            <T variant="label" style={{ color: c.mute, marginBottom: 2 }}>{t('trips.options')}</T>
+            <MenuRow title={t('trips.rename')} onPress={() => { setMenu(false); setEditName(true); }} />
+            <MenuRow title={t('trips.editDates')} onPress={() => { setMenu(false); setEditDates(true); }} />
+            <MenuRow title={t('cover.title')} onPress={() => { setMenu(false); setPickCover(true); }} />
+            {d.trip.created_by === d.me && (
+              <View style={{ borderTopWidth: 1, borderTopColor: c.line, marginTop: 4, paddingTop: 4 }}>
+                <MenuRow danger title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
+                {d.members.length > 1 && <T variant="small" style={{ color: c.mute }}>{t('trips.deleteShared', { count: d.members.length - 1 })}</T>}
+              </View>
+            )}
+          </Card>
+        )}
         {editName ? (
           <TextInput value={name} onChangeText={setName} onBlur={() => { saveName(); setEditName(false); }} onSubmitEditing={() => { saveName(); setEditName(false); }} accessibilityLabel={t('trips.name')} autoFocus
             style={{ color: c.heroInk, fontFamily: fonts.display, fontSize: narrow ? 30 : 40, lineHeight: narrow ? 36 : 46, marginTop: 20, padding: 0, width: '100%' }} />
@@ -196,11 +215,17 @@ function TripInner({ id }: { id: string }) {
       {tab === 'bookings' && <BookingsView d={d} api={trip} />}
       {tab === 'money' && <MoneyView d={d} api={trip} />}
       {tab === 'map' && <MapView d={d} api={trip} />}
-      <View style={{ marginTop: 40, alignItems: 'flex-start', display: d.trip.created_by === d.me ? 'flex' : 'none' }}>
-        <Btn kind={arm ? 'danger' : 'quiet'} small title={arm ? t('trips.deleteSure') : t('trips.delete')} onPress={del} />
-        {d.members.length > 1 && <T variant="small" style={{ color: c.mute, marginTop: 4 }}>{t('trips.deleteShared', { count: d.members.length - 1 })}</T>}
-      </View>
     </Screen>
+  );
+}
+
+/** One line in the trip options menu. */
+function MenuRow({ title, onPress, danger }: { title: string; onPress: () => void; danger?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+      <T variant="bold" style={{ color: danger ? c.danger : c.ink }}>{title}</T>
+    </Pressable>
   );
 }
 

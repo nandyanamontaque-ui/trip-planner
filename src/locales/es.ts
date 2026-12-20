@@ -56,7 +56,7 @@ const es: Dict = {
     planned: '{{a}} de {{b}} noches planeadas', over: 'Tus paradas suman {{a}} noches, {{n}} más que el viaje', fits: 'Las {{b}} noches están planeadas', create: 'Crear viaje',
     nights_one: '{{count}} noche', nights_other: '{{count}} noches',
     stops_one: '{{count}} parada', stops_other: '{{count}} paradas', noStops: 'Sin paradas todavía',
-    signOut: 'Cerrar sesión', delete: 'Borrar viaje', deleteSure: 'Toca de nuevo para borrar este viaje para siempre',
+    signOut: 'Cerrar sesión', options: 'Opciones del viaje', rename: 'Cambiar nombre', delete: 'Borrar viaje', deleteSure: 'Toca de nuevo para borrar este viaje para siempre',
   },
   tabs: { route: 'Ruta', days: 'Días', ideas: 'Ideas', wishlist: 'Mi lista', bookings: 'Reservas', map: 'Mapa', money: 'Dinero' },
   party: {
