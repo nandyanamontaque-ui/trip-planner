@@ -190,9 +190,10 @@ export function PricingPage() {
         })}
       </View>
       <T variant="small" style={{ color: c.mute }}>{t(paying ? 'pages.payNote' : 'pages.soon')}</T>
-      <View style={{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.line, padding: 18, gap: 6 }}>
+      <View style={{ backgroundColor: c.card, borderRadius: 18, borderWidth: 1, borderColor: c.line, padding: 18, gap: 10 }}>
         <T variant="bold">{t('pages.passT')}</T>
         <T variant="small" style={{ color: c.mute }}>{t('pages.passB', { pass: PRICES.pass })}</T>
+        <Btn kind="ghost" title={t(me.user ? 'pages.passGo' : 'pages.signUpToStart')} onPress={() => router.push('/')} style={{ alignSelf: 'flex-start' }} />
       </View>
       <Btn kind="ghost" title={t('pages.seeFeatures')} onPress={() => router.push('/features')} style={{ alignSelf: 'flex-start' }} />
     </Shell>
