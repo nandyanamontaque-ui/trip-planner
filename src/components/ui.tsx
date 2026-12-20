@@ -142,7 +142,30 @@ export function Hero({ children, ridge = true, photo, credit }: { children: Reac
 
 export function Loading() {
   const c = useColors();
-  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator color={c.ink} /></View>;
+  const bar = (width: `${number}%`, height: number, color = c.soft) => (
+    <View style={{ width, height, borderRadius: height / 2, backgroundColor: color }} />
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }} accessibilityRole="progressbar">
+      <View style={[s.inner, { paddingTop: 28, gap: 16 }]}>
+        <View style={{ height: 190, borderRadius: 24, backgroundColor: c.hero, padding: 22, justifyContent: 'flex-end', gap: 12 }}>
+          {bar('62%', 34, c.heroMute)}
+          {bar('42%', 18, c.heroMute)}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {bar('15%', 42)}{bar('15%', 42)}{bar('15%', 42)}{bar('15%', 42)}{bar('15%', 42)}{bar('15%', 42)}
+        </View>
+        {[0, 1, 2].map((k) => (
+          <View key={k} style={{ borderRadius: 18, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, padding: 16, gap: 10 }}>
+            {bar(k === 1 ? '48%' : '68%', 20)}
+            {bar('88%', 14)}
+            {bar('56%', 14)}
+          </View>
+        ))}
+        <ActivityIndicator color={c.ink} style={{ marginTop: 4 }} />
+      </View>
+    </View>
+  );
 }
 
 export function Segmented<K extends string>({ value, options, onChange }: { value: K; options: { key: K; label: string; icon?: string | ((on: boolean) => ReactNode) }[]; onChange: (k: K) => void }) {

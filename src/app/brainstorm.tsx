@@ -306,7 +306,7 @@ function Brainstorm() {
                 );
               })}
             </View>
-            <T variant="small" style={{ color: c.mute }}>{t('brain.useHelp', { date: fmtDate(parseDay(tripStart), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) })}</T>
+            <T variant="small" style={{ color: c.mute }}>{t(whenKind === 'date' ? 'brain.useHelp' : 'brain.useHelpPlaceholder', { date: fmtDate(parseDay(tripStart), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) })}</T>
             <Btn title={saving === r.id ? t('brain.saving') : t('brain.use')} onPress={() => use(r)} disabled={saving !== null} />
           </Card>
         ); })}
@@ -345,7 +345,7 @@ function Brainstorm() {
                 );
               })}
             </View>
-            <T variant="small" style={{ color: c.mute }}>{t('brain.useHelp', { date: fmtDate(parseDay(tripStart), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) })}</T>
+            <T variant="small" style={{ color: c.mute }}>{t(whenKind === 'date' ? 'brain.useHelp' : 'brain.useHelpPlaceholder', { date: fmtDate(parseDay(tripStart), i18n.language, { month: 'short', day: 'numeric', year: 'numeric' }) })}</T>
             <Btn title={saving === r.id ? t('brain.saving') : t('brain.use')} onPress={() => use(r)} disabled={saving !== null} />
           </Card>
         ); })}
