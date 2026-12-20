@@ -315,7 +315,7 @@ const en = {
       recap: 'Trip recap', recapSub: 'A story you can flip through and share once you are home.',
     },
     pricingTitle: 'Pick your plan', pricingSub: 'Planning, voting and splitting costs are free for everyone. Premium adds more AI.',
-    forever: 'forever', popular: 'Our pick for most trips',
+    forever: 'forever', popular: 'Our pick',
     premiumAlt: 'or {{year}} a year, or {{pass}} for one trip',
     plusAlt: 'or {{year}} a year',
     plan: {
