@@ -7,15 +7,19 @@ import { askTrip, getAllowance, type AiAnswer, type AiSuggestion, type Progress 
 
 import { AiProgress } from './ai-progress';
 import { flagFor } from '@/lib/flags';
+import { partySize } from '@/lib/party';
 import type { TripData, useTrip } from '@/lib/trip-data';
 import { useColors } from '@/lib/theme';
 
+import { FindBookings } from './find-bookings';
 import { PremiumLink, TripPassButton } from './premium';
 import { Btn, Card, Field, T } from './ui';
 import { TabGlyph } from './tab-icons';
 
 type Api = ReturnType<typeof useTrip>;
-type Where = 'route' | 'days' | 'ideas' | 'money';
+type Where = 'route' | 'days' | 'ideas' | 'money' | 'bookings';
+/** On the Bookings tab, suggestions go to the packing list or the to-do list. */
+type Target = 'pack' | 'todo';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -37,14 +41,21 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
   const [premium, setPremium] = useState<boolean | null>(where === 'money' ? null : true);
   useEffect(() => { if (premium === null) getAllowance(d.trip.id).then((a) => setPremium(!!a && a.plan !== 'free')); }, [premium, d.trip.id]);
 
-  const prompts: string[] = t(`ai.prompts.${where}`, { returnObjects: true }) as string[];
+  // Bookings: the AI helps with packing, to-dos, and finding flights and stays.
+  const book = where === 'bookings';
+  const group = partySize(d) > 1;
+  const [target, setTarget] = useState<Target | null>(null);
+  const [put, setPut] = useState<Set<string>>(new Set());
+  const [finding, setFinding] = useState(false);
+
+  const prompts: string[] = book ? [] : (t(`ai.prompts.${where}`, { returnObjects: true }) as string[]);
   const legByName = (name: string) => d.legs.find((l) => norm(l.name) === norm(name)) ?? null;
 
-  const ask = async (question: string, caption?: string) => {
+  const ask = async (question: string, caption?: string, shown?: string, tgt: Target | null = null) => {
     if (!question.trim() || busy) return;
-    if (!caption) setQ(question); setBusy(true); setErr(null); setRes(null); setAdded(new Set()); setOrdered(false); setProg(null);
+    if (!caption) setQ(shown ?? question); setTarget(tgt); setPut(new Set()); setBusy(true); setErr(null); setRes(null); setAdded(new Set()); setOrdered(false); setProg(null);
     try {
-      setRes(await askTrip(d.trip.id, question.trim(), where, i18n.language, setProg, caption));
+      setRes(await askTrip(d.trip.id, question.trim(), book ? 'route' : where, i18n.language, setProg, caption));
     } catch (e) {
       const m = (e as Error).message;
       if (m === 'premium_only') setPremium(false);
@@ -67,6 +78,15 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
       await api.addIdea({ title: s.title, leg_id: legByName(s.stop_name)?.id ?? null, note: s.note, link: '' });
     }
     setAdded((x) => new Set(x).add(i));
+  };
+
+  // Typed questions on Bookings carry a hint, so packing and to-do answers come back as things to add in one tap.
+  const askTyped = () => ask(book ? `${q.trim()}\n\n${t('ai.book.hint')}` : q, undefined, q);
+  const onList = (tgt: Target, title: string) => (tgt === 'pack' ? d.packing.some((x) => norm(x.label) === norm(title)) : d.todos.some((x) => norm(x.title) === norm(title)));
+  const addTo = async (s: AiSuggestion, i: number, tgt: Target) => {
+    setPut((x) => new Set(x).add(`${tgt}${i}`));
+    if (tgt === 'pack') await api.addPacking(s.title, !group);
+    else await api.addTodo({ title: s.title, due_date: null, personal: !group, assignee_id: null });
   };
 
   // A suggested new order for the stops: only when it names every stop exactly once and actually changes something.
@@ -99,6 +119,8 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
     );
   }
 
+  if (finding) return <View style={{ marginBottom: 14 }}><FindBookings d={d} api={api} startOpen onClose={() => setFinding(false)} /></View>;
+
   return (
     <Card style={{ gap: 10, marginBottom: 14, borderColor: c.accent }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -120,6 +142,22 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
           </Pressable>
         ))}
       </View>
+      {book && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {([['pack', '🎒'], ['todo', '✅']] as const).map(([k, icon]) => (
+            <Pressable key={k} onPress={() => ask(t(`ai.book.${k}Q`), undefined, t(`ai.book.${k}`), k)} disabled={busy} accessibilityRole="button"
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, backgroundColor: c.soft, opacity: busy ? 0.6 : 1 }}>
+              <Text style={{ color: c.ink, fontFamily: fonts.bodyMed, fontSize: 13 }}>{icon} {t(`ai.book.${k}`)}</Text>
+            </Pressable>
+          ))}
+          {d.legs.length > 0 && (
+            <Pressable onPress={() => setFinding(true)} disabled={busy} accessibilityRole="button"
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, backgroundColor: c.soft, opacity: busy ? 0.6 : 1 }}>
+              <Text style={{ color: c.ink, fontFamily: fonts.bodyMed, fontSize: 13 }}>✈️ {t('ai.book.find')}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       {where === 'ideas' && (
         <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: c.soft }}>
           <Pressable onPress={() => setPaste(!paste)} accessibilityRole="button" accessibilityState={{ expanded: paste }}>
@@ -136,8 +174,8 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
         </View>
       )}
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Field style={{ flex: 1 }} placeholder={t('ai.placeholder')} accessibilityLabel={t('ai.title')} value={q} onChangeText={setQ} onSubmitEditing={() => ask(q)} />
-        <Btn title={t('ai.ask')} onPress={() => ask(q)} disabled={busy || !q.trim()} />
+        <Field style={{ flex: 1 }} placeholder={t('ai.placeholder')} accessibilityLabel={t('ai.title')} value={q} onChangeText={setQ} onSubmitEditing={askTyped} />
+        <Btn title={t('ai.ask')} onPress={askTyped} disabled={busy || !q.trim()} />
       </View>
       {busy && <AiProgress p={prog} fallback={t('ai.thinking')} />}
       {errText && <T variant="small" style={{ color: c.danger }}>{errText}</T>}
@@ -152,7 +190,22 @@ export function AskAI({ d, api, where }: { d: TripData; api: Api; where: Where }
                 onPress={async () => { await api.setLegOrder(newOrder.map((l) => l.id)); setOrdered(true); }} />
             </View>
           )}
-          {res.suggestions.map((s, i) => {
+          {book && res.suggestions.map((s, i) => s.kind !== 'idea' ? null : (
+            <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: c.soft }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="bold">{s.title}</T>
+                {!!s.note && <T variant="small" style={{ color: c.mute }}>{s.note}</T>}
+              </View>
+              <View style={{ gap: 6 }}>
+                {(target ? [target] : (['pack', 'todo'] as const)).map((k) => {
+                  const done = put.has(`${k}${i}`) || onList(k, s.title);
+                  return <Btn key={k} small kind={done ? 'ghost' : 'primary'} disabled={done} onPress={() => addTo(s, i, k)}
+                    title={done ? `✓ ${t('ai.added')}` : `+ ${t(k === 'pack' ? 'ai.book.addPack' : 'ai.book.addTodo')}`} />;
+                })}
+              </View>
+            </View>
+          ))}
+          {!book && res.suggestions.map((s, i) => {
             const done = added.has(i);
             return (
               <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: c.soft }}>

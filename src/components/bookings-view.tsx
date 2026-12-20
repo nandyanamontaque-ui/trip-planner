@@ -12,7 +12,6 @@ import { BOOKING_KINDS, type Booking, type BookingInput, type BookingKind } from
 
 import { Avatar } from './avatar';
 import { DateField } from './date-field';
-import { FindBookings } from './find-bookings';
 import { memberName } from './ideas-view';
 import { legLabels, tripPeople } from '@/lib/people';
 import { CURRENCIES, fmtMoney } from '@/lib/money';
@@ -99,8 +98,6 @@ export function BookingsView({ d, api }: { d: TripData; api: Api }) {
       )}
 
       <Inbox d={d} />
-
-      <FindBookings d={d} api={api} />
 
       {editing && !editing.id
         ? <BookingForm d={d} init={editing.b} onCancel={() => setEditing(null)} onSave={(b, m) => { api.saveBooking(b, undefined, m); setEditing(null); }} />

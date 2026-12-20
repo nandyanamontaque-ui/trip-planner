@@ -12,12 +12,11 @@ import type { TripData, useTrip } from '@/lib/trip-data';
 
 import { Avatar } from './avatar';
 import { Btn, T } from './ui';
-import { TabGlyph } from './tab-icons';
 
-export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useTrip> }) {
+/** The travelers' bubbles in the trip header. The manage panel opens from the trip options menu. */
+export function PeopleBar({ d, api, open, onOpen }: { d: TripData; api: ReturnType<typeof useTrip>; open: boolean; onOpen: (open: boolean) => void }) {
   const { t } = useTranslation();
   const c = useColors();
-  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [arm, setArm] = useState<string | null>(null);
   useEffect(() => { if (!arm) return; const x = setTimeout(() => setArm(null), 4000); return () => clearTimeout(x); }, [arm]);
@@ -52,11 +51,6 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
       else await Share.share({ message: `${msg} ${link}`, url: link });
     } catch { /* closed the sheet */ }
   };
-  const openInvite = () => {
-    // On phones and Macs with a share sheet, one tap goes straight to it.
-    if (!open && Platform.OS === 'web' && canShare) share();
-    setOpen(!open);
-  };
   const leave = () => twice('leave', async () => { await api.leaveTrip(); router.replace('/'); });
   const pill = (on: boolean, text: string, onPress: () => void, key: string) => (
     <Pressable key={key} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}
@@ -73,16 +67,9 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
             <Avatar id={m.user_id} name={m.profiles?.display_name || '?'} size={34} ring={m.user_id === d.me ? c.accent : undefined} />
           </Pressable>
         ))}
-        <Pressable onPress={openInvite} accessibilityRole="button"
-          style={{ marginLeft: 6, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: '#ffffff50', paddingHorizontal: 14, justifyContent: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {mode !== 'solo' && isOwner && <TabGlyph name="crew" color={c.heroInk} accent={c.accent} size={18} />}
-            <T variant="label" style={{ color: c.heroInk }}>{mode === 'solo' ? `+ ${t('party.bringSomeone')}` : isOwner ? t('people.manage') : `+ ${t('people.invite')}`}</T>
-          </View>
-        </Pressable>
         {requests.length > 0 && !open && (
-          <Pressable onPress={() => setOpen(true)} accessibilityRole="button"
-            style={{ marginLeft: 6, minHeight: 36, borderRadius: 18, backgroundColor: c.accent, paddingHorizontal: 14, justifyContent: 'center' }}>
+          <Pressable onPress={() => onOpen(true)} accessibilityRole="button"
+            style={{ marginLeft: 6, minHeight: 44, borderRadius: 18, backgroundColor: c.accent, paddingHorizontal: 14, justifyContent: 'center' }}>
             <T variant="label" style={{ color: c.accentInk }}>{t('people.requestsBadge', { count: requests.length })}</T>
           </Pressable>
         )}
@@ -104,6 +91,10 @@ export function PeopleBar({ d, api }: { d: TripData; api: ReturnType<typeof useT
       )}
       {open && (
         <View style={{ backgroundColor: 'rgba(18, 38, 31, 0.94)', borderRadius: 14, padding: 14, gap: 10, borderWidth: 1, borderColor: '#ffffff26' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T variant="bold" style={{ color: c.heroInk, flex: 1 }}>{mode === 'solo' ? t('party.bringSomeone') : isOwner ? t('people.manage') : t('people.invite')}</T>
+            <Btn small kind="quiet" color={c.heroInk} title={t('ai.close')} onPress={() => onOpen(false)} />
+          </View>
           {isOwner && requests.length > 0 && (
             <View style={{ gap: 6 }}>
               <T variant="label" style={{ color: c.heroInk }}>{t('people.requestsTitle')}</T>
